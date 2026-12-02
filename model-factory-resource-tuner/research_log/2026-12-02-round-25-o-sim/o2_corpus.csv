@@ -1,0 +1,217 @@
+setting,approach,split/corpus,n,regret_vs_cheapest,regret_vs_label
+base,static,test/mem,2316,52.51,49.0
+base,static,test/cpu,1634,130.2,108.55
+base,static,test/gpu,1145,144.06,144.06
+base,static,ood/mem,2323,67.37,64.37
+base,static,ood/cpu,1800,136.1,120.05
+base,static,ood/gpu,2293,165.92,165.92
+base,rules,test/mem,2316,49.98,46.09
+base,rules,test/cpu,1634,64.07,48.47
+base,rules,test/gpu,1145,26.72,26.72
+base,rules,ood/mem,2323,80.05,76.12
+base,rules,ood/cpu,1800,24.84,17.25
+base,rules,ood/gpu,2293,50.88,50.88
+base,rules-sized,test/mem,2316,42.99,39.1
+base,rules-sized,test/cpu,1634,59.53,43.73
+base,rules-sized,test/gpu,1145,26.72,26.72
+base,rules-sized,ood/mem,2323,50.95,47.32
+base,rules-sized,ood/cpu,1800,24.49,16.92
+base,rules-sized,ood/gpu,2293,50.88,50.88
+base,zero-shot 27B,test/mem,50,52.27,47.87
+base,zero-shot 27B,test/cpu,45,73.29,50.07
+base,zero-shot 27B,test/gpu,35,48.31,48.31
+base,zero-shot 27B,ood/mem,39,89.84,86.6
+base,zero-shot 27B,ood/cpu,36,50.04,40.79
+base,zero-shot 27B,ood/gpu,75,20.94,20.94
+base,"zero-shot 27B, JSON",test/mem,50,68.4,62.44
+base,"zero-shot 27B, JSON",test/cpu,45,56.94,36.98
+base,"zero-shot 27B, JSON",test/gpu,35,44.44,44.44
+base,"zero-shot 27B, JSON",ood/mem,39,82.06,77.93
+base,"zero-shot 27B, JSON",ood/cpu,36,10.61,4.28
+base,"zero-shot 27B, JSON",ood/gpu,75,46.28,46.28
+base,trees,test/mem,2316,20.36,17.35
+base,trees,test/cpu,1634,12.68,0.51
+base,trees,test/gpu,1145,15.32,15.32
+base,trees,ood/mem,2323,34.18,31.15
+base,trees,ood/cpu,1800,87.25,74.63
+base,trees,ood/gpu,2293,103.27,103.27
+base,decision,test/mem,2316,15.36,12.32
+base,decision,test/cpu,1634,10.58,-1.41
+base,decision,test/gpu,1145,33.36,33.36
+base,decision,ood/mem,2323,42.0,38.86
+base,decision,ood/cpu,1800,61.44,51.07
+base,decision,ood/gpu,2293,55.59,55.59
+base,"RL, argmax",test/mem,2316,14.32,11.37
+base,"RL, argmax",test/cpu,1634,6.51,-4.89
+base,"RL, argmax",test/gpu,1145,21.87,21.87
+base,"RL, argmax",ood/mem,2323,44.91,41.71
+base,"RL, argmax",ood/cpu,1800,63.06,52.66
+base,"RL, argmax",ood/gpu,2293,47.53,47.53
+base,pool x decision,test/mem,2316,12.06,9.16
+base,pool x decision,test/cpu,1634,9.08,-2.69
+base,pool x decision,test/gpu,1145,14.73,14.73
+base,pool x decision,ood/mem,2323,32.26,29.31
+base,pool x decision,ood/cpu,1800,71.55,60.51
+base,pool x decision,ood/gpu,2293,81.72,81.72
+base,"pool x RL, argmax",test/mem,2316,15.79,12.66
+base,"pool x RL, argmax",test/cpu,1634,10.93,-1.13
+base,"pool x RL, argmax",test/gpu,1145,8.1,8.1
+base,"pool x RL, argmax",ood/mem,2323,38.88,35.77
+base,"pool x RL, argmax",ood/cpu,1800,93.92,80.91
+base,"pool x RL, argmax",ood/gpu,2293,122.43,122.43
+base,gate,test/mem,2316,16.53,13.41
+base,gate,test/cpu,1634,10.9,-1.16
+base,gate,test/gpu,1145,10.76,10.76
+base,gate,ood/mem,2323,39.22,36.26
+base,gate,ood/cpu,1800,36.1,27.5
+base,gate,ood/gpu,2293,53.87,53.87
+base,label request,test/mem,2316,3.03,0.0
+base,label request,test/cpu,1634,13.87,0.81
+base,label request,test/gpu,1145,0.0,0.0
+base,label request,ood/mem,2323,2.73,0.0
+base,label request,ood/cpu,1800,7.43,0.21
+base,label request,ood/gpu,2293,0.0,0.0
+thr150,static,test/mem,2316,96.82,96.82
+thr150,static,test/cpu,1634,217.54,219.79
+thr150,static,test/gpu,1145,144.06,144.06
+thr150,static,ood/mem,2323,116.48,116.48
+thr150,static,ood/cpu,1800,257.11,257.38
+thr150,static,ood/gpu,2293,165.92,165.92
+thr150,rules,test/mem,2316,65.68,65.68
+thr150,rules,test/cpu,1634,78.26,81.11
+thr150,rules,test/gpu,1145,26.72,26.72
+thr150,rules,ood/mem,2323,86.15,86.15
+thr150,rules,ood/cpu,1800,40.54,40.93
+thr150,rules,ood/gpu,2293,50.88,50.88
+thr150,rules-sized,test/mem,2316,59.45,59.45
+thr150,rules-sized,test/cpu,1634,73.85,76.38
+thr150,rules-sized,test/gpu,1145,26.72,26.72
+thr150,rules-sized,ood/mem,2323,57.54,57.54
+thr150,rules-sized,ood/cpu,1800,40.17,40.56
+thr150,rules-sized,ood/gpu,2293,50.88,50.88
+thr150,zero-shot 27B,test/mem,50,97.93,97.93
+thr150,zero-shot 27B,test/cpu,45,132.64,133.38
+thr150,zero-shot 27B,test/gpu,35,48.31,48.31
+thr150,zero-shot 27B,ood/mem,39,132.32,132.32
+thr150,zero-shot 27B,ood/cpu,36,72.13,72.83
+thr150,zero-shot 27B,ood/gpu,75,20.94,20.94
+thr150,"zero-shot 27B, JSON",test/mem,50,107.54,107.54
+thr150,"zero-shot 27B, JSON",test/cpu,45,123.55,124.21
+thr150,"zero-shot 27B, JSON",test/gpu,35,44.44,44.44
+thr150,"zero-shot 27B, JSON",ood/mem,39,126.03,126.03
+thr150,"zero-shot 27B, JSON",ood/cpu,36,40.56,41.04
+thr150,"zero-shot 27B, JSON",ood/gpu,75,46.28,46.28
+thr150,trees,test/mem,2316,79.11,79.11
+thr150,trees,test/cpu,1634,51.47,52.44
+thr150,trees,test/gpu,1145,15.32,15.32
+thr150,trees,ood/mem,2323,67.78,67.78
+thr150,trees,ood/cpu,1800,130.36,130.89
+thr150,trees,ood/gpu,2293,103.27,103.27
+thr150,decision,test/mem,2316,62.84,62.84
+thr150,decision,test/cpu,1634,54.43,55.39
+thr150,decision,test/gpu,1145,33.36,33.36
+thr150,decision,ood/mem,2323,82.3,82.3
+thr150,decision,ood/cpu,1800,101.92,102.39
+thr150,decision,ood/gpu,2293,55.59,55.59
+thr150,"RL, argmax",test/mem,2316,40.64,40.64
+thr150,"RL, argmax",test/cpu,1634,58.12,59.21
+thr150,"RL, argmax",test/gpu,1145,21.87,21.87
+thr150,"RL, argmax",ood/mem,2323,63.61,63.61
+thr150,"RL, argmax",ood/cpu,1800,101.8,102.36
+thr150,"RL, argmax",ood/gpu,2293,47.53,47.53
+thr150,pool x decision,test/mem,2316,60.1,60.1
+thr150,pool x decision,test/cpu,1634,53.69,54.64
+thr150,pool x decision,test/gpu,1145,14.73,14.73
+thr150,pool x decision,ood/mem,2323,71.65,71.65
+thr150,pool x decision,ood/cpu,1800,112.14,112.64
+thr150,pool x decision,ood/gpu,2293,81.72,81.72
+thr150,"pool x RL, argmax",test/mem,2316,28.04,28.04
+thr150,"pool x RL, argmax",test/cpu,1634,37.37,38.29
+thr150,"pool x RL, argmax",test/gpu,1145,8.1,8.1
+thr150,"pool x RL, argmax",ood/mem,2323,46.42,46.42
+thr150,"pool x RL, argmax",ood/cpu,1800,120.4,120.94
+thr150,"pool x RL, argmax",ood/gpu,2293,122.43,122.43
+thr150,gate,test/mem,2316,36.54,36.54
+thr150,gate,test/cpu,1634,37.63,38.55
+thr150,gate,test/gpu,1145,10.76,10.76
+thr150,gate,ood/mem,2323,104.93,104.93
+thr150,gate,ood/cpu,1800,109.54,110.01
+thr150,gate,ood/gpu,2293,53.87,53.87
+thr150,label request,test/mem,2316,0.0,0.0
+thr150,label request,test/cpu,1634,0.0,0.81
+thr150,label request,test/gpu,1145,0.0,0.0
+thr150,label request,ood/mem,2323,0.0,0.0
+thr150,label request,ood/cpu,1800,0.0,0.21
+thr150,label request,ood/gpu,2293,0.0,0.0
+mem_cpu_free,static,test/mem,2316,475.04,475.04
+mem_cpu_free,static,test/cpu,1634,130.2,108.55
+mem_cpu_free,static,test/gpu,1145,144.06,144.06
+mem_cpu_free,static,ood/mem,2323,401.32,401.32
+mem_cpu_free,static,ood/cpu,1800,136.1,120.05
+mem_cpu_free,static,ood/gpu,2293,165.92,165.92
+mem_cpu_free,rules,test/mem,2316,254.27,254.27
+mem_cpu_free,rules,test/cpu,1634,64.07,48.47
+mem_cpu_free,rules,test/gpu,1145,26.72,26.72
+mem_cpu_free,rules,ood/mem,2323,244.12,244.12
+mem_cpu_free,rules,ood/cpu,1800,24.84,17.25
+mem_cpu_free,rules,ood/gpu,2293,50.88,50.88
+mem_cpu_free,rules-sized,test/mem,2316,151.5,151.5
+mem_cpu_free,rules-sized,test/cpu,1634,59.53,43.73
+mem_cpu_free,rules-sized,test/gpu,1145,26.72,26.72
+mem_cpu_free,rules-sized,ood/mem,2323,210.19,210.19
+mem_cpu_free,rules-sized,ood/cpu,1800,24.49,16.92
+mem_cpu_free,rules-sized,ood/gpu,2293,50.88,50.88
+mem_cpu_free,zero-shot 27B,test/mem,50,92.99,92.99
+mem_cpu_free,zero-shot 27B,test/cpu,45,73.29,50.07
+mem_cpu_free,zero-shot 27B,test/gpu,35,48.31,48.31
+mem_cpu_free,zero-shot 27B,ood/mem,39,137.84,137.84
+mem_cpu_free,zero-shot 27B,ood/cpu,36,50.04,40.79
+mem_cpu_free,zero-shot 27B,ood/gpu,75,20.94,20.94
+mem_cpu_free,"zero-shot 27B, JSON",test/mem,50,162.27,162.27
+mem_cpu_free,"zero-shot 27B, JSON",test/cpu,45,56.94,36.98
+mem_cpu_free,"zero-shot 27B, JSON",test/gpu,35,44.44,44.44
+mem_cpu_free,"zero-shot 27B, JSON",ood/mem,39,102.27,102.27
+mem_cpu_free,"zero-shot 27B, JSON",ood/cpu,36,10.61,4.28
+mem_cpu_free,"zero-shot 27B, JSON",ood/gpu,75,46.28,46.28
+mem_cpu_free,trees,test/mem,2316,31.62,31.62
+mem_cpu_free,trees,test/cpu,1634,12.68,0.51
+mem_cpu_free,trees,test/gpu,1145,15.32,15.32
+mem_cpu_free,trees,ood/mem,2323,127.56,127.56
+mem_cpu_free,trees,ood/cpu,1800,87.25,74.63
+mem_cpu_free,trees,ood/gpu,2293,103.27,103.27
+mem_cpu_free,decision,test/mem,2316,39.83,39.83
+mem_cpu_free,decision,test/cpu,1634,10.58,-1.41
+mem_cpu_free,decision,test/gpu,1145,33.36,33.36
+mem_cpu_free,decision,ood/mem,2323,133.37,133.37
+mem_cpu_free,decision,ood/cpu,1800,61.44,51.07
+mem_cpu_free,decision,ood/gpu,2293,55.59,55.59
+mem_cpu_free,"RL, argmax",test/mem,2316,44.34,44.34
+mem_cpu_free,"RL, argmax",test/cpu,1634,6.51,-4.89
+mem_cpu_free,"RL, argmax",test/gpu,1145,21.87,21.87
+mem_cpu_free,"RL, argmax",ood/mem,2323,134.76,134.76
+mem_cpu_free,"RL, argmax",ood/cpu,1800,63.06,52.66
+mem_cpu_free,"RL, argmax",ood/gpu,2293,47.53,47.53
+mem_cpu_free,pool x decision,test/mem,2316,26.24,26.24
+mem_cpu_free,pool x decision,test/cpu,1634,9.08,-2.69
+mem_cpu_free,pool x decision,test/gpu,1145,14.73,14.73
+mem_cpu_free,pool x decision,ood/mem,2323,122.84,122.84
+mem_cpu_free,pool x decision,ood/cpu,1800,71.55,60.51
+mem_cpu_free,pool x decision,ood/gpu,2293,81.72,81.72
+mem_cpu_free,"pool x RL, argmax",test/mem,2316,25.44,25.44
+mem_cpu_free,"pool x RL, argmax",test/cpu,1634,10.93,-1.13
+mem_cpu_free,"pool x RL, argmax",test/gpu,1145,8.1,8.1
+mem_cpu_free,"pool x RL, argmax",ood/mem,2323,111.89,111.89
+mem_cpu_free,"pool x RL, argmax",ood/cpu,1800,93.92,80.91
+mem_cpu_free,"pool x RL, argmax",ood/gpu,2293,122.43,122.43
+mem_cpu_free,gate,test/mem,2316,28.42,28.42
+mem_cpu_free,gate,test/cpu,1634,10.9,-1.16
+mem_cpu_free,gate,test/gpu,1145,10.76,10.76
+mem_cpu_free,gate,ood/mem,2323,167.22,167.22
+mem_cpu_free,gate,ood/cpu,1800,36.1,27.5
+mem_cpu_free,gate,ood/gpu,2293,53.87,53.87
+mem_cpu_free,label request,test/mem,2316,0.0,0.0
+mem_cpu_free,label request,test/cpu,1634,13.87,0.81
+mem_cpu_free,label request,test/gpu,1145,0.0,0.0
+mem_cpu_free,label request,ood/mem,2323,0.0,0.0
+mem_cpu_free,label request,ood/cpu,1800,7.43,0.21
+mem_cpu_free,label request,ood/gpu,2293,0.0,0.0
