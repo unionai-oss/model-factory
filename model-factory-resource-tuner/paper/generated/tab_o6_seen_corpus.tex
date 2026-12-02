@@ -1,0 +1,18 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{RightSizeMem} & \multicolumn{2}{c}{RightSizeCPU} & \multicolumn{2}{c}{RightSizeGPU} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+approach & seen (2,089) & new (227) & seen (1,586) & new (48) & seen (460) & new (685) \\
+\midrule
+static & 43.1 & 139.2 & 130.1 & 135.2 & 130.3 & 153.4 \\
+rules & 48.4 & 64.3 & 65.9 & 4.3 & 20.8 & 30.7 \\
+rules-sized & 37.1 & 97.0 & 61.2 & 4.3 & 20.8 & 30.7 \\
+trees & 19.3 & 30.1 & 12.7 & 10.8 & 9.4 & 19.3 \\
+decision & 16.0 & 25.5 & 11.2 & 10.4 & 27.0 & 38.7 \\
+RL, argmax & 13.3 & 19.6 & 6.9 & 1.0 & 17.1 & 25.2 \\
+pool$\times$decision & 11.4 & 19.8 & 9.0 & 9.0 & 9.0 & 19.5 \\
+pool$\times$RL, argmax & 16.4 & 28.0 & 13.5 & 4.2 & 5.7 & 9.7 \\
+gate & 17.0 & 29.6 & 13.5 & 4.6 & 5.7 & 15.1 \\
+code-lookup & 34.2 & 97.0 & 21.2 & 4.3 & 26.8 & 30.7 \\
+\bottomrule
+\end{tabular}
