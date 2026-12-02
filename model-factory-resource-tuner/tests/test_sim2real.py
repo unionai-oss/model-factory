@@ -166,7 +166,7 @@ def test_pack_respects_pod_limits():
 def test_ref_and_c1c_limits(twins):
     for r in twins[:200]:
         m, c = ref_limits(r)
-        assert m >= min(2 * float(r["need_mib"]), 24576) - 1e-6 and m in grid.MEMORY_GRID_MIB
+        assert m >= min(2 * float(r["need_mib"]), 20480) - 1e-6 and m in grid.MEMORY_GRID_MIB
         assert c in grid.CPU_GRID and c >= min(float(r["need_cores"]), 8.0) - 1e-9
         lim = c1c_limits(r)
         assert lim["label"] == grid.CPU_GRID[int(r["label_cpu"])]

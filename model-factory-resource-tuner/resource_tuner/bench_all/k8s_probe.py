@@ -635,9 +635,10 @@ from . import sim2real as s2r  # noqa: E402
 #: The largest memory limit one job container is given. A request above it is run at it
 #: (``mem_run``) and priced at the request: rows are capped at ``max_need_mib`` (10 GiB),
 #: so any request above 24 GiB is more than twice the need and fits either way.
-C1_MEM_CAP_MIB = 24576
-#: One pod's job containers: total cores, memory and count (a 16-vCPU spot node holds it).
-C1_POD_CPU, C1_POD_MEM_MIB, C1_POD_N = 9.0, 26624, 8
+C1_MEM_CAP_MIB = 20480
+#: One pod's job containers: total cores, memory and count (small enough to fit beside other
+#: projects' pods on a busy c5.4xlarge spot pool).
+C1_POD_CPU, C1_POD_MEM_MIB, C1_POD_N = 6.0, 20480, 8
 #: The primary: waits and writes JSON (boto3 imported).
 C1_PRIMARY = dict(cpu=0.25, memory="400Mi")
 
@@ -945,7 +946,8 @@ async def k8sval3(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], mem: flyt
 
     async def upload(chunk: list[dict]) -> dict:
         async with sem:
-            t = upload_inputs.override(timeout=flyte.Timeout(max_runtime=3600), retries=2)
+            t = upload_inputs.override(timeout=flyte.Timeout(max_runtime=3600), retries=2,
+                                       resources=flyte.Resources(cpu=2, memory="12Gi", disk="40Gi"))
             return json.loads(await t(json.dumps(chunk, default=str)))
 
     for res in await asyncio.gather(*(upload(up_rows[i: i + 6]) for i in range(0, len(up_rows), 6))):
