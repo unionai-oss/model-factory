@@ -1035,3 +1035,28 @@ async def k8sval3(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], mem: flyt
     body = base64.b64encode(gzip.compress(json.dumps(out, default=float).encode())).decode()
     await asyncio.to_thread(pod_probe._put_s3, prefix + "out.b64", body)
     return body
+
+
+_DUCKDB_SETTING = r'''
+import sys, duckdb
+c = duckdb.connect()
+print("RSK", duckdb.__version__, c.sql("SELECT current_setting('memory_limit'), current_setting('threads')").fetchall(),
+      file=sys.stderr)
+'''
+
+
+@pod_probe.k8s_pod_driver_env.task(report=False)
+async def duckdb_limit_probe(image: str, limits_mib: list[int], prefix: str) -> str:
+    """C-1d (E2): DuckDB's default ``memory_limit`` inside job containers of each memory limit
+    (does DuckDB size its buffer pool from the container's cgroup or from the node?)."""
+    specs = [{"key": f"duckdb|{m}", "run_id": "duckdb", "staging": "boto3-disk", "mem_mib": m, "mem_run": m,
+              "cores": 1.0, "env": {}, "args": [], "stage": []} for m in limits_mib]
+    tmpl, names = multi_template(image, specs, {"duckdb": _DUCKDB_SETTING})
+    uri = prefix + "duckdb-setting.json"
+    t = pod_probe.multi_job_pod.override(pod_template=tmpl, resources=flyte.Resources(**C1_PRIMARY),
+                                         timeout=flyte.Timeout(max_runtime=1800))
+    try:
+        return await t("duckdb-setting", json.dumps(names), uri, 600)
+    except Exception as e:  # noqa: BLE001
+        got = await asyncio.to_thread(_s3_get, uri)
+        return got or f"{type(e).__name__}: {e}"
