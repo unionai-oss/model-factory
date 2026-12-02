@@ -94,6 +94,13 @@ likely to fall within 25\% of the busiest window. The CPU and GPU decoders thus 
 three implements the benchmark's dollar cost model. An OOM costs a retry, so decoding leans toward asking for more
 memory. For each model, validation decides which read-out the leaderboard reports (\cref{tab:readouts}).
 
+After the k8s-2 trainings we added a third read-out that does implement the cost model, applied to the stored
+distributions without retraining (\cref{sec:res-decode}). The \emph{expected-cost} read-out chooses the joint request with the
+lowest expected cost ratio. It treats the three axes' distributions as independent, which is all the stored
+distributions allow, and prices each possible label cell by the mean cost ratio of every request over the
+validation pods that carry that label (by a synthetic pod at the cell's middle where fewer than three do). $\theta$
+is re-tuned on validation regret.
+
 \subsection{Reinforcement learning against the cost model}
 Matching the label misses two things the cost model cares about. The axes interact: memory and CPU are free on
 a GPU node, while a GPU is the most expensive mistake on a CPU node. And asking for too little costs more than
@@ -116,7 +123,12 @@ TODO(round-25 P0.18): RL curve figure from meta[curve] (mean_reward and kl per s
 
 The fitted temperatures of every RL model sit at or near the top of the search range (5.0), so its decoded
 read-out is set by that bound. The RL policy moves probability away from the label cell on purpose, so
-calibrating it against the label is the wrong target, and validation prefers its argmax read-out.
+calibrating it against the label is the wrong target, and validation prefers its argmax read-out. Chosen on
+validation regret instead, the temperature for the decoded read-out is 1.0 on every training (\cref{sec:res-gate}).
+
+A single reward across three axes could let a GPU sampled for a CPU task swamp the memory and CPU signal in its
+group. It does not arise here: on validation CPU tasks the supervised model puts at most $9\times10^{-5}$ on any GPU,
+so at most 0.14\% of the 16-sample groups on such prompts contain a GPU sample.
 
 \begin{figure}[tbp]
 \begin{lstlisting}

@@ -7,19 +7,26 @@ that would have run it. The benchmark has 32,082 measured runs of 33 families of
 use real libraries, from dataframes and SQL to PyTorch training and sharded language models. Every run appears
 twice, as a raw Kubernetes Job whose inputs are staged in one of four ways, and as a task submitted
 through Flyte, an orchestrator whose runtime we measure at about 70\,MiB per pod. We checked the derived labels
-in about 480 real pods, which found two errors in our first release.
+in about 480 real pods, which found two errors in our first release, and replayed 300 runs at the approaches' own
+requests in about 1,300 more: 43\% of pods one cell below their label ran, where the simulator fails them all, and
+throttling below a run's busiest window cost 10--15\% more than the simulator charges.
 
 We will release the benchmark with a set of baseline models: gradient-boosted quantile trees, and a 1.7B
 decision model whose pointer heads score the request options written in its prompt, trained with
-cross-entropy and then with reinforcement learning against the cost. On familiar programs at new sizes,
-the trees pooled with the decision model have a mean per-pod regret of \rTestPoolDec\% against the cheapest
-request on Job pods, against \rTestSized\% for a rule that scales earlier runs by input size and reads the pod
-spec; in total dollars they spend \dTestPoolDec\% more than the cheapest requests, and the trees pooled with the
-RL model spend \dTestPoolRLArg\% more. On a 130-pod sample of the same split, a zero-shot 27B model is at
-\zsTestZS\% against \zsTestSized\% for the rule. On seven held-out families the trained models degrade
-while the rules do not, and no trained approach has a lower mean regret than the rule (\rUnseenSized\%),
-though in total dollars the trees cost less (\dUnseenTrees\% against \dUnseenSized\%); with intervals
-clustered by the seven families, only the static request separates from the rule. Models trained on Jobs move their memory request
-with the volume medium in the manifest about three times in four. \codeSeenShare\% of the test pods share
-their exact code with a training task, so the held-out families are the benchmark's test of new code.
+cross-entropy and then with reinforcement learning against the cost. Averaged over three trainings, on familiar
+programs at new sizes the trees pooled with the decision model have the lowest mean per-pod regret against the
+cheapest request on Job pods (\mTestPoolDec\%, against \mTestSized\% for a rule that scales earlier runs by
+input size and reads the pod spec), but clustered by family they cannot be separated from two other trained
+approaches, and in total dollars the trees pooled with the RL model spend least (17.8\% more than the cheapest
+requests). The RL stage's gain is an artifact of the read-out: decoded by expected cost, the supervised model
+alone reaches 9.0--10.1\% on familiar programs, below RL read by argmax (13.1--13.6\%). On held-out families the
+ranking depends on the cost model. Holding out each of the 33 families in turn, the rule has a lower regret than
+the trees on 20 of them (48.6\% against 83.6\% on average). Against the language models, which only the seven
+held-out families can test, the rule and the best trained approach are within two points on average at the
+default constants; the rule leads in 82\% of a sampled space of cost constants and is level or ahead when the
+requests are replayed in real CPU-node pods, while the decision model decoded by expected cost, a read-out built
+after these families were seen, leads it by 11--15 points in simulation. When only the volume medium in the
+manifest changes, models trained on Jobs move their memory request by exactly the label's change on about half of
+the first runs whose label moves. \codeSeenShare\% of the test pods share their exact code with a training task,
+so the held-out families are the benchmark's test of new code.
 \end{abstract}
