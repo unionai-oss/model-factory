@@ -4,7 +4,7 @@
     uv run python paper/scripts/g_track.py arm <seed> <arm> [<arm> ...]     # rt-g-<arm>-s<seed>
         arms: g1 (CE to the cheapest request), g2cap (E[min(ratio, 20)]), g2unc (uncapped),
               g2usd (dollar-weighted, cap 20), g12 (Job-only, sample-matched, from the base model, L4)
-    uv run python paper/scripts/g_track.py eval <seed> <raw dir> [<arm> ...] # rt-g-eval-s<seed>[-<sfx>]
+    uv run python paper/scripts/g_track.py score <seed> <raw dir> [<arm> ...] # rt-g-eval-s<seed>[-<sfx>]
     uv run python paper/scripts/g_track.py analyze <raw dir> <out dir>
 
 Seed k reads the k8s-2 training of that seed (rsk-k8s-2, -s2, -s3): its corpus and arm
@@ -108,7 +108,7 @@ def launch_eval(seed: int, raw: str, arms: list[str], sfx: str = ""):
     corpus, dirs = inputs(RUNS[seed])
     new = [output(run_name(a, seed)) for a in arms]
     variants = [*BASELINES, *(VARIANT[a] for a in arms)]
-    task = gt.g_eval.override(resources=flyte.Resources(cpu=8, memory="48Gi"), interruptible=True, retries=2,
+    task = gt.g_eval.override(resources=flyte.Resources(cpu=4, memory="24Gi"), interruptible=True, retries=2,
                               timeout=flyte.Timeout(max_runtime=4 * 3600))
     name = f"rt-g-eval-s{seed}{sfx}"
     r = flyte.with_runcontext(name=name).run(task, corpus=corpus, arm_dirs=[*dirs, *new], variants=variants,
@@ -265,7 +265,7 @@ if __name__ == "__main__":
         launch_prep(int(sys.argv[2]))
     elif cmd == "arm":
         launch_arms(int(sys.argv[2]), sys.argv[3:])
-    elif cmd == "eval":
-        launch_eval(int(sys.argv[2]), sys.argv[3], sys.argv[4:])
+    elif cmd == "score":
+        launch_eval(int(sys.argv[2]), sys.argv[3], sys.argv[4:], os.environ.get("G_SFX", ""))
     else:
         raise SystemExit(__doc__)
