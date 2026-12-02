@@ -368,10 +368,13 @@ def _ratio_chunk(ii: list[int]) -> np.ndarray:
 
 
 def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
-                 picks: dict[str, np.ndarray], metas: dict, R: np.ndarray | None = None) -> dict:
+                 picks: dict[str, np.ndarray], metas: dict, R: np.ndarray | None = None,
+                 variants=VARIANTS, stored=STORED, extras: bool = True) -> dict:
     """Everything O-12(a)(b)(c) and O-18 need from one seed. ``rows`` are the evaluated pods
     (val, test, ood), ``probs[variant]`` = (PM, PC, PG) aligned to ``rows``, ``picks[variant]``
-    the stored requests [N, 3] (-1 where the variant did not answer), ``metas[variant]`` its arm meta."""
+    the stored requests [N, 3] (-1 where the variant did not answer), ``metas[variant]`` its arm meta.
+    ``variants`` / ``stored`` pick what is re-decoded / scored as stored; ``extras=False`` skips
+    O-12(b)-(c) and O-18 (round 25's G-track evaluation, ``g_track.g_eval``)."""
     if R is None:
         R = _ratio_tensors(rows)
     N = len(rows)
@@ -400,7 +403,7 @@ def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray
         return r
 
     decoded: dict[str, dict[str, np.ndarray]] = {}
-    for v in VARIANTS:
+    for v in variants:
         if v not in probs:
             continue
         PM, PC, PG = probs[v]
@@ -430,14 +433,14 @@ def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray
             del E
 
     # the paper's current read-outs: the stored picks, scored under this cost model
-    for v in STORED:
+    for v in stored:
         if v in picks and (picks[v] >= 0).all(1).all():
             r = ratios_of(R, picks[v])
             out["stored"][v] = {"val_regret": float(r[val_all].mean() - 1)}
             out["vectors"][f"{v}|stored"] = vec(r[ev])
 
     # O-12(b): RL's temperature, swept from the stored T = 5 distributions
-    if "rl-pointer" in probs:
+    if extras and "rl-pointer" in probs:
         PM, PC, PG = probs["rl-pointer"]
         T0 = metas.get("rl-pointer", {}).get("temperatures", [5.0, 5.0, 5.0])
         for T in RL_TEMPS:
@@ -497,7 +500,7 @@ def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray
             out["vectors"]["pool2-trees-rl|best"] = vec(ratios_of(R, pk)[ev])
 
     # O-12(c): how often RL's group of 16 would hold a GPU for a CPU task
-    if "jev-pointer" in probs:
+    if extras and "jev-pointer" in probs:
         PG = probs["jev-pointer"][2]
         cpu_val = val_all[~gpu_task[val_all]]
         tg = metas.get("jev-pointer", {}).get("temperatures", [1.0, 1.0, 1.0])[2]
@@ -508,7 +511,7 @@ def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray
                                               "contaminated": contaminated_share(p),
                                               "naive": float(1 - (1 - p.mean()) ** K_SAMPLES)}
         out["c"]["jev-pointer/T=1"]["temperature"] = tg
-    if "rl-pointer" in probs:  # the trained policy, as it samples (T = 1)
+    if extras and "rl-pointer" in probs:  # the trained policy, as it samples (T = 1)
         PG = probs["rl-pointer"][2]
         cpu_val = val_all[~gpu_task[val_all]]
         tg = metas.get("rl-pointer", {}).get("temperatures", [5.0, 5.0, 5.0])[2]
@@ -520,7 +523,7 @@ def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray
     for a_name in ("jev-pointer-flyte-adapt", "jev-pointer-flyte-adapt-prompt"):
         for ref in ("jev-pointer-k8s",):
             for dname in ("stations@meta", "cost"):
-                if a_name not in decoded or ref not in decoded:
+                if not extras or a_name not in decoded or ref not in decoded:
                     continue
                 A, K = decoded[a_name][dname], decoded[ref][dname]
                 key = f"{a_name}|{ref}|{dname}"
