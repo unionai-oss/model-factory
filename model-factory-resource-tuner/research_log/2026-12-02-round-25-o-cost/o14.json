@@ -1,0 +1,1310 @@
+{
+ "tab_cold": {
+  "static:oracle": {
+   "test/k8s/cold": 1.0800186235945217,
+   "test/k8s/warm": 0.9050744080031641,
+   "test/flyte/cold": 1.0976381984318673,
+   "test/flyte/warm": 0.9308398305656974,
+   "ood/k8s/cold": 1.3919091119781877,
+   "ood/k8s/warm": 1.0687059435912634,
+   "ood/flyte/cold": 1.3805370530869734,
+   "ood/flyte/warm": 1.0371494424939374
+  },
+  "rules:oracle": {
+   "test/k8s/cold": 0.749862763904531,
+   "test/k8s/warm": 0.30008996397540577,
+   "test/flyte/cold": 0.756733149000935,
+   "test/flyte/warm": 0.27007612923213986,
+   "ood/k8s/cold": 0.7878975804423587,
+   "ood/k8s/warm": 0.3278145327609363,
+   "ood/flyte/cold": 0.8013311669809025,
+   "ood/flyte/warm": 0.2885312108273026
+  },
+  "rules:self": {
+   "test/k8s/cold": 0.749862763904531,
+   "test/k8s/warm": 0.3305442543215522,
+   "test/flyte/cold": 0.756733149000935,
+   "test/flyte/warm": 0.2633553343593047,
+   "ood/k8s/cold": 0.7878975804423587,
+   "ood/k8s/warm": 0.33919777430525655,
+   "ood/flyte/cold": 0.8013311669809025,
+   "ood/flyte/warm": 0.2771441212670793
+  },
+  "rules:noise-base": {
+   "test/k8s/cold": 0.749862763904531,
+   "test/k8s/warm": 0.34618286288332634,
+   "test/flyte/cold": 0.756733149000935,
+   "test/flyte/warm": 0.3393091918816993,
+   "ood/k8s/cold": 0.7878975804423587,
+   "ood/k8s/warm": 0.36277314957148654,
+   "ood/flyte/cold": 0.8013311669809025,
+   "ood/flyte/warm": 0.32983851550300924
+  },
+  "rules:noise-high": {
+   "test/k8s/cold": 0.749862763904531,
+   "test/k8s/warm": 0.4446881587607032,
+   "test/flyte/cold": 0.756733149000935,
+   "test/flyte/warm": 0.43375979741179704,
+   "ood/k8s/cold": 0.7878975804423587,
+   "ood/k8s/warm": 0.45468015872384915,
+   "ood/flyte/cold": 0.8013311669809025,
+   "ood/flyte/warm": 0.4132411461204091
+  },
+  "rules-sized:oracle": {
+   "test/k8s/cold": 0.8180262008151593,
+   "test/k8s/warm": 0.16801442045125414,
+   "test/flyte/cold": 0.8405288044514085,
+   "test/flyte/warm": 0.1360746505556012,
+   "ood/k8s/cold": 0.7419944307173754,
+   "ood/k8s/warm": 0.16910404771640763,
+   "ood/flyte/cold": 0.7873905465171893,
+   "ood/flyte/warm": 0.17187826363001002
+  },
+  "rules-sized:self": {
+   "test/k8s/cold": 0.8180262008151593,
+   "test/k8s/warm": 0.19366411101839076,
+   "test/flyte/cold": 0.8405288044514085,
+   "test/flyte/warm": 0.12852247189769117,
+   "ood/k8s/cold": 0.7419944307173754,
+   "ood/k8s/warm": 0.17785817364217338,
+   "ood/flyte/cold": 0.7873905465171893,
+   "ood/flyte/warm": 0.1602842024978195
+  },
+  "rules-sized:noise-base": {
+   "test/k8s/cold": 0.8180262008151593,
+   "test/k8s/warm": 0.21034281153073198,
+   "test/flyte/cold": 0.8405288044514085,
+   "test/flyte/warm": 0.20792998435992316,
+   "ood/k8s/cold": 0.7419944307173754,
+   "ood/k8s/warm": 0.20274243715499618,
+   "ood/flyte/cold": 0.7873905465171893,
+   "ood/flyte/warm": 0.2115237218129591
+  },
+  "rules-sized:noise-high": {
+   "test/k8s/cold": 0.8180262008151593,
+   "test/k8s/warm": 0.31295089093058714,
+   "test/flyte/cold": 0.8405288044514085,
+   "test/flyte/warm": 0.3096705999746807,
+   "ood/k8s/cold": 0.7419944307173754,
+   "ood/k8s/warm": 0.28910742571698456,
+   "ood/flyte/cold": 0.7873905465171893,
+   "ood/flyte/warm": 0.29511791970386914
+  },
+  "gbt-dist:oracle": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.1288369356377994,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.167010403440925,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.37610452126362914,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.37511866693181695
+  },
+  "gbt-dist:self": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.14580299945164077,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.16912965236744526,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.4505660344484286,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.45311541040642944
+  },
+  "gbt-dist:noise-base": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.12783674898524544,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.14705218285393884,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.3916485673989485,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.39481915260772693
+  },
+  "gbt-dist:noise-high": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.18101640528569463,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.18914048441656162,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.43097208873549886,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.43498330184753997
+  },
+  "jev-pointer:oracle": {
+   "test/k8s/cold": 0.2795304565895318,
+   "test/k8s/warm": 0.12182650198158074,
+   "test/flyte/cold": 0.2776785687721998,
+   "test/flyte/warm": 0.10492305918664709,
+   "ood/k8s/cold": 0.8665150530751516,
+   "ood/k8s/warm": 0.25488157148277085,
+   "ood/flyte/cold": 0.8281524431085127,
+   "ood/flyte/warm": 0.25212886199527035
+  },
+  "jev-pointer-argmax:oracle": {
+   "test/k8s/cold": 0.5564147576598227,
+   "test/k8s/warm": 0.234473377091062,
+   "test/flyte/cold": 0.5504495849950987,
+   "test/flyte/warm": 0.21605092437551288,
+   "ood/k8s/cold": 1.2332232549336095,
+   "ood/k8s/warm": 0.3858078686601822,
+   "ood/flyte/cold": 1.2533615885007616,
+   "ood/flyte/warm": 0.39585987355491725
+  },
+  "rl-pointer:oracle": {
+   "test/k8s/cold": 0.27222880185060744,
+   "test/k8s/warm": 0.16973389268416725,
+   "test/flyte/cold": 0.25124385155656276,
+   "test/flyte/warm": 0.1972119950258926,
+   "ood/k8s/cold": 0.6304028910563312,
+   "ood/k8s/warm": 0.23232978952945973,
+   "ood/flyte/cold": 0.6217460401364991,
+   "ood/flyte/warm": 0.280202602130968
+  },
+  "rl-pointer-argmax:oracle": {
+   "test/k8s/cold": 0.22554165392302847,
+   "test/k8s/warm": 0.06566113699427323,
+   "test/flyte/cold": 0.21773098668574634,
+   "test/flyte/warm": 0.061939805606539076,
+   "ood/k8s/cold": 0.7947830952943314,
+   "ood/k8s/warm": 0.23152775952867302,
+   "ood/flyte/cold": 0.7903413472605733,
+   "ood/flyte/warm": 0.24971738781010333
+  },
+  "pool-jev-pointer:oracle": {
+   "test/k8s/cold": 0.16203745943819317,
+   "test/k8s/warm": 0.08624773369374505,
+   "test/flyte/cold": 0.14844297470425358,
+   "test/flyte/warm": 0.08396270780842197,
+   "ood/k8s/cold": 1.0156563076947422,
+   "ood/k8s/warm": 0.2386731938371188,
+   "ood/flyte/cold": 1.0116090350346203,
+   "ood/flyte/warm": 0.22303395121438677
+  },
+  "pool-jev-pointer-argmax:oracle": {
+   "test/k8s/cold": 0.2809337717223621,
+   "test/k8s/warm": 0.14838481576981288,
+   "test/flyte/cold": 0.2616903574636375,
+   "test/flyte/warm": 0.14664679111752613,
+   "ood/k8s/cold": 1.5631092309185697,
+   "ood/k8s/warm": 0.36532814109584866,
+   "ood/flyte/cold": 1.5900312030004506,
+   "ood/flyte/warm": 0.3743042074976146
+  },
+  "pool-rl-pointer:oracle": {
+   "test/k8s/cold": 0.19087344399207176,
+   "test/k8s/warm": 0.13135486604133698,
+   "test/flyte/cold": 0.19513347712773702,
+   "test/flyte/warm": 0.1634255056991699,
+   "ood/k8s/cold": 0.9678877962554004,
+   "ood/k8s/warm": 0.2456528881909902,
+   "ood/flyte/cold": 0.9839748568010179,
+   "ood/flyte/warm": 0.2562169155016989
+  },
+  "pool-rl-pointer-argmax:oracle": {
+   "test/k8s/cold": 0.20828071905458523,
+   "test/k8s/warm": 0.08960029394644642,
+   "test/flyte/cold": 0.19200803687259405,
+   "test/flyte/warm": 0.08558281236709187,
+   "ood/k8s/cold": 1.6294779168572873,
+   "ood/k8s/warm": 0.3536643590206993,
+   "ood/flyte/cold": 1.6265825624104544,
+   "ood/flyte/warm": 0.36050562420715915
+  },
+  "gate-rl-pointer:oracle": {
+   "test/k8s/cold": 0.21915902774897336,
+   "test/k8s/warm": 0.09904175448452857,
+   "test/flyte/cold": 0.19371839598850796,
+   "test/flyte/warm": 0.09160163655478686,
+   "ood/k8s/cold": 0.6304028910563312,
+   "ood/k8s/warm": 0.23232978952945973,
+   "ood/flyte/cold": 0.6217460401364991,
+   "ood/flyte/warm": 0.280202602130968
+  }
+ },
+ "repro": {
+  "rules": 1.0,
+  "rules-sized": 1.0,
+  "gbt-dist": 1.0
+ },
+ "ratchet": {
+  "rules/oracle/test/flyte": {
+   "tasks": 1589,
+   "stuck": 252,
+   "share": 0.15859030837004406,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17",
+    "cpu:mixed_phases-0112bacd62",
+    "cpu:mixed_phases-0a6ece1e01",
+    "cpu:mixed_phases-0abe404a8e",
+    "cpu:mixed_phases-144b896365",
+    "cpu:mixed_phases-318beaa73e",
+    "cpu:mixed_phases-33936440b9",
+    "cpu:mixed_phases-5b933fc081",
+    "cpu:mixed_phases-5e6f6953e8",
+    "cpu:mixed_phases-6c6ea58738"
+   ]
+  },
+  "rules/oracle/test/k8s": {
+   "tasks": 1589,
+   "stuck": 144,
+   "share": 0.09062303335431089,
+   "examples": [
+    "cpu:mixed_phases-0112bacd62@k8s",
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-318beaa73e@k8s",
+    "cpu:mixed_phases-33936440b9@k8s",
+    "cpu:mixed_phases-5b933fc081@k8s",
+    "cpu:mixed_phases-5e6f6953e8@k8s",
+    "cpu:mixed_phases-89a72d09cc@k8s",
+    "cpu:mixed_phases-99463da7ad@k8s",
+    "cpu:mixed_phases-aae3d10612@k8s",
+    "cpu:mixed_phases-ae6f05905a@k8s"
+   ]
+  },
+  "rules/oracle/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 43,
+   "share": 0.02558001189767995,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-03c4171595",
+    "cpu:duckdb_sql-0596d45a86",
+    "cpu:duckdb_sql-08e7fa9827",
+    "cpu:duckdb_sql-0a53837855",
+    "cpu:duckdb_sql-16afa0bc91",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-3fa375bbe1",
+    "cpu:duckdb_sql-54210f748b"
+   ]
+  },
+  "rules/oracle/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 23,
+   "share": 0.013682331945270671,
+   "examples": [
+    "cpu:duckdb_sql-03c4171595@k8s",
+    "cpu:duckdb_sql-0596d45a86@k8s",
+    "cpu:duckdb_sql-16afa0bc91@k8s",
+    "cpu:duckdb_sql-20c01fb869@k8s",
+    "cpu:duckdb_sql-3fa375bbe1@k8s",
+    "cpu:duckdb_sql-560d77e519@k8s",
+    "cpu:duckdb_sql-6874d0654f@k8s",
+    "cpu:duckdb_sql-6f72c7253e@k8s",
+    "cpu:duckdb_sql-888ace4498@k8s",
+    "cpu:duckdb_sql-8caed7c000@k8s"
+   ]
+  },
+  "rules/self/test/flyte": {
+   "tasks": 1589,
+   "stuck": 388,
+   "share": 0.24417872876022656,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17",
+    "cpu:mixed_phases-0112bacd62",
+    "cpu:mixed_phases-0a6ece1e01",
+    "cpu:mixed_phases-0abe404a8e",
+    "cpu:mixed_phases-144b896365",
+    "cpu:mixed_phases-318beaa73e",
+    "cpu:mixed_phases-33936440b9",
+    "cpu:mixed_phases-5b933fc081",
+    "cpu:mixed_phases-5e6f6953e8",
+    "cpu:mixed_phases-6c6ea58738"
+   ]
+  },
+  "rules/self/test/k8s": {
+   "tasks": 1589,
+   "stuck": 615,
+   "share": 0.3870358716173694,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17@k8s",
+    "cpu:mixed_phases-0112bacd62@k8s",
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-0abe404a8e@k8s",
+    "cpu:mixed_phases-144b896365@k8s",
+    "cpu:mixed_phases-318beaa73e@k8s",
+    "cpu:mixed_phases-33936440b9@k8s",
+    "cpu:mixed_phases-5b933fc081@k8s",
+    "cpu:mixed_phases-5e6f6953e8@k8s",
+    "cpu:mixed_phases-6c6ea58738@k8s"
+   ]
+  },
+  "rules/self/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 311,
+   "share": 0.18500892325996432,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-03c4171595",
+    "cpu:duckdb_sql-0596d45a86",
+    "cpu:duckdb_sql-08e7fa9827",
+    "cpu:duckdb_sql-0a53837855",
+    "cpu:duckdb_sql-16afa0bc91",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-3fa375bbe1",
+    "cpu:duckdb_sql-54210f748b"
+   ]
+  },
+  "rules/self/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 392,
+   "share": 0.23319452706722188,
+   "examples": [
+    "cpu:duckdb_sql-012c697932@k8s",
+    "cpu:duckdb_sql-03c4171595@k8s",
+    "cpu:duckdb_sql-0596d45a86@k8s",
+    "cpu:duckdb_sql-08e7fa9827@k8s",
+    "cpu:duckdb_sql-0a53837855@k8s",
+    "cpu:duckdb_sql-16afa0bc91@k8s",
+    "cpu:duckdb_sql-20c01fb869@k8s",
+    "cpu:duckdb_sql-35749c7b86@k8s",
+    "cpu:duckdb_sql-3fa375bbe1@k8s",
+    "cpu:duckdb_sql-54210f748b@k8s"
+   ]
+  },
+  "rules/noise-base/test/flyte": {
+   "tasks": 1589,
+   "stuck": 131,
+   "share": 0.08244178728760226,
+   "examples": [
+    "cpu:mixed_phases-0112bacd62",
+    "cpu:mixed_phases-0a6ece1e01",
+    "cpu:mixed_phases-0abe404a8e",
+    "cpu:mixed_phases-144b896365",
+    "cpu:mixed_phases-b4a916a65f",
+    "cpu:mixed_phases-cf9d88bc7b",
+    "cpu:mixed_phases-e25071c426",
+    "cpu:numpy_blas-08147e46dc",
+    "cpu:numpy_blas-0a71356065",
+    "cpu:numpy_blas-10983649f1"
+   ]
+  },
+  "rules/noise-base/test/k8s": {
+   "tasks": 1589,
+   "stuck": 135,
+   "share": 0.08495909376966645,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17@k8s",
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-144b896365@k8s",
+    "cpu:mixed_phases-6c6ea58738@k8s",
+    "cpu:mixed_phases-89a72d09cc@k8s",
+    "cpu:mixed_phases-a70d3b6a22@k8s",
+    "cpu:mixed_phases-aae3d10612@k8s",
+    "cpu:mixed_phases-ae6f05905a@k8s",
+    "cpu:mixed_phases-b4a916a65f@k8s",
+    "cpu:mixed_phases-fbab7ca017@k8s"
+   ]
+  },
+  "rules/noise-base/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 95,
+   "share": 0.05651397977394408,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-0596d45a86",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-560d77e519",
+    "cpu:duckdb_sql-6874d0654f",
+    "cpu:duckdb_sql-6f72c7253e",
+    "cpu:duckdb_sql-888ace4498",
+    "cpu:duckdb_sql-8caed7c000",
+    "cpu:duckdb_sql-92c711db76"
+   ]
+  },
+  "rules/noise-base/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 84,
+   "share": 0.049970255800118976,
+   "examples": [
+    "cpu:duckdb_sql-03c4171595@k8s",
+    "cpu:duckdb_sql-16afa0bc91@k8s",
+    "cpu:duckdb_sql-20c01fb869@k8s",
+    "cpu:duckdb_sql-888ace4498@k8s",
+    "cpu:duckdb_sql-95d486086d@k8s",
+    "cpu:duckdb_sql-98fd6208d8@k8s",
+    "cpu:duckdb_sql-a35bfba63a@k8s",
+    "cpu:duckdb_sql-ab3ab670be@k8s",
+    "cpu:duckdb_sql-b1789aa4b6@k8s",
+    "cpu:duckdb_sql-b33a43a830@k8s"
+   ]
+  },
+  "rules/noise-high/test/flyte": {
+   "tasks": 1589,
+   "stuck": 89,
+   "share": 0.05601006922592826,
+   "examples": [
+    "cpu:mixed_phases-318beaa73e",
+    "cpu:mixed_phases-89a72d09cc",
+    "cpu:mixed_phases-a70d3b6a22",
+    "cpu:mixed_phases-ae6f05905a",
+    "cpu:mixed_phases-b6744c27e9",
+    "cpu:mixed_phases-cf9d88bc7b",
+    "cpu:numpy_blas-08147e46dc",
+    "cpu:numpy_blas-1ba92405c7",
+    "cpu:numpy_blas-1fef66e270",
+    "cpu:numpy_blas-373803a646"
+   ]
+  },
+  "rules/noise-high/test/k8s": {
+   "tasks": 1589,
+   "stuck": 92,
+   "share": 0.0578980490874764,
+   "examples": [
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-5e6f6953e8@k8s",
+    "cpu:mixed_phases-6c6ea58738@k8s",
+    "cpu:mixed_phases-9228264f04@k8s",
+    "cpu:mixed_phases-ae6f05905a@k8s",
+    "cpu:mixed_phases-fbab7ca017@k8s",
+    "cpu:numpy_blas-0a71356065@k8s",
+    "cpu:numpy_blas-1237b68f6d@k8s",
+    "cpu:numpy_blas-19bd8aafa7@k8s",
+    "cpu:numpy_blas-1fef66e270@k8s"
+   ]
+  },
+  "rules/noise-high/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 85,
+   "share": 0.05056513979773944,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-03c4171595",
+    "cpu:duckdb_sql-08e7fa9827",
+    "cpu:duckdb_sql-16afa0bc91",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-560d77e519",
+    "cpu:duckdb_sql-6874d0654f",
+    "cpu:duckdb_sql-95d486086d",
+    "cpu:duckdb_sql-95f949a9bd"
+   ]
+  },
+  "rules/noise-high/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 83,
+   "share": 0.04937537180249851,
+   "examples": [
+    "cpu:duckdb_sql-35749c7b86@k8s",
+    "cpu:duckdb_sql-54210f748b@k8s",
+    "cpu:duckdb_sql-560d77e519@k8s",
+    "cpu:duckdb_sql-6b6b5f7d62@k8s",
+    "cpu:duckdb_sql-92873fafc7@k8s",
+    "cpu:duckdb_sql-95f949a9bd@k8s",
+    "cpu:duckdb_sql-98bc895bea@k8s",
+    "cpu:duckdb_sql-98fd6208d8@k8s",
+    "cpu:duckdb_sql-a35bfba63a@k8s",
+    "cpu:duckdb_sql-a40758d178@k8s"
+   ]
+  },
+  "rules-sized/oracle/test/flyte": {
+   "tasks": 1589,
+   "stuck": 252,
+   "share": 0.15859030837004406,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17",
+    "cpu:mixed_phases-0112bacd62",
+    "cpu:mixed_phases-0a6ece1e01",
+    "cpu:mixed_phases-0abe404a8e",
+    "cpu:mixed_phases-144b896365",
+    "cpu:mixed_phases-318beaa73e",
+    "cpu:mixed_phases-33936440b9",
+    "cpu:mixed_phases-5b933fc081",
+    "cpu:mixed_phases-5e6f6953e8",
+    "cpu:mixed_phases-6c6ea58738"
+   ]
+  },
+  "rules-sized/oracle/test/k8s": {
+   "tasks": 1589,
+   "stuck": 144,
+   "share": 0.09062303335431089,
+   "examples": [
+    "cpu:mixed_phases-0112bacd62@k8s",
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-318beaa73e@k8s",
+    "cpu:mixed_phases-33936440b9@k8s",
+    "cpu:mixed_phases-5b933fc081@k8s",
+    "cpu:mixed_phases-5e6f6953e8@k8s",
+    "cpu:mixed_phases-89a72d09cc@k8s",
+    "cpu:mixed_phases-99463da7ad@k8s",
+    "cpu:mixed_phases-aae3d10612@k8s",
+    "cpu:mixed_phases-ae6f05905a@k8s"
+   ]
+  },
+  "rules-sized/oracle/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 43,
+   "share": 0.02558001189767995,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-03c4171595",
+    "cpu:duckdb_sql-0596d45a86",
+    "cpu:duckdb_sql-08e7fa9827",
+    "cpu:duckdb_sql-0a53837855",
+    "cpu:duckdb_sql-16afa0bc91",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-3fa375bbe1",
+    "cpu:duckdb_sql-54210f748b"
+   ]
+  },
+  "rules-sized/oracle/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 23,
+   "share": 0.013682331945270671,
+   "examples": [
+    "cpu:duckdb_sql-03c4171595@k8s",
+    "cpu:duckdb_sql-0596d45a86@k8s",
+    "cpu:duckdb_sql-16afa0bc91@k8s",
+    "cpu:duckdb_sql-20c01fb869@k8s",
+    "cpu:duckdb_sql-3fa375bbe1@k8s",
+    "cpu:duckdb_sql-560d77e519@k8s",
+    "cpu:duckdb_sql-6874d0654f@k8s",
+    "cpu:duckdb_sql-6f72c7253e@k8s",
+    "cpu:duckdb_sql-888ace4498@k8s",
+    "cpu:duckdb_sql-8caed7c000@k8s"
+   ]
+  },
+  "rules-sized/self/test/flyte": {
+   "tasks": 1589,
+   "stuck": 388,
+   "share": 0.24417872876022656,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17",
+    "cpu:mixed_phases-0112bacd62",
+    "cpu:mixed_phases-0a6ece1e01",
+    "cpu:mixed_phases-0abe404a8e",
+    "cpu:mixed_phases-144b896365",
+    "cpu:mixed_phases-318beaa73e",
+    "cpu:mixed_phases-33936440b9",
+    "cpu:mixed_phases-5b933fc081",
+    "cpu:mixed_phases-5e6f6953e8",
+    "cpu:mixed_phases-6c6ea58738"
+   ]
+  },
+  "rules-sized/self/test/k8s": {
+   "tasks": 1589,
+   "stuck": 615,
+   "share": 0.3870358716173694,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17@k8s",
+    "cpu:mixed_phases-0112bacd62@k8s",
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-0abe404a8e@k8s",
+    "cpu:mixed_phases-144b896365@k8s",
+    "cpu:mixed_phases-318beaa73e@k8s",
+    "cpu:mixed_phases-33936440b9@k8s",
+    "cpu:mixed_phases-5b933fc081@k8s",
+    "cpu:mixed_phases-5e6f6953e8@k8s",
+    "cpu:mixed_phases-6c6ea58738@k8s"
+   ]
+  },
+  "rules-sized/self/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 311,
+   "share": 0.18500892325996432,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-03c4171595",
+    "cpu:duckdb_sql-0596d45a86",
+    "cpu:duckdb_sql-08e7fa9827",
+    "cpu:duckdb_sql-0a53837855",
+    "cpu:duckdb_sql-16afa0bc91",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-3fa375bbe1",
+    "cpu:duckdb_sql-54210f748b"
+   ]
+  },
+  "rules-sized/self/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 392,
+   "share": 0.23319452706722188,
+   "examples": [
+    "cpu:duckdb_sql-012c697932@k8s",
+    "cpu:duckdb_sql-03c4171595@k8s",
+    "cpu:duckdb_sql-0596d45a86@k8s",
+    "cpu:duckdb_sql-08e7fa9827@k8s",
+    "cpu:duckdb_sql-0a53837855@k8s",
+    "cpu:duckdb_sql-16afa0bc91@k8s",
+    "cpu:duckdb_sql-20c01fb869@k8s",
+    "cpu:duckdb_sql-35749c7b86@k8s",
+    "cpu:duckdb_sql-3fa375bbe1@k8s",
+    "cpu:duckdb_sql-54210f748b@k8s"
+   ]
+  },
+  "rules-sized/noise-base/test/flyte": {
+   "tasks": 1589,
+   "stuck": 131,
+   "share": 0.08244178728760226,
+   "examples": [
+    "cpu:mixed_phases-0112bacd62",
+    "cpu:mixed_phases-0a6ece1e01",
+    "cpu:mixed_phases-0abe404a8e",
+    "cpu:mixed_phases-144b896365",
+    "cpu:mixed_phases-b4a916a65f",
+    "cpu:mixed_phases-cf9d88bc7b",
+    "cpu:mixed_phases-e25071c426",
+    "cpu:numpy_blas-08147e46dc",
+    "cpu:numpy_blas-0a71356065",
+    "cpu:numpy_blas-10983649f1"
+   ]
+  },
+  "rules-sized/noise-base/test/k8s": {
+   "tasks": 1589,
+   "stuck": 135,
+   "share": 0.08495909376966645,
+   "examples": [
+    "cpu:mixed_phases-00edcc6a17@k8s",
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-144b896365@k8s",
+    "cpu:mixed_phases-6c6ea58738@k8s",
+    "cpu:mixed_phases-89a72d09cc@k8s",
+    "cpu:mixed_phases-a70d3b6a22@k8s",
+    "cpu:mixed_phases-aae3d10612@k8s",
+    "cpu:mixed_phases-ae6f05905a@k8s",
+    "cpu:mixed_phases-b4a916a65f@k8s",
+    "cpu:mixed_phases-fbab7ca017@k8s"
+   ]
+  },
+  "rules-sized/noise-base/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 95,
+   "share": 0.05651397977394408,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-0596d45a86",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-560d77e519",
+    "cpu:duckdb_sql-6874d0654f",
+    "cpu:duckdb_sql-6f72c7253e",
+    "cpu:duckdb_sql-888ace4498",
+    "cpu:duckdb_sql-8caed7c000",
+    "cpu:duckdb_sql-92c711db76"
+   ]
+  },
+  "rules-sized/noise-base/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 84,
+   "share": 0.049970255800118976,
+   "examples": [
+    "cpu:duckdb_sql-03c4171595@k8s",
+    "cpu:duckdb_sql-16afa0bc91@k8s",
+    "cpu:duckdb_sql-20c01fb869@k8s",
+    "cpu:duckdb_sql-888ace4498@k8s",
+    "cpu:duckdb_sql-95d486086d@k8s",
+    "cpu:duckdb_sql-98fd6208d8@k8s",
+    "cpu:duckdb_sql-a35bfba63a@k8s",
+    "cpu:duckdb_sql-ab3ab670be@k8s",
+    "cpu:duckdb_sql-b1789aa4b6@k8s",
+    "cpu:duckdb_sql-b33a43a830@k8s"
+   ]
+  },
+  "rules-sized/noise-high/test/flyte": {
+   "tasks": 1589,
+   "stuck": 89,
+   "share": 0.05601006922592826,
+   "examples": [
+    "cpu:mixed_phases-318beaa73e",
+    "cpu:mixed_phases-89a72d09cc",
+    "cpu:mixed_phases-a70d3b6a22",
+    "cpu:mixed_phases-ae6f05905a",
+    "cpu:mixed_phases-b6744c27e9",
+    "cpu:mixed_phases-cf9d88bc7b",
+    "cpu:numpy_blas-08147e46dc",
+    "cpu:numpy_blas-1ba92405c7",
+    "cpu:numpy_blas-1fef66e270",
+    "cpu:numpy_blas-373803a646"
+   ]
+  },
+  "rules-sized/noise-high/test/k8s": {
+   "tasks": 1589,
+   "stuck": 92,
+   "share": 0.0578980490874764,
+   "examples": [
+    "cpu:mixed_phases-0a6ece1e01@k8s",
+    "cpu:mixed_phases-5e6f6953e8@k8s",
+    "cpu:mixed_phases-6c6ea58738@k8s",
+    "cpu:mixed_phases-9228264f04@k8s",
+    "cpu:mixed_phases-ae6f05905a@k8s",
+    "cpu:mixed_phases-fbab7ca017@k8s",
+    "cpu:numpy_blas-0a71356065@k8s",
+    "cpu:numpy_blas-1237b68f6d@k8s",
+    "cpu:numpy_blas-19bd8aafa7@k8s",
+    "cpu:numpy_blas-1fef66e270@k8s"
+   ]
+  },
+  "rules-sized/noise-high/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 85,
+   "share": 0.05056513979773944,
+   "examples": [
+    "cpu:duckdb_sql-012c697932",
+    "cpu:duckdb_sql-03c4171595",
+    "cpu:duckdb_sql-08e7fa9827",
+    "cpu:duckdb_sql-16afa0bc91",
+    "cpu:duckdb_sql-20c01fb869",
+    "cpu:duckdb_sql-35749c7b86",
+    "cpu:duckdb_sql-560d77e519",
+    "cpu:duckdb_sql-6874d0654f",
+    "cpu:duckdb_sql-95d486086d",
+    "cpu:duckdb_sql-95f949a9bd"
+   ]
+  },
+  "rules-sized/noise-high/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 83,
+   "share": 0.04937537180249851,
+   "examples": [
+    "cpu:duckdb_sql-35749c7b86@k8s",
+    "cpu:duckdb_sql-54210f748b@k8s",
+    "cpu:duckdb_sql-560d77e519@k8s",
+    "cpu:duckdb_sql-6b6b5f7d62@k8s",
+    "cpu:duckdb_sql-92873fafc7@k8s",
+    "cpu:duckdb_sql-95f949a9bd@k8s",
+    "cpu:duckdb_sql-98bc895bea@k8s",
+    "cpu:duckdb_sql-98fd6208d8@k8s",
+    "cpu:duckdb_sql-a35bfba63a@k8s",
+    "cpu:duckdb_sql-a40758d178@k8s"
+   ]
+  },
+  "gbt-dist/oracle/test/flyte": {
+   "tasks": 1589,
+   "stuck": 681,
+   "share": 0.42857142857142855,
+   "examples": [
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-3b1b7d00bf",
+    "cpu:io_bound-59c99f192e",
+    "cpu:io_bound-815b604e82",
+    "cpu:io_bound-8774a666e2",
+    "cpu:io_bound-9b241ad4f5",
+    "cpu:io_bound-a9e89b8cad",
+    "cpu:io_bound-b15a34f0c5",
+    "cpu:io_bound-cd3673a22c",
+    "cpu:io_bound-d025048854"
+   ]
+  },
+  "gbt-dist/oracle/test/k8s": {
+   "tasks": 1589,
+   "stuck": 574,
+   "share": 0.36123348017621143,
+   "examples": [
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-3b1b7d00bf@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-815b604e82@k8s",
+    "cpu:io_bound-8774a666e2@k8s",
+    "cpu:io_bound-8ae4bef830@k8s",
+    "cpu:io_bound-b1418e29f8@k8s",
+    "cpu:io_bound-cd3673a22c@k8s",
+    "cpu:io_bound-d025048854@k8s",
+    "cpu:mixed_phases-00edcc6a17@k8s"
+   ]
+  },
+  "gbt-dist/oracle/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 108,
+   "share": 0.06424747174301011,
+   "examples": [
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0e962d2ea1",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-131bb31eb5",
+    "cpu:duckdb_sql-16f7f25bcc",
+    "cpu:duckdb_sql-20ec7657a1",
+    "cpu:duckdb_sql-226182f51b",
+    "cpu:duckdb_sql-228a306a59",
+    "cpu:duckdb_sql-24cb919f67",
+    "cpu:duckdb_sql-267ddda807"
+   ]
+  },
+  "gbt-dist/oracle/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 247,
+   "share": 0.14693634741225461,
+   "examples": [
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-131bb31eb5@k8s",
+    "cpu:duckdb_sql-16f7f25bcc@k8s",
+    "cpu:duckdb_sql-226182f51b@k8s",
+    "cpu:duckdb_sql-228a306a59@k8s",
+    "cpu:duckdb_sql-250cc84d3b@k8s",
+    "cpu:duckdb_sql-2991b727d2@k8s",
+    "cpu:duckdb_sql-3340bc45bf@k8s",
+    "cpu:duckdb_sql-38950a21bd@k8s",
+    "cpu:duckdb_sql-398b1d5277@k8s"
+   ]
+  },
+  "gbt-dist/self/test/flyte": {
+   "tasks": 1589,
+   "stuck": 565,
+   "share": 0.35556954059156703,
+   "examples": [
+    "cpu:io_bound-01ddeb66b2",
+    "cpu:io_bound-0468baa44a",
+    "cpu:io_bound-0a0668a69c",
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-17729b39e8",
+    "cpu:io_bound-2a24f169cd",
+    "cpu:io_bound-3867103455",
+    "cpu:io_bound-3b1b7d00bf",
+    "cpu:io_bound-41d3cba743",
+    "cpu:io_bound-58d0e3af65"
+   ]
+  },
+  "gbt-dist/self/test/k8s": {
+   "tasks": 1589,
+   "stuck": 601,
+   "share": 0.3782252989301447,
+   "examples": [
+    "cpu:io_bound-0468baa44a@k8s",
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-14b5b87c18@k8s",
+    "cpu:io_bound-17729b39e8@k8s",
+    "cpu:io_bound-2a24f169cd@k8s",
+    "cpu:io_bound-3867103455@k8s",
+    "cpu:io_bound-3b1b7d00bf@k8s",
+    "cpu:io_bound-58d0e3af65@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-661a4ecc09@k8s"
+   ]
+  },
+  "gbt-dist/self/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 307,
+   "share": 0.18262938726948244,
+   "examples": [
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0ac4d21aa9",
+    "cpu:duckdb_sql-0cb8bb9628",
+    "cpu:duckdb_sql-0cf82a5f65",
+    "cpu:duckdb_sql-0cf8aaa058",
+    "cpu:duckdb_sql-0e962d2ea1",
+    "cpu:duckdb_sql-0ed43c797d",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-131bb31eb5",
+    "cpu:duckdb_sql-16f7f25bcc"
+   ]
+  },
+  "gbt-dist/self/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 418,
+   "share": 0.24866151100535397,
+   "examples": [
+    "cpu:duckdb_sql-02a638b4ec@k8s",
+    "cpu:duckdb_sql-0ac4d21aa9@k8s",
+    "cpu:duckdb_sql-0cf82a5f65@k8s",
+    "cpu:duckdb_sql-0cf8aaa058@k8s",
+    "cpu:duckdb_sql-0ea5deedaf@k8s",
+    "cpu:duckdb_sql-0ed43c797d@k8s",
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-131bb31eb5@k8s",
+    "cpu:duckdb_sql-142aa44aaf@k8s",
+    "cpu:duckdb_sql-16f7f25bcc@k8s"
+   ]
+  },
+  "gbt-dist/noise-base/test/flyte": {
+   "tasks": 1589,
+   "stuck": 361,
+   "share": 0.22718691000629326,
+   "examples": [
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-3b1b7d00bf",
+    "cpu:io_bound-59c99f192e",
+    "cpu:io_bound-815b604e82",
+    "cpu:io_bound-8774a666e2",
+    "cpu:io_bound-9b241ad4f5",
+    "cpu:io_bound-a9e89b8cad",
+    "cpu:io_bound-b15a34f0c5",
+    "cpu:io_bound-cd3673a22c",
+    "cpu:io_bound-d025048854"
+   ]
+  },
+  "gbt-dist/noise-base/test/k8s": {
+   "tasks": 1589,
+   "stuck": 422,
+   "share": 0.26557583385777217,
+   "examples": [
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-3b1b7d00bf@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-815b604e82@k8s",
+    "cpu:io_bound-8774a666e2@k8s",
+    "cpu:io_bound-8ae4bef830@k8s",
+    "cpu:io_bound-b1418e29f8@k8s",
+    "cpu:io_bound-cd3673a22c@k8s",
+    "cpu:io_bound-d025048854@k8s",
+    "cpu:mixed_phases-00edcc6a17@k8s"
+   ]
+  },
+  "gbt-dist/noise-base/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 106,
+   "share": 0.06305770374776919,
+   "examples": [
+    "cpu:duckdb_sql-0280581328",
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0cb8bb9628",
+    "cpu:duckdb_sql-0ed43c797d",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-131bb31eb5",
+    "cpu:duckdb_sql-16f7f25bcc",
+    "cpu:duckdb_sql-20ec7657a1",
+    "cpu:duckdb_sql-226182f51b",
+    "cpu:duckdb_sql-228a306a59"
+   ]
+  },
+  "gbt-dist/noise-base/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 231,
+   "share": 0.13741820345032718,
+   "examples": [
+    "cpu:duckdb_sql-0280581328@k8s",
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-131bb31eb5@k8s",
+    "cpu:duckdb_sql-142aa44aaf@k8s",
+    "cpu:duckdb_sql-16f7f25bcc@k8s",
+    "cpu:duckdb_sql-226182f51b@k8s",
+    "cpu:duckdb_sql-228a306a59@k8s",
+    "cpu:duckdb_sql-250cc84d3b@k8s",
+    "cpu:duckdb_sql-2991b727d2@k8s",
+    "cpu:duckdb_sql-29f8de6631@k8s"
+   ]
+  },
+  "gbt-dist/noise-high/test/flyte": {
+   "tasks": 1589,
+   "stuck": 242,
+   "share": 0.15229704216488357,
+   "examples": [
+    "cpu:io_bound-0a0668a69c",
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-58d0e3af65",
+    "cpu:io_bound-59c99f192e",
+    "cpu:io_bound-8774a666e2",
+    "cpu:io_bound-a9e89b8cad",
+    "cpu:io_bound-b15a34f0c5",
+    "cpu:io_bound-d025048854",
+    "cpu:io_bound-dfd57e9ed2",
+    "cpu:mixed_phases-0a6ece1e01"
+   ]
+  },
+  "gbt-dist/noise-high/test/k8s": {
+   "tasks": 1589,
+   "stuck": 316,
+   "share": 0.19886721208307112,
+   "examples": [
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-41d3cba743@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-65f4f2363e@k8s",
+    "cpu:io_bound-815b604e82@k8s",
+    "cpu:io_bound-8774a666e2@k8s",
+    "cpu:io_bound-cd3673a22c@k8s",
+    "cpu:io_bound-d025048854@k8s",
+    "cpu:mixed_phases-09109e8374@k8s",
+    "cpu:mixed_phases-0abe404a8e@k8s"
+   ]
+  },
+  "gbt-dist/noise-high/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 107,
+   "share": 0.06365258774538965,
+   "examples": [
+    "cpu:duckdb_sql-0280581328",
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0cb8bb9628",
+    "cpu:duckdb_sql-0e962d2ea1",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-16f7f25bcc",
+    "cpu:duckdb_sql-226182f51b",
+    "cpu:duckdb_sql-250cc84d3b",
+    "cpu:duckdb_sql-267ddda807",
+    "cpu:duckdb_sql-2a86849637"
+   ]
+  },
+  "gbt-dist/noise-high/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 186,
+   "share": 0.11064842355740631,
+   "examples": [
+    "cpu:duckdb_sql-0ed43c797d@k8s",
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-1e9d72b122@k8s",
+    "cpu:duckdb_sql-226182f51b@k8s",
+    "cpu:duckdb_sql-228a306a59@k8s",
+    "cpu:duckdb_sql-250cc84d3b@k8s",
+    "cpu:duckdb_sql-3340bc45bf@k8s",
+    "cpu:duckdb_sql-357ed682fc@k8s",
+    "cpu:duckdb_sql-3a58ed8c8c@k8s",
+    "cpu:duckdb_sql-3c3ef6da75@k8s"
+   ]
+  }
+ },
+ "contrast": {
+  "rules-sized:oracle - rl-pointer-argmax": {
+   "task": [
+    -0.06242371181226541,
+    -0.08102204377880759,
+    -0.04285203271742651
+   ],
+   "family": [
+    -0.06242371181226541,
+    -0.323822508682674,
+    0.1053414290849333
+   ]
+  },
+  "rules-sized:oracle - gate-rl-pointer": {
+   "task": [
+    -0.06322574181305235,
+    -0.07957112096962238,
+    -0.04642638823091283
+   ],
+   "family": [
+    -0.06322574181305235,
+    -0.15497755942113892,
+    0.015354180989583209
+   ]
+  },
+  "rules-sized:oracle - rl-pointer": {
+   "task": [
+    -0.06322574181305235,
+    -0.08082096667438915,
+    -0.04482036151040929
+   ],
+   "family": [
+    -0.06322574181305235,
+    -0.15533668895482583,
+    0.0156526732391255
+   ]
+  },
+  "rules-sized:oracle - gbt-dist:self": {
+   "task": [
+    -0.28146198673202105,
+    -0.3117321965541411,
+    -0.25218831185315843
+   ],
+   "family": [
+    -0.28146198673202105,
+    -0.9154941857243526,
+    0.05433514459863254
+   ]
+  },
+  "rules-sized:oracle - pool-jev-pointer": {
+   "task": [
+    -0.06956914612071124,
+    -0.09008933575251153,
+    -0.04802879213295633
+   ],
+   "family": [
+    -0.06956914612071124,
+    -0.4681273045455265,
+    0.1155074126398153
+   ]
+  },
+  "rules-sized:self - rl-pointer-argmax": {
+   "task": [
+    -0.053669585886499616,
+    -0.07360241119530783,
+    -0.03300118603070569
+   ],
+   "family": [
+    -0.053669585886499616,
+    -0.3925801744014031,
+    0.15508594291870573
+   ]
+  },
+  "rules-sized:self - gate-rl-pointer": {
+   "task": [
+    -0.05447161588728656,
+    -0.07318038938643541,
+    -0.036567220839011094
+   ],
+   "family": [
+    -0.05447161588728656,
+    -0.18571623190787498,
+    0.054755826692367615
+   ]
+  },
+  "rules-sized:self - rl-pointer": {
+   "task": [
+    -0.05447161588728656,
+    -0.0724558508721381,
+    -0.03575838107562316
+   ],
+   "family": [
+    -0.05447161588728656,
+    -0.18352674345492687,
+    0.05829554453790478
+   ]
+  },
+  "rules-sized:self - gbt-dist:self": {
+   "task": [
+    -0.2727078608062553,
+    -0.3037693406121019,
+    -0.2410074034355739
+   ],
+   "family": [
+    -0.2727078608062553,
+    -1.0088514717674588,
+    0.092911751469489
+   ]
+  },
+  "rules-sized:self - pool-jev-pointer": {
+   "task": [
+    -0.060815020194945446,
+    -0.08365604480448523,
+    -0.038902540615592465
+   ],
+   "family": [
+    -0.060815020194945446,
+    -0.5150364702688608,
+    0.15565569524805858
+   ]
+  },
+  "rules-sized:noise-base - rl-pointer-argmax": {
+   "task": [
+    -0.02878532237367655,
+    -0.04799065663084868,
+    -0.009183481947121725
+   ],
+   "family": [
+    -0.02878532237367655,
+    -0.313282488725474,
+    0.14136214720191662
+   ]
+  },
+  "rules-sized:noise-base - gate-rl-pointer": {
+   "task": [
+    -0.029587352374463492,
+    -0.046845200107878425,
+    -0.012530490538485992
+   ],
+   "family": [
+    -0.029587352374463492,
+    -0.14410773494071663,
+    0.04848436618854215
+   ]
+  },
+  "rules-sized:noise-base - rl-pointer": {
+   "task": [
+    -0.029587352374463492,
+    -0.04626096977575049,
+    -0.012154713817741284
+   ],
+   "family": [
+    -0.029587352374463492,
+    -0.1284134616540689,
+    0.045786070402994115
+   ]
+  },
+  "rules-sized:noise-base - gbt-dist:self": {
+   "task": [
+    -0.24782359729343223,
+    -0.2775995527997611,
+    -0.21789171484189876
+   ],
+   "family": [
+    -0.24782359729343223,
+    -0.9192726405775484,
+    0.10339140606488136
+   ]
+  },
+  "rules-sized:noise-base - pool-jev-pointer": {
+   "task": [
+    -0.03593075668212241,
+    -0.057400543463168294,
+    -0.01422780491667712
+   ],
+   "family": [
+    -0.03593075668212241,
+    -0.44046272732701686,
+    0.17092015027974092
+   ]
+  },
+  "rules-sized:noise-high - rl-pointer-argmax": {
+   "task": [
+    0.057579666188311444,
+    0.036347621392888226,
+    0.078992587531093
+   ],
+   "family": [
+    0.057579666188311444,
+    -0.2506238771294082,
+    0.2501660648595845
+   ]
+  },
+  "rules-sized:noise-high - gate-rl-pointer": {
+   "task": [
+    0.05677763618752451,
+    0.036634234401891896,
+    0.07672338940309671
+   ],
+   "family": [
+    0.05677763618752451,
+    -0.0716700909413745,
+    0.15026267201705454
+   ]
+  },
+  "rules-sized:noise-high - rl-pointer": {
+   "task": [
+    0.05677763618752451,
+    0.03654330174606043,
+    0.07500126855145144
+   ],
+   "family": [
+    0.05677763618752451,
+    -0.0741889370992368,
+    0.15147215355353197
+   ]
+  },
+  "rules-sized:noise-high - gbt-dist:self": {
+   "task": [
+    -0.1614586087314442,
+    -0.19310607936542973,
+    -0.12981063730989323
+   ],
+   "family": [
+    -0.1614586087314442,
+    -0.8114241433114293,
+    0.2103192631064662
+   ]
+  },
+  "rules-sized:noise-high - pool-jev-pointer": {
+   "task": [
+    0.05043423187986565,
+    0.027579177042105503,
+    0.07439256527754826
+   ],
+   "family": [
+    0.05043423187986565,
+    -0.360952131882654,
+    0.27104969878656604
+   ]
+  }
+ },
+ "changed": {
+  "rules:self": 0.09034836243593085,
+  "rules:noise-base": 0.21531578490139866,
+  "rules:noise-high": 0.3401963339414473,
+  "rules-sized:self": 0.09034836243593085,
+  "rules-sized:noise-base": 0.2135783163930154,
+  "rules-sized:noise-high": 0.33815480844409695,
+  "gbt-dist:self": 0.07584050039093042,
+  "gbt-dist:noise-base": 0.10637650942576665,
+  "gbt-dist:noise-high": 0.20150291025975153
+ },
+ "best_model_ood_k8s_warm": {
+  "name": "rl-pointer-argmax",
+  "regret": 0.23152775952867266
+ },
+ "rules_sized_ood_k8s_warm": {
+  "oracle": 0.16910404771640763,
+  "self": 0.17785817364217338,
+  "noise-base": 0.20274243715499618,
+  "noise-high": 0.28910742571698456
+ }
+}
