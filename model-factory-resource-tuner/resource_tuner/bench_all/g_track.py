@@ -253,7 +253,8 @@ async def g_train(corpus: flyte.io.File, objective: str, arm_dirs: list[flyte.io
                   for rid, c, src in zip(ids, pz["cheapest"], pz["source"])}
             curve = policy.train_costsens(tok, model, head, pool, cfg, rl, targets=tg)
         else:
-            R = {rid: pz["R"][i] for i, rid in enumerate(ids)}
+            R_all = pz["R"]  # once: each pz["R"] decompresses the whole array (13 GiB OOM, rt-g-g2cap-s1)
+            R = {rid: R_all[i] for i, rid in enumerate(ids)}
             w = dollar_weights(dict(zip(ids, pz["min_cost"].tolist()))) if weighting == "dollar" else None
             curve = policy.train_expected_cost(tok, model, head, pool, cfg, rl, R, cap=cap or None, weights=w)
         meta = {"arm": name, "base_arm": base_arm, "config": config_dict(cfg), "rl": rl.__dict__, "curve": curve,

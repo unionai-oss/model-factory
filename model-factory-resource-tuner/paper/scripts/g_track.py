@@ -35,6 +35,8 @@ VARIANT = {"g1": "g1-costsens", "g2cap": "g2-cap20", "g2unc": "g2-uncapped", "g2
 BASELINES = ("jev-pointer", "rl-pointer", "jev-pointer-k8s")
 STORED = ("jev-pointer", "jev-pointer-argmax", "rl-pointer", "rl-pointer-argmax", "jev-pointer-k8s",
           "jev-pointer-k8s-argmax", "rules-sized", "pool-jev-pointer", "gate-rl-pointer")
+#: Relaunches (a run name cannot be reused): (arm, seed) -> the suffix of the run that counts.
+RELAUNCH = {("g2cap", 1): "-2", ("g2unc", 1): "-2", ("g2usd", 1): "-2"}
 URL = "https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/"
 
 
@@ -66,6 +68,10 @@ def inputs(run: str):
     return corpus, dirs
 
 
+def run_name(arm: str, seed: int) -> str:
+    return f"rt-g-{arm}-s{seed}{RELAUNCH.get((arm, seed), '')}"
+
+
 def output(run_name: str):
     from flyte.remote import Run
 
@@ -83,7 +89,7 @@ def launch_prep(seed: int):
     print("prep", seed, r.url, flush=True)
 
 
-def launch_arms(seed: int, arms: list[str], sfx: str = ""):
+def launch_arms(seed: int, arms: list[str]):
     import flyte
 
     corpus, dirs = inputs(RUNS[seed])
@@ -92,7 +98,7 @@ def launch_arms(seed: int, arms: list[str], sfx: str = ""):
         kw = dict(ARMS[arm])
         if kw["objective"] != "sft-jobsm":
             kw.update(arm_dirs=dirs, prep=output(f"rt-g-prep-s{seed}"))
-        r = flyte.with_runcontext(name=f"rt-g-{arm}-s{seed}{sfx}").run(gt.g_arm, corpus=corpus, seed=seed, **kw)
+        r = flyte.with_runcontext(name=run_name(arm, seed)).run(gt.g_arm, corpus=corpus, seed=seed, **kw)
         print(arm, seed, r.url, flush=True)
 
 
@@ -100,7 +106,7 @@ def launch_eval(seed: int, raw: str, arms: list[str], sfx: str = ""):
     import flyte
 
     corpus, dirs = inputs(RUNS[seed])
-    new = [output(f"rt-g-{a}-s{seed}") for a in arms]
+    new = [output(run_name(a, seed)) for a in arms]
     variants = [*BASELINES, *(VARIANT[a] for a in arms)]
     task = gt.g_eval.override(resources=flyte.Resources(cpu=8, memory="48Gi"), interruptible=True, retries=2,
                               timeout=flyte.Timeout(max_runtime=4 * 3600))
