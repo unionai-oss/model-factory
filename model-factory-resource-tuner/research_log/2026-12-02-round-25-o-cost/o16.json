@@ -1,0 +1,432 @@
+{
+ "cpu_nolimit": {
+  "stored": {
+   "static": {
+    "test/k8s": 3.117429113811417,
+    "ood/k8s": 2.7522085633254734
+   },
+   "rules": {
+    "test/k8s": 5.500090541791818,
+    "ood/k8s": 5.0314635854921015
+   },
+   "rules-sized": {
+    "test/k8s": 5.457305563178022,
+    "ood/k8s": 4.944975420045269
+   },
+   "gbt-dist": {
+    "test/k8s": 4.230767951621628,
+    "ood/k8s": 5.95149400679773
+   },
+   "jev-pointer": {
+    "test/k8s": 4.3132435525515715,
+    "ood/k8s": 5.678256120681652
+   },
+   "jev-pointer-argmax": {
+    "test/k8s": 5.7845660518145126,
+    "ood/k8s": 7.489127010679589
+   },
+   "rl-pointer": {
+    "test/k8s": 3.6555736852429224,
+    "ood/k8s": 4.154418774807625
+   },
+   "rl-pointer-argmax": {
+    "test/k8s": 4.40222690869751,
+    "ood/k8s": 5.875506165158612
+   },
+   "pool-jev-pointer": {
+    "test/k8s": 4.166409232339557,
+    "ood/k8s": 5.771626915012632
+   },
+   "pool-jev-pointer-argmax": {
+    "test/k8s": 5.320131426175098,
+    "ood/k8s": 7.597626518489531
+   },
+   "pool-rl-pointer": {
+    "test/k8s": 3.8110827946018744,
+    "ood/k8s": 5.096080158874209
+   },
+   "pool-rl-pointer-argmax": {
+    "test/k8s": 4.809625138533039,
+    "ood/k8s": 7.156136203893411
+   },
+   "gate-rl-pointer": {
+    "test/k8s": 4.775949121742615,
+    "ood/k8s": 4.154418774807625
+   }
+  },
+  "retuned": {
+   "static": {
+    "test/k8s": 2.4438628752989544,
+    "ood/k8s": 2.244707339501355
+   },
+   "rules": {
+    "test/k8s": 4.074502466275782,
+    "ood/k8s": 3.8693041830962813
+   },
+   "rules-sized": {
+    "test/k8s": 3.9811057204603095,
+    "ood/k8s": 3.6765160507355255
+   },
+   "gbt-dist": {
+    "test/k8s": 4.230767951621628,
+    "ood/k8s": 5.95149400679773
+   },
+   "jev-pointer": {
+    "test/k8s": 4.319983064155793,
+    "ood/k8s": 5.665963651031869
+   },
+   "rl-pointer": {
+    "test/k8s": 3.653115182878228,
+    "ood/k8s": 4.02386468617712
+   },
+   "jev-pointer-argmax": {
+    "test/k8s": 5.7845660518145126,
+    "ood/k8s": 7.489127010679589
+   },
+   "pool-jev-pointer": {
+    "test/k8s": 4.185179855990058,
+    "ood/k8s": 5.805138220763038
+   },
+   "pool-jev-pointer-argmax": {
+    "test/k8s": 5.302486379885928,
+    "ood/k8s": 7.889185311817251
+   },
+   "rl-pointer-argmax": {
+    "test/k8s": 4.40222690869751,
+    "ood/k8s": 5.875506165158612
+   },
+   "pool-rl-pointer": {
+    "test/k8s": 3.6566351265302024,
+    "ood/k8s": 4.17554212204868
+   },
+   "pool-rl-pointer-argmax": {
+    "test/k8s": 4.402667797585926,
+    "ood/k8s": 5.899151873852397
+   },
+   "gate-rl-pointer": {
+    "test/k8s": 4.369665248489299,
+    "ood/k8s": 4.02386468617712
+   }
+  }
+ },
+ "per_task": {
+  "static": {
+   "test/k8s": 0.9799965431200125,
+   "ood/k8s": 1.218721379292052,
+   "test/k8s/cold": 1.0800186235945217,
+   "test/k8s/cold:per-run": 1.0800186235945217,
+   "test/k8s/warm": 0.9050744080031641,
+   "test/k8s/warm:per-run": 0.9050744080031641,
+   "ood/k8s/cold": 1.3919091119781877,
+   "ood/k8s/cold:per-run": 1.3919091119781877,
+   "ood/k8s/warm": 1.0687059435912634,
+   "ood/k8s/warm:per-run": 1.0687059435912634
+  },
+  "rules": {
+   "test/k8s": 0.7129191239704852,
+   "ood/k8s": 0.7601153720593613,
+   "test/k8s/cold": 0.749862763904531,
+   "test/k8s/cold:per-run": 0.749862763904531,
+   "test/k8s/warm": 0.6852462704393876,
+   "test/k8s/warm:per-run": 0.30008996397540577,
+   "ood/k8s/cold": 0.7878975804423587,
+   "ood/k8s/cold:per-run": 0.7878975804423587,
+   "ood/k8s/warm": 0.7360503876019534,
+   "ood/k8s/warm:per-run": 0.3278145327609363
+  },
+  "rules-sized": {
+   "test/k8s": 0.8530775791184881,
+   "ood/k8s": 0.7765348099824201,
+   "test/k8s/cold": 0.8180262008151593,
+   "test/k8s/cold:per-run": 0.8180262008151593,
+   "test/k8s/warm": 0.8793330228046754,
+   "test/k8s/warm:per-run": 0.16801442045125414,
+   "ood/k8s/cold": 0.7419944307173753,
+   "ood/k8s/cold:per-run": 0.7419944307173753,
+   "ood/k8s/warm": 0.8064537307070574,
+   "ood/k8s/warm:per-run": 0.16910404771640763
+  },
+  "gbt-dist": {
+   "test/k8s": 0.4120687292467844,
+   "ood/k8s": 1.1728828599016436,
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/cold:per-run": 0.21951794801016877,
+   "test/k8s/warm": 0.5563000387758936,
+   "test/k8s/warm:per-run": 0.1288369356377994,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/cold:per-run": 1.1549155147469095,
+   "ood/k8s/warm": 1.1884461972695308,
+   "ood/k8s/warm:per-run": 0.37610452126362914
+  },
+  "jev-pointer": {
+   "test/k8s": 0.4394209581835871,
+   "ood/k8s": 0.8814021035393108,
+   "test/k8s/cold": 0.2795304565895318,
+   "test/k8s/cold:per-run": 0.2795304565895318,
+   "test/k8s/warm": 0.5591878907198827,
+   "test/k8s/warm:per-run": 0.12182650198158074,
+   "ood/k8s/cold": 0.8665150530751516,
+   "ood/k8s/cold:per-run": 0.8665150530751516,
+   "ood/k8s/warm": 0.8942972857040186,
+   "ood/k8s/warm:per-run": 0.25488157148277085
+  },
+  "jev-pointer-argmax": {
+   "test/k8s": 0.7273038972796285,
+   "ood/k8s": 1.2545050711090608,
+   "test/k8s/cold": 0.5564147576598227,
+   "test/k8s/cold:per-run": 0.5564147576598227,
+   "test/k8s/warm": 0.85530942513765,
+   "test/k8s/warm:per-run": 0.234473377091062,
+   "ood/k8s/cold": 1.2332232549336095,
+   "ood/k8s/cold:per-run": 1.2332232549336095,
+   "ood/k8s/warm": 1.2729394075170002,
+   "ood/k8s/warm:per-run": 0.3858078686601822
+  },
+  "rl-pointer": {
+   "test/k8s": 0.36909233659267077,
+   "ood/k8s": 0.6338816152232726,
+   "test/k8s/cold": 0.27222880185060744,
+   "test/k8s/cold:per-run": 0.27222880185060744,
+   "test/k8s/warm": 0.4416485442161455,
+   "test/k8s/warm:per-run": 0.16973389268416725,
+   "ood/k8s/cold": 0.6304028910563312,
+   "ood/k8s/cold:per-run": 0.6304028910563312,
+   "ood/k8s/warm": 0.6368948905487967,
+   "ood/k8s/warm:per-run": 0.23232978952945973
+  },
+  "rl-pointer-argmax": {
+   "test/k8s": 0.3632421167653106,
+   "ood/k8s": 0.8022434033213489,
+   "test/k8s/cold": 0.22554165392302847,
+   "test/k8s/cold:per-run": 0.22554165392302847,
+   "test/k8s/warm": 0.46638746860940933,
+   "test/k8s/warm:per-run": 0.06566113699427323,
+   "ood/k8s/cold": 0.7947830952943314,
+   "ood/k8s/cold:per-run": 0.7947830952943314,
+   "ood/k8s/warm": 0.8087055316821573,
+   "ood/k8s/warm:per-run": 0.23152775952867302
+  },
+  "pool-jev-pointer": {
+   "test/k8s": 0.3555822965164765,
+   "ood/k8s": 1.040068511689365,
+   "test/k8s/cold": 0.16203745943819317,
+   "test/k8s/cold:per-run": 0.16203745943819317,
+   "test/k8s/warm": 0.5005582094944421,
+   "test/k8s/warm:per-run": 0.08624773369374505,
+   "ood/k8s/cold": 1.0156563076947422,
+   "ood/k8s/cold:per-run": 1.0156563076947422,
+   "ood/k8s/warm": 1.061214394032584,
+   "ood/k8s/warm:per-run": 0.2386731938371188
+  },
+  "pool-jev-pointer-argmax": {
+   "test/k8s": 0.5065596523919703,
+   "ood/k8s": 1.5482761663660405,
+   "test/k8s/cold": 0.2809337717223621,
+   "test/k8s/cold:per-run": 0.2809337717223621,
+   "test/k8s/warm": 0.6755660621486076,
+   "test/k8s/warm:per-run": 0.14838481576981288,
+   "ood/k8s/cold": 1.5631092309185697,
+   "ood/k8s/cold:per-run": 1.5631092309185697,
+   "ood/k8s/warm": 1.535427746867078,
+   "ood/k8s/warm:per-run": 0.36532814109584866
+  },
+  "pool-rl-pointer": {
+   "test/k8s": 0.3587080373046588,
+   "ood/k8s": 0.9912561201555888,
+   "test/k8s/cold": 0.19087344399207176,
+   "test/k8s/cold:per-run": 0.19087344399207176,
+   "test/k8s/warm": 0.4844255390582,
+   "test/k8s/warm:per-run": 0.13135486604133698,
+   "ood/k8s/cold": 0.9678877962554004,
+   "ood/k8s/cold:per-run": 0.9678877962554004,
+   "ood/k8s/warm": 1.011497792225036,
+   "ood/k8s/warm:per-run": 0.2456528881909902
+  },
+  "pool-rl-pointer-argmax": {
+   "test/k8s": 0.421485852633051,
+   "ood/k8s": 1.5928663513938108,
+   "test/k8s/cold": 0.20828071905458523,
+   "test/k8s/cold:per-run": 0.20828071905458523,
+   "test/k8s/warm": 0.5811884278023652,
+   "test/k8s/warm:per-run": 0.08960029394644642,
+   "ood/k8s/cold": 1.6294779168572873,
+   "ood/k8s/cold:per-run": 1.6294779168572873,
+   "ood/k8s/warm": 1.5611533665333592,
+   "ood/k8s/warm:per-run": 0.3536643590206993
+  },
+  "gate-rl-pointer": {
+   "test/k8s": 0.4221624284395729,
+   "ood/k8s": 0.6338816152232726,
+   "test/k8s/cold": 0.21915902774897336,
+   "test/k8s/cold:per-run": 0.21915902774897336,
+   "test/k8s/warm": 0.5742233348271075,
+   "test/k8s/warm:per-run": 0.09904175448452857,
+   "ood/k8s/cold": 0.6304028910563312,
+   "ood/k8s/cold:per-run": 0.6304028910563312,
+   "ood/k8s/warm": 0.6368948905487967,
+   "ood/k8s/warm:per-run": 0.23232978952945973
+  }
+ },
+ "continuous": {
+  "static": {
+   "test/k8s": 1.0836219255373618,
+   "ood/k8s": 1.2971218499829265
+  },
+  "rules": {
+   "test/k8s": 0.5931331014072645,
+   "ood/k8s": 0.6066433182979449
+  },
+  "rules-sized": {
+   "test/k8s": 0.5342127704032966,
+   "ood/k8s": 0.48381509055384164
+  },
+  "gbt-dist": {
+   "test/k8s": 0.20901229005019406,
+   "ood/k8s": 0.790953591680216
+  },
+  "jev-pointer": {
+   "test/k8s": 0.2300842889473059,
+   "ood/k8s": 0.5924017368439346
+  },
+  "jev-pointer-argmax": {
+   "test/k8s": 0.4198141820342982,
+   "ood/k8s": 0.8447816591641478
+  },
+  "rl-pointer": {
+   "test/k8s": 0.2571931619914905,
+   "ood/k8s": 0.4685362504853527
+  },
+  "rl-pointer-argmax": {
+   "test/k8s": 0.17712586385194143,
+   "ood/k8s": 0.5499562703683739
+  },
+  "pool-jev-pointer": {
+   "test/k8s": 0.15748502281345722,
+   "ood/k8s": 0.6514272101712592
+  },
+  "pool-jev-pointer-argmax": {
+   "test/k8s": 0.2484086819746351,
+   "ood/k8s": 0.9825244031462228
+  },
+  "pool-rl-pointer": {
+   "test/k8s": 0.19828612024649703,
+   "ood/k8s": 0.6319007799836145
+  },
+  "pool-rl-pointer-argmax": {
+   "test/k8s": 0.1822839451059087,
+   "ood/k8s": 1.0045062574206995
+  },
+  "gate-rl-pointer": {
+   "test/k8s": 0.1922063988421956,
+   "ood/k8s": 0.4685362504853527
+  }
+ },
+ "grid": {
+  "static": {
+   "test/k8s": 0.9799965431200125,
+   "ood/k8s": 1.218721379292052
+  },
+  "rules": {
+   "test/k8s": 0.4927110139156121,
+   "ood/k8s": 0.5413630545806489
+  },
+  "rules-sized": {
+   "test/k8s": 0.44639041745891683,
+   "ood/k8s": 0.43501233334248
+  },
+  "gbt-dist": {
+   "test/k8s": 0.1676722583063981,
+   "ood/k8s": 0.7375912947351392
+  },
+  "jev-pointer": {
+   "test/k8s": 0.18936527115813595,
+   "ood/k8s": 0.5387725484438232
+  },
+  "jev-pointer-argmax": {
+   "test/k8s": 0.37234895950539687,
+   "ood/k8s": 0.7791375164660215
+  },
+  "rl-pointer": {
+   "test/k8s": 0.2136286702702658,
+   "ood/k8s": 0.41709626339900807
+  },
+  "rl-pointer-argmax": {
+   "test/k8s": 0.13413204728643105,
+   "ood/k8s": 0.49296391755706
+  },
+  "pool-jev-pointer": {
+   "test/k8s": 0.11870566923336938,
+   "ood/k8s": 0.5993115531058225
+  },
+  "pool-jev-pointer-argmax": {
+   "test/k8s": 0.20515062968315187,
+   "ood/k8s": 0.9212807728745371
+  },
+  "pool-rl-pointer": {
+   "test/k8s": 0.15684447096547904,
+   "ood/k8s": 0.5808797516909613
+  },
+  "pool-rl-pointer-argmax": {
+   "test/k8s": 0.14042672919393576,
+   "ood/k8s": 0.9458359262335048
+  },
+  "gate-rl-pointer": {
+   "test/k8s": 0.15048353863821232,
+   "ood/k8s": 0.41709626339900807
+  }
+ },
+ "floor": {
+  "test/k8s": {
+   "cheapest_vs_continuous": 0.034750705993358944,
+   "label_vs_continuous": 0.08991876322789571
+  },
+  "test/k8s/mem": {
+   "cheapest_vs_continuous": 0.053484360057778124
+  },
+  "test/k8s/cpu": {
+   "cheapest_vs_continuous": 0.03254900192310295
+  },
+  "test/k8s/gpu": {
+   "cheapest_vs_continuous": 0.0
+  },
+  "test/flyte": {
+   "cheapest_vs_continuous": 0.0371206722761912,
+   "label_vs_continuous": 0.09254293089014554
+  },
+  "test/flyte/mem": {
+   "cheapest_vs_continuous": 0.0381767978107761
+  },
+  "test/flyte/cpu": {
+   "cheapest_vs_continuous": 0.061635472164893956
+  },
+  "test/flyte/gpu": {
+   "cheapest_vs_continuous": 0.0
+  },
+  "ood/k8s": {
+   "cheapest_vs_continuous": 0.03239291527091592,
+   "label_vs_continuous": 0.06320063339162507
+  },
+  "ood/k8s/mem": {
+   "cheapest_vs_continuous": 0.06640363036351515
+  },
+  "ood/k8s/cpu": {
+   "cheapest_vs_continuous": 0.02976517280208335
+  },
+  "ood/k8s/gpu": {
+   "cheapest_vs_continuous": 0.0
+  },
+  "ood/flyte": {
+   "cheapest_vs_continuous": 0.029457662175449206,
+   "label_vs_continuous": 0.0625085407781305
+  },
+  "ood/flyte/mem": {
+   "cheapest_vs_continuous": 0.05349358386395053
+  },
+  "ood/flyte/cpu": {
+   "cheapest_vs_continuous": 0.035963758445402894
+  },
+  "ood/flyte/gpu": {
+   "cheapest_vs_continuous": 0.0
+  }
+ }
+}
