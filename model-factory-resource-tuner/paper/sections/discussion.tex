@@ -19,7 +19,8 @@ Flyte task. For a team that submits pods both ways, the practical advice is to t
 The benchmark separates three levels of novelty, and the models handle them differently. Most familiar-family test
 tasks repeat a training program at a new input size, which every trained approach handles well. New programs from
 familiar families cost the decision model the most and the pooled RL model almost nothing. New families cost every
-approach, and there a rule that reads input sizes and the pod spec is as good as anything we trained. Pooling the
+trained approach, and there no trained approach has a lower mean regret than a rule that reads input sizes and the
+pod spec, though the trees cost less in total dollars. Pooling the
 trees with a language model helps on familiar code and hurts on new families, because the pool's weight is tuned
 on familiar families. A gate can recover the better approach on each split when its detector works, and on this
 benchmark the detector's job is easy. A benchmark with held-out families built only from familiar code tokens
@@ -55,19 +56,26 @@ modelled, so the GPU labels above a T4 rest partly on the fit model.
 
 \paragraph{The evaluation.}
 The cost model uses list prices with no spot discounts or bin-packing, and every approach was tuned at a retry penalty
-of 1; we re-priced fixed requests at other penalties without re-tuning. Generalization to new kinds of code rests on
-seven families, so family-clustered intervals on the unseen split are wide, and the gate's members were chosen with
-those families in view. The RL model's calibration temperature sits at its search bound. We trained three times,
+of 1; we re-priced fixed requests at other penalties without re-tuning. Delay is priced at the label request's hourly
+cost and throttling with a 1-second fluid model, and neither was varied. Generalization to new kinds of code rests on
+seven families, so family-clustered intervals on the unseen split are wide. The unseen split is also a reused
+holdout: it has been scored in every round since the first RightSize Bench release, and several design choices were made
+after its results were seen, namely the gate's members and its distance signal, reading the gate's outer member
+by decoding, the rules-sized baseline, and scoring against the cheapest request rather than the label. No interval
+accounts for that adaptive analysis. The RL model's calibration temperature sits at its search bound. We trained three times,
 enough to show that rankings on new code within about ten points are not stable and not enough to bound that
 variation. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-RightSize Bench scores the request a scheduler makes before a Kubernetes pod runs, in dollars against the cheapest
-request, across 33 families of task code submitted both as raw Jobs and through Flyte. Checking its labels in real
-pods fixed two errors and measured Flyte's runtime at about 70\,MiB. Gradient-boosted trees pooled with a small decision
-model trained on Jobs come within 12\% of the cheapest request on familiar code, and the decision model reads the
-manifest. On held-out families a careful rule does as well as any model we trained, and it holds up best when
-failures are expensive. The open problems are new programs and new families, and a benchmark whose held-out code
-does not announce itself through new tokens. The dataset, the models and the factory that builds them are public.
+RightSize Bench scores the request a scheduler makes before a Kubernetes pod runs, by its simulated cost against
+the cheapest request, across 33 families of task code submitted both as raw Jobs and through Flyte. Checking its
+labels in real pods fixed two errors and measured Flyte's runtime at about 70\,MiB. Gradient-boosted trees pooled
+with a small decision model have a mean per-pod regret of 12\% on familiar programs at new sizes (30\% in total
+dollars), and the decision model reads the manifest. On held-out families no model we trained has a lower mean
+regret than a careful rule, though the trees cost less in total dollars. Re-priced without re-tuning, the rule
+has the lowest regret on held-out families when retries cost 5 to 20 times more, clustered by task; clustered by
+family, that difference is not resolved. The open problems are new programs and new families, and a benchmark
+whose held-out code does not announce itself through new tokens. The factory that builds the benchmark is public,
+and the dataset and the models will be released with it.

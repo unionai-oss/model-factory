@@ -36,6 +36,9 @@ import numpy as np
 import pandas as pd
 
 from ..bench.common import read_rows
+from ..bench.scoring import default_cost_matrix
+from ..bench_cpu.scoring import hit_matrix as cpu_hit_matrix
+from ..bench_gpu.scoring import hit_matrix as gpu_hit_matrix
 from . import arms as all_arms
 from . import counterfactual, dataset, features, grid, hub_cards, hub_pointer, k8s, prompting, scoring
 from .envs import allbench_env
@@ -229,6 +232,27 @@ def _picks_of(preds: pd.DataFrame) -> dict[str, dict[str, tuple]]:
     return out
 
 
+def decoder_config() -> dict:
+    """The matrices ``scoring.decode`` reads the decoded read-out with (as ``stations._decode``
+    calls it), for ``hub_pointer.decode``: memory by expected cost, CPU and the GPU cell by
+    the chance of landing within margin."""
+    return {"mem_cost": default_cost_matrix().tolist(), "cpu_hit": cpu_hit_matrix().tolist(),
+            "gpu_hit": gpu_hit_matrix().tolist()}
+
+
+def select_readout(rows: list[dict], picks: dict[str, dict[str, tuple]], arm: str) -> tuple[str, dict]:
+    """The arm's read-out with the lower validation regret against the cheapest request
+    (``"decoded"`` on a tie), as ``paper/scripts/analyze.py`` selects it: (readout, regrets)."""
+    val = [r for r in rows if r["split"] == "val"]
+    reg = {}
+    for name, v in (("decoded", arm), ("argmax", f"{arm}-argmax")):
+        p = {rid: dict(zip(("mem_idx", "cpu_idx", "gpu_idx"), a)) for rid, a in picks.get(v, {}).items()}
+        reg[name] = scoring.score(val, p, oracle="cheapest").get("regret", float("nan"))
+    if not reg["argmax"] < reg["decoded"]:  # NaN-safe: a missing argmax keeps "decoded"
+        return "decoded", reg
+    return "argmax", reg
+
+
 # ── staging tasks ───────────────────────────────────────────────────────
 
 
@@ -331,7 +355,7 @@ async def stage_pointer(corpus: flyte.io.File, arm_dir: flyte.io.Dir, release: s
     """A decision-model repo: the LoRA adapter, the pointer heads as safetensors,
     the calibration, the standalone inference file, and the card. The inference
     file is run on ``verify_n`` validation prompts and compared with the arm's
-    own argmax requests (on CPU in fp32, so a near-tie may flip)."""
+    own requests under the read-out validation chose (on CPU in fp32, so a near-tie may flip)."""
     import shutil
 
     import torch
@@ -353,19 +377,23 @@ async def stage_pointer(corpus: flyte.io.File, arm_dir: flyte.io.Dir, release: s
            "temperatures": [float(t) for t in meta["temperatures"]], "gpu_threshold": float(meta["gpu_threshold"]),
            "train_platforms": meta.get("train_platforms", "all"), "n_train": meta.get("n_train"),
            "base_arm": meta.get("base_arm"), "rl": meta.get("rl"), "lora": {"r": c.get("lora_r"), "alpha": c.get("lora_alpha")}}
+    # ship the decoder (round 25, F-10): the read-out validation chose, and what decoding needs
+    rows = await read_rows(corpus)
+    by_id = {r["run_id"]: r for r in rows}
+    all_picks = _picks_of(preds)
+    readout, val_regret = select_readout(rows, all_picks, arm)
+    cfg.update(readout=readout, val_regret=val_regret, decoder=decoder_config())
     with open(os.path.join(root, hub_pointer.CONFIG_FILE), "w") as f:
         json.dump(cfg, f, indent=2)
 
-    rows = await read_rows(corpus)
-    by_id = {r["run_id"]: r for r in rows}
-    argmax = _picks_of(preds).get(f"{arm}-argmax", {})
-    val_ids = sorted(rid for rid in argmax if by_id.get(rid, {}).get("split") == "val")[:: max(1, len(argmax) // 2000)]
+    chosen = all_picks.get(arm if readout == "decoded" else f"{arm}-argmax", {})
+    val_ids = sorted(rid for rid in chosen if by_id.get(rid, {}).get("split") == "val")[:: max(1, len(chosen) // 2000)]
     agree, checked = 0, 0
     if verify_n:
         model = hub_pointer.RightSizePointer.from_pretrained(root, device="cpu")
         for rid in val_ids[:verify_n]:
             req = model.request(prompting.messages(by_id[rid]))
-            want = argmax[rid]
+            want = chosen[rid]
             got = tuple(prompting.OPTIONS[a].index(req[k]) for a, k in enumerate(prompting.KEYS))
             agree += got == want
             checked += 1

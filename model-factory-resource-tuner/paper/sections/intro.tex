@@ -14,7 +14,8 @@ services. Batch work is harder, because the first run of a batch task has no his
 see inputs of a different size. Much of what decides the right request is still known before the pod
 starts. A scheduler can read the code the pod will run, the size and format of its inputs, the way the
 pod spec stages those inputs, and what earlier runs of the same task used. This paper asks how well
-different approaches turn that information into a request, and measures the answer in dollars.
+different approaches turn that information into a request, and measures the answer as simulated cost against
+the cheapest request.
 
 \begin{figure}[t]
 \centering
@@ -36,28 +37,30 @@ The contributions are a benchmark and a first set of models trained on it (\cref
 \begin{enumerate}
   \item \textbf{RightSize Bench.} 32,082 measured runs of 33 families of generated Python tasks covering
   dataframes, SQL, linear algebra, classical ML, PyTorch training and inference, and sharded language models,
-  with measured peak memory, CPU use at the 15-second resolution of cluster monitoring, and peak GPU memory
+  with measured peak memory, CPU use (the busiest 15 seconds, the resolution of cluster monitoring, for
+  RightSizeCPU; mean cores for RightSizeMem), and peak GPU memory
   across seven machine shapes (\cref{sec:dataset}). Every run is presented as a raw Kubernetes Job, with one
   of four ways of staging its inputs, and as a Flyte task: 64,164 pods in all (\cref{sec:twins}).
-  \item \textbf{Labels checked in real pods.} We checked the derived Job labels in about 480 pods, reading
+  \item \textbf{Labels checked in real pods.} We checked the derived labels in about 480 pods, reading
   each container's own cgroup counters (\cref{sec:validation}). The check found two errors in our first
   release: the Flyte runtime constant was 2.6 times too large, and some init containers were too small to
   hold the inputs they staged.
   \item \textbf{A cost-based evaluation.} One cost model covers memory, CPU and GPU together, and regret is
   measured against the cheapest request under that model (\cref{sec:cost}). Results carry intervals
   clustered by task and, for held-out families, by family; each approach's read-out is chosen on
-  validation; and every trained approach is trained three times.
+  validation, except the gate's outer member; and every trained approach is trained three times.
   \item \textbf{Baseline models.} Gradient-boosted quantile trees over 209 scheduler-visible features, and a
   decision model that puts three pointer heads on Qwen3-1.7B so that one forward pass scores every option
   written in the prompt, trained with cross-entropy and then with reinforcement learning against the cost
   (\cref{sec:methods}). We compare them with static requests, two rules, a zero-shot 27B model, opinion
   pools and a novelty gate (\cref{sec:results}).
   \item \textbf{An open release.} The dataset, with prompts, features and every approach's requests, and the
-  trained models, with standalone inference code, are on the Hugging Face Hub, and the benchmark itself is a
-  Flyte factory that rebuilds only what changed (\cref{sec:release}).
+  trained models, with standalone inference code, will be released on the Hugging Face Hub, and the benchmark
+  itself is a Flyte factory that rebuilds only what changed (\cref{sec:release}).
 \end{enumerate}
 
 The models trained on Jobs read the pod spec: on first runs where only the volume medium changes, they move
-their memory request the right way about three times in four. On familiar code the best of them come within
-12--14\% of the cheapest request. On held-out families, a hand-written rule that scales earlier runs by
-input size and reads the manifest does as well as any of them.
+their memory request the right way about three times in four. On familiar programs at new sizes the best of them
+have a mean per-pod regret of 12--14\% against the cheapest request, and spend 18--38\% more than the cheapest
+requests in total dollars. On held-out families, no trained model has a lower mean regret than a hand-written
+rule that scales earlier runs by input size and reads the manifest, though the trees cost less in total.

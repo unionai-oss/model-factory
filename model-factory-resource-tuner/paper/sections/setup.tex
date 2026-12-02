@@ -19,5 +19,6 @@ We trained k8s-2 three times on the same data (\code{rsk-k8s-2}, \code{-s2} and 
 data order, LoRA initialization and RL sampling; GPU kernels are not bit-for-bit deterministic, so even the same
 seed would not reproduce a model exactly. The zero-shot model is scored once. Tables show seed 1 with its
 bootstrap interval unless they say otherwise, and the leaderboard adds the mean and range over the three seeds.
-Seed 1 is the best or tied-best test seed for most trained approaches, so its numbers are slightly optimistic;
+Seed 1 is the best or tied-best test seed for 6 of the 11 trained read-outs, and on unseen it is the worst seed
+for the gate and for decoded RL;
 \cref{sec:res-seeds} reports all three. \Cref{app:runs} lists every cluster run.

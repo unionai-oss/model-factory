@@ -13,6 +13,67 @@ length of the sample's function body.
 \resizebox{\linewidth}{!}{\input{generated/tab_families}}
 \end{table}
 
+\Cref{tab:vocab} shows how distinct each family's code is. Every family renders exactly one function name, and every
+held-out family has core tokens that no other family uses: \code{.fetchall} and \code{ledger\_path} for DuckDB in
+RightSizeCPU, \code{.df} in RightSizeMem; \code{.ReadOptions}, \code{block\_size=} and \code{use\_threads=} for \code{pyarrow\_csv};
+\code{.cdist}, \code{.topk} and \code{largest=} for \code{knn\_search}; \code{caches} and \code{prompts\_path} for \code{llm\_generate};
+\code{.SparseAdam}, \code{RowSharded} and \code{sparse=} for \code{recsys\_train}; and \code{.bincount} and \code{minlength=} for
+\code{image\_batch}. The held-out families share 0.54--0.85 of their core vocabulary with the training families, against
+a median of 0.77 for a training family's share with the other training families, so they are no more lexically new
+than the training families are to each other. What sets each family apart is a small fingerprint of its own
+tokens, which is what the gate's code-token distance detects (\cref{sec:res-gate}).
+
+\begin{table}[h]
+\centering\small
+\caption{How distinct each family's code is. Programs: distinct task programs among the family's regenerated tasks, before
+the usability filter (so \code{torch\_train} shows 340 where its usable runs have 327). Core tokens: identifiers,
+attributes, keywords and short string constants that appear in at least 20\% of a sample of the family's tasks
+(60 regenerated tasks per family). Shared with training: the share of those core tokens that also appear in the core
+of some training family other than this one. Every family renders a single function name.}
+\label{tab:vocab}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+corpus & family & programs & core tokens & shared with training \\
+\midrule
+RightSizeMem & \code{csv\_chunked} & 16 & 26 & 0.65 \\
+ & \code{jsonl\_records} & 4 & 33 & 0.67 \\
+ & \code{numpy\_linalg} & 14 & 35 & 0.77 \\
+ & \code{pandas\_groupby} & 117 & 48 & 0.58 \\
+ & \code{pandas\_join} & 8 & 36 & 0.53 \\
+ & \code{polars\_pipeline} & 9 & 31 & 0.77 \\
+ & \code{python\_grouping} & 3 & 24 & 0.50 \\
+ & \code{sklearn\_fit} & 35 & 38 & 0.79 \\
+ & \code{tfidf\_text} & 18 & 33 & 0.58 \\
+ & \code{torch\_train} & 340 & 75 & 0.69 \\
+ & \code{duckdb\_sql (unseen)} & 76 & 19 & 0.63 \\
+ & \code{image\_batch (unseen)} & 8 & 35 & 0.74 \\
+\midrule
+RightSizeCPU & \code{io\_bound} & 60 & 30 & 0.83 \\
+ & \code{mixed\_phases} & 36 & 26 & 0.96 \\
+ & \code{numpy\_blas} & 72 & 42 & 0.67 \\
+ & \code{pandas\_serial} & 12 & 42 & 0.71 \\
+ & \code{polars\_groupby} & 45 & 37 & 0.81 \\
+ & \code{process\_pool} & 71 & 32 & 0.72 \\
+ & \code{python\_threadpool} & 48 & 33 & 0.73 \\
+ & \code{sklearn\_ensemble} & 118 & 35 & 0.86 \\
+ & \code{torch\_cpu} & 129 & 47 & 0.98 \\
+ & \code{duckdb\_sql (unseen)} & 45 & 24 & 0.54 \\
+ & \code{pyarrow\_csv (unseen)} & 30 & 32 & 0.62 \\
+\midrule
+RightSizeGPU & \code{blocked\_gemm} & 30 & 37 & 0.86 \\
+ & \code{cnn\_train} & 368 & 71 & 0.90 \\
+ & \code{encoder\_infer} & 405 & 57 & 0.74 \\
+ & \code{gpt\_train} & 482 & 100 & 0.89 \\
+ & \code{lm\_finetune} & 492 & 113 & 0.82 \\
+ & \code{loader\_bound} & 206 & 78 & 0.79 \\
+ & \code{mlp\_tabular} & 426 & 70 & 0.99 \\
+ & \code{knn\_search (unseen)} & 36 & 40 & 0.70 \\
+ & \code{llm\_generate (unseen)} & 417 & 92 & 0.85 \\
+ & \code{recsys\_train (unseen)} & 339 & 87 & 0.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{A complete prompt}
 \label{app:prompt}
 
@@ -80,7 +141,7 @@ run & what \\
 \code{rsk-k8s-2-s2}, \code{-s3} & k8s-2, seeds 2 and 3: every approach except zero-shot \\
 \code{rt-paper-k2s*} & exports of every request per pod, for the offline analysis \\
 \code{rt-paper-k2s1-audit} & code audit: which test tasks repeat a training program, and what each family imports \\
-\code{rt-hub-k8s-2-*} & staging and publishing the release to the Hugging Face Hub (\cref{sec:release}) \\
+\code{rt-hub-k8s-2-*} & staging the release for the Hugging Face Hub (\cref{sec:release}); not yet pushed \\
 \bottomrule
 \end{tabular}
 \end{table}

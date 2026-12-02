@@ -43,7 +43,7 @@ import numpy as np
 
 from ..bench import workloads as mem_w
 from ..bench.common import read_rows
-from ..bench.grid import FLYTE_RUNTIME_OVERHEAD_MIB, LABEL_HEADROOM, mem_index_covering
+from ..bench.grid import LABEL_HEADROOM, mem_index_covering
 from ..bench.llm_arms import TrainConfig
 from ..bench.measure import _base_env, _maxrss_mib, prepare_inputs
 from ..bench_cpu import workloads as cpu_w
@@ -316,16 +316,18 @@ def validate_one(row: dict, staging: str, uris: dict[str, str], paths: list[str]
         "pred_rss_mib": pred_rss, "meas_rss_mib": meas_rss, "pred_cg_mib": pred_cg, "meas_cg_mib": meas_cg,
         "cell_pred": mem_index_covering(pred_rss * LABEL_HEADROOM),
         "cell_meas": mem_index_covering(meas_rss * LABEL_HEADROOM),
-        "cell_corpus": mem_index_covering(k8s.twin_need_mib(
-            float(row.get("required_mib") or _flyte_need(float(row["peak_rss_mib"]))), sizes, staging)),
+        "cell_corpus": mem_index_covering(k8s.twin_need_mib(_flyte_need(float(row["peak_rss_mib"])), sizes, staging)),
         "job_wall_s": job_run["wall_s"], "job_cpu_s": job_run["cpu_s"],
         "control_wall_s": control["wall_s"], "control_cpu_s": control["cpu_s"],
     }
 
 
 def _flyte_need(peak_rss_mib: float) -> float:
-    """The corpus's Flyte need as the round-22 sweeps labelled it (k8s-1: the 180 MiB constant)."""
-    return (peak_rss_mib + FLYTE_RUNTIME_OVERHEAD_MIB) * LABEL_HEADROOM
+    """The corpus's Flyte need as ``bench_all.dataset`` labels it: the measured 70 MiB runtime
+    (``k8s.flyte_need_mib``). Through round 24 this added the single-axis bench's 180 MiB and
+    preferred RightSizeMem's ``required_mib`` (also 180), so the probe's label sat above the
+    corpus's (round 25, F-1)."""
+    return k8s.flyte_need_mib(peak_rss_mib)
 
 
 @k8s_probe_env.task(retries=1)
@@ -512,7 +514,15 @@ async def upload_inputs(rows_json: str) -> str:
 
 
 def _twin_label_mib(row: dict, sizes: dict[str, int], staging: str) -> float:
-    return k8s.twin_need_mib(float(row.get("required_mib") or _flyte_need(float(row["peak_rss_mib"]))), sizes, staging)
+    return k8s.twin_need_mib(_flyte_need(float(row["peak_rss_mib"])), sizes, staging)
+
+
+def label_and_below_mib(row: dict, sizes: dict[str, int], staging: str) -> tuple[int, int | None]:
+    """The twin's label limit and the limit one cell below it, MiB; ``None`` below the
+    bottom cell (round 25, F-2: a "below" pod at cell 0 re-ran the label, and counted as
+    surviving one cell below)."""
+    cell = grid.mem_cell(_twin_label_mib(row, sizes, staging))
+    return grid.MEMORY_GRID_MIB[cell], (grid.MEMORY_GRID_MIB[cell - 1] if cell > 0 else None)
 
 
 #: The waiting primary's limit: the pod's memory limit is the sum of its containers', so
@@ -572,8 +582,7 @@ async def validate_pods(mem: flyte.io.File, cpu: flyte.io.File, image: str, n_pe
     for r, st in items:
         up = uploads[r["run_id"]]
         sizes = {k: int(v) for k, v in up["sizes"].items()}
-        label = grid.MEMORY_GRID_MIB[grid.mem_cell(_twin_label_mib(r, sizes, st))]
-        below = grid.MEMORY_GRID_MIB[max(grid.mem_cell(_twin_label_mib(r, sizes, st)) - 1, 0)]
+        label, below = label_and_below_mib(r, sizes, st)
         staged = k8s.staged_bytes(sizes) / 2**20 if k8s.is_tmpfs(st) else 0.0
         generous = int(min(20480, 2 * float(r["peak_rss_mib"]) + staged + 1024))
         # init-tmpfs: k8s-1's manifest gave the init container 256Mi, which the staged bytes
@@ -583,8 +592,9 @@ async def validate_pods(mem: flyte.io.File, cpu: flyte.io.File, image: str, n_pe
         # containers' -- do they still count?
         init_lim = int(256 + staged) + 1 if k8s.is_tmpfs(st) and not k8s.is_boto3(st) else 256
         jobs += [_flyte_run(r, up), _one_pod_run(image, r, st, up, generous, "measure", init_lim),
-                 _one_pod_run(image, r, st, up, label, "label", init_lim),
-                 _one_pod_run(image, r, st, up, below, "below", init_lim)]
+                 _one_pod_run(image, r, st, up, label, "label", init_lim)]
+        if below is not None:  # no cell below the bottom one: no "below" pod
+            jobs.append(_one_pod_run(image, r, st, up, below, "below", init_lim))
         if init_lim > 256:
             bare = grid.MEMORY_GRID_MIB[grid.mem_cell(_twin_label_mib(r, sizes, st) - staged * LABEL_HEADROOM)]
             jobs += [_one_pod_run(image, r, st, up, bare, "label-without-staged", init_lim),
@@ -594,7 +604,9 @@ async def validate_pods(mem: flyte.io.File, cpu: flyte.io.File, image: str, n_pe
                           "required_mib": r.get("required_mib"), "sizes": uploads[r["run_id"]]["sizes"],
                           "twin_label_mib": _twin_label_mib(r, {k: int(v) for k, v in uploads[r["run_id"]]["sizes"].items()}, st)}
             for r, st in items}
-    rep = Reporter("K8s twin: real pods", f"{len(items)} runs x (Flyte task, twin pod: measure, @label, @label-1)")
+    n_below = sum(1 for x in results if x.get("kind") == "below")
+    rep = Reporter("K8s twin: real pods", f"{len(items)} runs x (Flyte task, twin pod: measure, @label), "
+                   f"and @label-1 for the {n_below} runs with a cell below their label")
     by = {}
     for x in results:
         by.setdefault(x.get("kind", "flyte"), []).append(x)

@@ -73,6 +73,10 @@ def attach_measurement(row: dict, m: dict) -> dict:
         "wall_s": float(m.get("wall_s") or 0.0),
         "prep_s": float(m.get("prep_s") or 0.0),
         "torch_max_reserved_mib": float(m.get("torch_max_reserved_mib") or 0.0),
+        # what the tensors held (the caching allocator's reserve and the CUDA context excluded);
+        # None where the measurement predates the field (round 25, F-6)
+        "torch_max_allocated_mib": (None if m.get("torch_max_allocated_mib") is None
+                                    else float(m["torch_max_allocated_mib"])),
         "gpu_n_used": int(m.get("gpu_n_used") or (1 if m.get("peak_gpu_mib") else 0)),
         "gpu_max_dev_mib": float(m.get("gpu_max_dev_mib") or m.get("peak_gpu_mib") or 0.0),
         "gpu_imbalance": float(m.get("gpu_imbalance") or 1.0),

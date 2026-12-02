@@ -48,10 +48,16 @@ picks a thread-pool size or leaves it unset. The knobs show up only in the code 
 to slice results.
 
 Several families have small knob spaces, so their tasks repeat. In RightSizeMem, \code{python\_grouping} has 3
-distinct programs across its 400 tasks and \code{jsonl\_records} has 4, while \code{torch\_train} has 327. Of
+distinct programs across its 400 tasks and \code{jsonl\_records} has 4, while \code{torch\_train} has 327 among its usable
+runs; \cref{tab:vocab} lists every family's count. Of
 the 5,095 test Job pods, \codeSeenN{} (\codeSeenShare\%) run code identical to some training task's, and differ
-from it only in input sizes and history. The remaining \codeNovelN{} test pods are new programs from familiar
-families, and the seven held-out families are new kinds of code. \Cref{sec:res-code} reports all three.
+from it only in input sizes and history. By corpus, 90\% of RightSizeMem, 97\% of RightSizeCPU and 39\% of RightSizeGPU
+test tasks repeat a training program (shares of regenerated test tasks, before the usability filter). We therefore
+call the test split \emph{familiar programs at new sizes}. The remaining \codeNovelN{} test pods are new programs from
+familiar families, though a new program typically differs from its nearest training program in one line (a changed
+literal such as a width, depth or batch size), and 76\% of the regenerated new-program test runs are GPU runs. The
+seven held-out families are
+new kinds of code. \Cref{sec:res-code} reports all three.
 
 Each run scales the leading dimension of the task's inputs by a factor drawn log-uniformly from $[0.25, 4]$ for
 RightSizeMem and from $[0.5, 2]$ for the CPU and GPU corpora. Runs are shuffled, so a task's history can be

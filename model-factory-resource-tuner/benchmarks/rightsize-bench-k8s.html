@@ -152,13 +152,13 @@ p { max-width: 72ch; }
     </div>
     <nav class="toc" aria-label="Sections"><a href="#sec:intro">1  Introduction</a><a href="#sec:background">2  Background: one pod, two ways to submit it</a><a href="#sec:related">3  Related work</a><a href="#sec:problem">4  Problem</a><a href="#sec:dataset">5  Dataset</a><a href="#sec:twins">6  Every run as a Job and as a Flyte task</a><a href="#sec:validation">7  Checking the labels in real pods</a><a href="#sec:cost">8  Cost model and metrics</a><a href="#sec:methods">9  Approaches</a><a href="#sec:setup">10  Experimental setup</a><a href="#sec:results">11  Results</a><a href="#sec:release">12  Release</a><a href="#sec:discussion">13  Discussion</a><a href="#sec:limitations">14  Limitations</a><a href="#sec:conclusion">15  Conclusion</a><a href="#app:families">A  Task families</a><a href="#app:prompt">B  A complete prompt</a><a href="#app:hyper">C  Hyperparameters and tuned settings</a><a href="#app:runs">D  Runs</a><a href="#app:extra">E  Supporting tables</a></nav>
   </header>
-  <section id="abstract"><h2>Abstract</h2><div class="abstractbox"><p>Before a batch pod runs on Kubernetes, someone has to decide how much memory and CPU it gets and whether it gets a GPU. Too little makes it fail or run slowly, and too much wastes the cluster. We present RightSize Bench, a benchmark that scores this decision in dollars: each request is replayed against a measured run, failed attempts and throttling included, and compared with the cheapest request that would have run it. The benchmark has 32,082 measured runs of 33 families of generated Python tasks that use real libraries, from dataframes and SQL to PyTorch training and sharded language models. Every run appears twice, as a raw Kubernetes Job whose inputs are staged in one of four ways, and as a task submitted through Flyte, an orchestrator whose runtime we measure at about 70 MiB per pod. We checked the Job labels in about 480 real pods, which found two errors in our first release.</p>
-<p>We release the benchmark with a set of baseline models: gradient-boosted quantile trees, and a 1.7B decision model whose pointer heads score the request options written in its prompt, trained with cross-entropy and then with reinforcement learning against the cost. On new tasks from familiar families, the trees pooled with the decision model come within 11.7% of the cheapest request on Job pods, against 44.5% for a rule that scales earlier runs by input size and reads the pod spec, and 58.5% for a zero-shot 27B model. On seven held-out families every approach does much worse, and the rule (42.7%) is as good as anything we trained. Models trained on Jobs move their memory request with the volume medium in the manifest about three times in four. 81% of the test tasks share their exact code with a training task, so the held-out families are the benchmark’s test of new code.</p>
+  <section id="abstract"><h2>Abstract</h2><div class="abstractbox"><p>Before a batch pod runs on Kubernetes, someone has to decide how much memory and CPU it gets and whether it gets a GPU. Too little makes it fail or run slowly, and too much wastes the cluster. We present RightSize Bench, a benchmark that prices this decision: each request is replayed against a measured run, failed attempts and throttling included, and its simulated cost is compared with that of the cheapest request that would have run it. The benchmark has 32,082 measured runs of 33 families of generated Python tasks that use real libraries, from dataframes and SQL to PyTorch training and sharded language models. Every run appears twice, as a raw Kubernetes Job whose inputs are staged in one of four ways, and as a task submitted through Flyte, an orchestrator whose runtime we measure at about 70 MiB per pod. We checked the derived labels in about 480 real pods, which found two errors in our first release.</p>
+<p>We will release the benchmark with a set of baseline models: gradient-boosted quantile trees, and a 1.7B decision model whose pointer heads score the request options written in its prompt, trained with cross-entropy and then with reinforcement learning against the cost. On familiar programs at new sizes, the trees pooled with the decision model have a mean per-pod regret of 11.7% against the cheapest request on Job pods, against 44.5% for a rule that scales earlier runs by input size and reads the pod spec; in total dollars they spend 30.2% more than the cheapest requests, and the trees pooled with the RL model spend 18.1% more. On a 130-pod sample of the same split, a zero-shot 27B model is at 58.5% against 34.0% for the rule. On seven held-out families the trained models degrade while the rules do not, and no trained approach has a lower mean regret than the rule (42.7%), though in total dollars the trees cost less (86.9% against 119.4%); with intervals clustered by the seven families, only the static request separates from the rule. Models trained on Jobs move their memory request with the volume medium in the manifest about three times in four. 81% of the test pods share their exact code with a training task, so the held-out families are the benchmark’s test of new code.</p>
 </div></section>
 <section id="sec:intro" class="level1">
 <h2>1  Introduction</h2>
 <p>Every container that runs on Kubernetes asks for resources before it starts [<a href="#ref-k8sresources">13</a>], and each number fails differently. Memory is a hard limit: a container that uses more than it asked for is killed and has to run again. CPU is a soft limit: a container that wants more cores than it was given is throttled and finishes late. A GPU is a choice of machine. If the GPU is too small the task runs out of device memory, if a GPU task gets none it fails at start, and if a CPU task gets one it pays for hardware it never uses. Engineers usually pick these numbers by hand, once and generously, and large clusters run well below what their jobs reserve [<a href="#ref-verma2015borg">22</a>, <a href="#ref-tirmazi2020borg">21</a>].</p>
-<p>Autoscalers that learn from usage history [<a href="#ref-rzadca2020autopilot">18</a>, <a href="#ref-k8svpa">15</a>] work well for long-running services. Batch work is harder, because the first run of a batch task has no history and later runs often see inputs of a different size. Much of what decides the right request is still known before the pod starts. A scheduler can read the code the pod will run, the size and format of its inputs, the way the pod spec stages those inputs, and what earlier runs of the same task used. This paper asks how well different approaches turn that information into a request, and measures the answer in dollars.</p>
+<p>Autoscalers that learn from usage history [<a href="#ref-rzadca2020autopilot">18</a>, <a href="#ref-k8svpa">15</a>] work well for long-running services. Batch work is harder, because the first run of a batch task has no history and later runs often see inputs of a different size. Much of what decides the right request is still known before the pod starts. A scheduler can read the code the pod will run, the size and format of its inputs, the way the pod spec stages those inputs, and what earlier runs of the same task used. This paper asks how well different approaches turn that information into a request, and measures the answer as simulated cost against the cheapest request.</p>
 <figure id="fig:overview" data-latex-placement="t">
 <svg class="fig" role="img" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 436.022 257.825">
 <defs>
@@ -2015,13 +2015,13 @@ p { max-width: 72ch; }
 <p>We treat the Kubernetes pod as the unit of work. Teams submit pods in different ways. The most direct is a <code>batch/v1</code> Job, a container image paired with a manifest. Another is to write a typed Python function and let an orchestrator build the pod. We use Flyte [<a href="#ref-flyte">5</a>] as the example of the second route: it turns a function into a pod and adds typed inputs and outputs, caching, retries and durable execution. In both cases the same user code runs in the same kind of pod. What differs is how inputs arrive, what else shares the container, and what the monitoring history reports.</p>
 <p>The contributions are a benchmark and a first set of models trained on it (Figure <a href="#fig:overview">1</a>).</p>
 <ol>
-<li><p><strong>RightSize Bench.</strong> 32,082 measured runs of 33 families of generated Python tasks covering dataframes, SQL, linear algebra, classical ML, PyTorch training and inference, and sharded language models, with measured peak memory, CPU use at the 15-second resolution of cluster monitoring, and peak GPU memory across seven machine shapes (Section <a href="#sec:dataset">5</a>). Every run is presented as a raw Kubernetes Job, with one of four ways of staging its inputs, and as a Flyte task: 64,164 pods in all (Section <a href="#sec:twins">6</a>).</p></li>
-<li><p><strong>Labels checked in real pods.</strong> We checked the derived Job labels in about 480 pods, reading each container’s own cgroup counters (Section <a href="#sec:validation">7</a>). The check found two errors in our first release: the Flyte runtime constant was 2.6 times too large, and some init containers were too small to hold the inputs they staged.</p></li>
-<li><p><strong>A cost-based evaluation.</strong> One cost model covers memory, CPU and GPU together, and regret is measured against the cheapest request under that model (Section <a href="#sec:cost">8</a>). Results carry intervals clustered by task and, for held-out families, by family; each approach’s read-out is chosen on validation; and every trained approach is trained three times.</p></li>
+<li><p><strong>RightSize Bench.</strong> 32,082 measured runs of 33 families of generated Python tasks covering dataframes, SQL, linear algebra, classical ML, PyTorch training and inference, and sharded language models, with measured peak memory, CPU use (the busiest 15 seconds, the resolution of cluster monitoring, for RightSizeCPU; mean cores for RightSizeMem), and peak GPU memory across seven machine shapes (Section <a href="#sec:dataset">5</a>). Every run is presented as a raw Kubernetes Job, with one of four ways of staging its inputs, and as a Flyte task: 64,164 pods in all (Section <a href="#sec:twins">6</a>).</p></li>
+<li><p><strong>Labels checked in real pods.</strong> We checked the derived labels in about 480 pods, reading each container’s own cgroup counters (Section <a href="#sec:validation">7</a>). The check found two errors in our first release: the Flyte runtime constant was 2.6 times too large, and some init containers were too small to hold the inputs they staged.</p></li>
+<li><p><strong>A cost-based evaluation.</strong> One cost model covers memory, CPU and GPU together, and regret is measured against the cheapest request under that model (Section <a href="#sec:cost">8</a>). Results carry intervals clustered by task and, for held-out families, by family; each approach’s read-out is chosen on validation, except the gate’s outer member; and every trained approach is trained three times.</p></li>
 <li><p><strong>Baseline models.</strong> Gradient-boosted quantile trees over 209 scheduler-visible features, and a decision model that puts three pointer heads on Qwen3-1.7B so that one forward pass scores every option written in the prompt, trained with cross-entropy and then with reinforcement learning against the cost (Section <a href="#sec:methods">9</a>). We compare them with static requests, two rules, a zero-shot 27B model, opinion pools and a novelty gate (Section <a href="#sec:results">11</a>).</p></li>
-<li><p><strong>An open release.</strong> The dataset, with prompts, features and every approach’s requests, and the trained models, with standalone inference code, are on the Hugging Face Hub, and the benchmark itself is a Flyte factory that rebuilds only what changed (Section <a href="#sec:release">12</a>).</p></li>
+<li><p><strong>An open release.</strong> The dataset, with prompts, features and every approach’s requests, and the trained models, with standalone inference code, will be released on the Hugging Face Hub, and the benchmark itself is a Flyte factory that rebuilds only what changed (Section <a href="#sec:release">12</a>).</p></li>
 </ol>
-<p>The models trained on Jobs read the pod spec: on first runs where only the volume medium changes, they move their memory request the right way about three times in four. On familiar code the best of them come within 12–14% of the cheapest request. On held-out families, a hand-written rule that scales earlier runs by input size and reads the manifest does as well as any of them.</p>
+<p>The models trained on Jobs read the pod spec: on first runs where only the volume medium changes, they move their memory request the right way about three times in four. On familiar programs at new sizes the best of them have a mean per-pod regret of 12–14% against the cheapest request, and spend 18–38% more than the cheapest requests in total dollars. On held-out families, no trained model has a lower mean regret than a hand-written rule that scales earlier runs by input size and reads the manifest, though the trees cost less in total.</p>
 </section>
 <section id="sec:background" class="level1">
 <h2>2  Background: one pod, two ways to submit it</h2>
@@ -2040,9 +2040,10 @@ p { max-width: 72ch; }
 </section>
 <section id="sec:problem" class="level1">
 <h2>4  Problem</h2>
-<p>A <em>run</em> is one execution of a task on one set of inputs, in one pod. Before the pod starts, an approach may look at three things. The first is the task’s code as it was submitted: <code>job.py</code> and the Job manifest for a raw Job, and the task module for a Flyte task (Section <a href="#sec:twins">6</a>). The second is the metadata a scheduler can read about this run’s inputs: their sizes and formats and whatever the format’s header exposes, such as the row count and schema of a Parquet file or the shape and dtype of a <code>.npy</code> array. The third is what earlier runs of the same task used: their peak memory, peak and mean cores, peak GPU memory and utilization, wall time and input sizes. These are reported the way the platform’s monitoring would show them, which means the container’s own peak for a Job and the peak including the runtime for a Flyte task.</p>
+<p>A <em>run</em> is one execution of a task on one set of inputs, in one pod. Before the pod starts, an approach may look at three things. The first is the task’s code as it was submitted: <code>job.py</code> and the Job manifest for a raw Job, and the task module for a Flyte task (Section <a href="#sec:twins">6</a>). The second is the metadata a scheduler can read about this run’s inputs: their sizes and formats and whatever the format’s header exposes, such as the row count and schema of a Parquet file or the shape and dtype of a <code>.npy</code> array. The third is what earlier runs of the same task used: their peak memory, peak and mean cores, peak GPU memory and utilization, wall time and input sizes. These are reported in each pod type’s own units, the container’s own peak for a Job and the peak including the runtime for a Flyte task, but they are not what a monitoring stack would record. A Job’s history is derived from the earlier run’s measurement with the same accounting as its label (Section <a href="#sec:accounting">6.2</a>), so it carries none of cAdvisor’s noise or page cache, and a Flyte task’s history is the workload’s <code>ru_maxrss</code> plus the constant 70 MiB runtime. The trees read Flyte history without the runtime and the language models read it with the runtime. GPU history is NVML sampled every half second, where a DCGM exporter would sample every 30 seconds, and RightSizeMem’s history has mean cores but no busiest window. The history is also uncensored: every earlier run was measured under a generous limit, so its full peak is known, whereas a deployed policy would see the history its own requests left behind, an OOM kill with no peak or a CPU use capped at its limit. Earlier runs that failed are left out of the history.</p>
 <p>An approach is never given the task’s family, the hidden settings it was generated with, the corpus it came from, or anything measured on the run itself. A unit test checks that changing those fields leaves the features and the prompt unchanged. The code does identify the family in practice: each task is named after its family, and each family’s generator has a fixed function name and input schema. Section <a href="#sec:res-manifest">11.4</a> re-scores with neutral names.</p>
-<p>From what it can see, the approach chooses a request on three axes (Table <a href="#tab:grid">1</a>). A GPU request lands on the cheapest machine that can hold it (Table <a href="#tab:ladder">2</a>). On a GPU node the host memory and cores come with the instance, so they are not scored.</p>
+<p>From what it can see, the approach chooses a request on three axes (Table <a href="#tab:grid">1</a>). A GPU request lands on the cheapest machine that can hold it (Table <a href="#tab:ladder">2</a>). For a GPU task the host memory and cores come with the instance, so they are not scored. A CPU task given a GPU is still scored on its memory and CPU request (Section <a href="#sec:cost">8</a>).</p>
+<p>Three simplifications define the decision. The request is also the limit, so memory has one number rather than a burstable request and limit, and a CPU limit always applies; without a CPU limit, the cheapest request’s deliberate throttling (Section <a href="#sec:cost">8</a>) would not exist. A request is chosen for every run, which assumes a service that sizes each submission, where teams often size a task once for all its runs. And regret is measured against the cheapest <em>grid cell</em>, not the true need: adjacent cells are 1.33–1.5 times apart, so the floor itself sits up to a cell above the need. The first simplification matters most for CPU, where the cheapest request throttles on purpose; the second favours approaches that rescale every run by its input size, such as rules-sized with history (Section <a href="#sec:res-cold">11.6</a>).</p>
 <div id="tab:grid">
 <div class="table-wrap"><table class="num">
 <caption><strong>Table 1.</strong> The request grid.</caption>
@@ -3400,7 +3401,7 @@ z
 <section id="families-tasks-and-runs" class="level2">
 <h3>5.1  Families, tasks and runs</h3>
 <p>A <em>family</em> is a Python generator. Given a seed, it writes a task function and the specification of its inputs, and it draws a few hidden settings, which we call knobs, that decide how input bytes turn into resource use. A pandas family decides whether to project columns, which dtype backend to use and whether to downcast floats. A training family picks width, depth, batch size, mixed precision and checkpointing, and a CPU family picks a thread-pool size or leaves it unset. The knobs show up only in the code an approach reads; we keep them to slice results.</p>
-<p>Several families have small knob spaces, so their tasks repeat. In RightSizeMem, <code>python_grouping</code> has 3 distinct programs across its 400 tasks and <code>jsonl_records</code> has 4, while <code>torch_train</code> has 327. Of the 5,095 test Job pods, 4,135 (81%) run code identical to some training task’s, and differ from it only in input sizes and history. The remaining 960 test pods are new programs from familiar families, and the seven held-out families are new kinds of code. Section <a href="#sec:res-code">11.2</a> reports all three.</p>
+<p>Several families have small knob spaces, so their tasks repeat. In RightSizeMem, <code>python_grouping</code> has 3 distinct programs across its 400 tasks and <code>jsonl_records</code> has 4, while <code>torch_train</code> has 327 among its usable runs; Table <a href="#tab:vocab">17</a> lists every family’s count. Of the 5,095 test Job pods, 4,135 (81%) run code identical to some training task’s, and differ from it only in input sizes and history. By corpus, 90% of RightSizeMem, 97% of RightSizeCPU and 39% of RightSizeGPU test tasks repeat a training program (shares of regenerated test tasks, before the usability filter). We therefore call the test split <em>familiar programs at new sizes</em>. The remaining 960 test pods are new programs from familiar families, though a new program typically differs from its nearest training program in one line (a changed literal such as a width, depth or batch size), and 76% of the regenerated new-program test runs are GPU runs. The seven held-out families are new kinds of code. Section <a href="#sec:res-code">11.2</a> reports all three.</p>
 <p>Each run scales the leading dimension of the task’s inputs by a factor drawn log-uniformly from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0.25</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0.25, 4]</annotation></semantics></math> for RightSizeMem and from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0.5</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0.5, 2]</annotation></semantics></math> for the CPU and GPU corpora. Runs are shuffled, so a task’s history can be larger or smaller than the current run. The inputs are synthetic (normal floats, uniform integers, dictionary-encoded categories, random strings, Zipf-distributed word ids, and random bytes for images), written as Parquet, CSV, JSONL or <code>.npy</code>. CPU and GPU workloads loop until a per-task time budget runs out (30–60 s for CPU and 45–90 s for GPU), while RightSizeMem workloads run to completion.</p>
 </section>
 <section id="rightsizemem-v2-peak-memory" class="level2">
@@ -3616,7 +3617,8 @@ if __name__ == &quot;__main__&quot;:
 \text{Job:}\quad &amp; 1.05\,\bigl(w + 48\,\text{MiB}\cdot[\text{boto3}] + B\cdot[\text{tmpfs}]\bigr),\\
 \text{Flyte:}\quad &amp; 1.05\,\bigl(w + R\bigr), \qquad R = 70\,\text{MiB},
 \end{align*}</annotation></semantics></math> where the factor 1.05 is headroom and the memory label is the smallest grid cell at or above the need. Files on a memory-backed volume are charged to memory byte for byte, while the same files on node disk are reclaimable page cache and add nothing, since the measured workloads already read local files. The boto3 client adds 48 MiB to a workload’s peak. Its download also runs inside the job, taking <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mtext mathvariant="normal">bytes</mtext><mi>/</mi><mn>440</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">MB/s</mtext><mo>+</mo><mn>0.4</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s per object</mtext><mo>+</mo><mn>0.7</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">d = \text{bytes}/440\,\text{MB/s} + 0.4\,\text{s per object} + 0.7\,\text{s}</annotation></semantics></math> at about 1.8 cores, so we prepend that window to the run’s CPU series. For a light job with a large input, the download can be the busiest 15 seconds of the run. The Flyte runtime <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math> is 70 MiB, measured in real task pods (Section <a href="#sec:validation">7</a>). Our first release used 180 MiB, a value no probe had measured. Staging does not change GPU need.</p>
-<p>The manifest sizes the init container at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>256</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">MiB</mtext><mo>+</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">256\,\text{MiB} + B</annotation></semantics></math> for tmpfs stagings, so that it can hold what it writes. Our first release used a flat 256 Mi, which real pods showed cannot work for larger inputs (Section <a href="#sec:validation">7</a>). Histories are reported in each interface’s own units: a Job’s earlier runs report the container’s peak as cAdvisor would, and a Flyte task’s report the peak including the runtime, as Flyte’s UI would. A Job’s history is computed with the same accounting as its label, so an earlier run’s reported peak is exactly its need without the headroom. Real cAdvisor peaks are noisier, and <code>max_usage</code> also counts page cache. The init container’s own download time is not priced, while the boto3 stagings pay for theirs inside the job, which makes the init stagings slightly cheaper than they are.</p>
+<p>A Flyte pod is therefore the Job’s workload measurement plus a constant: no Flyte measurement enters a label, and Flyte’s own download is not added to the CPU series. The two pod types are one measured population under two formulas, so the transfer results between them (Section <a href="#sec:res-training">11.3</a>) partly follow from that construction, and test whether a model learns the accounting more than whether platform data transfers.</p>
+<p>The manifest sizes the init container at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>256</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">MiB</mtext><mo>+</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">256\,\text{MiB} + B</annotation></semantics></math> for tmpfs stagings, so that it can hold what it writes. Our first release used a flat 256 Mi, which real pods showed cannot work for larger inputs (Section <a href="#sec:validation">7</a>). Histories are reported in each interface’s own units: a Job’s earlier runs report the container’s peak, and a Flyte task’s report the workload’s <code>ru_maxrss</code> plus the runtime constant <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math> (the language models’ prompts include <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>; the trees’ features do not). A Job’s history is computed with the same accounting as its label, so an earlier run’s reported peak is exactly its need without the headroom. Real cAdvisor peaks are noisier, and <code>max_usage</code> also counts page cache. GPU history is NVML at half-second sampling, finer than a DCGM exporter’s 30 seconds, and RightSizeMem’s history has mean cores only. Every history is uncensored, as Section <a href="#sec:problem">4</a> describes. The init container’s own download time is not priced, while the boto3 stagings pay for theirs inside the job, which makes the init stagings slightly cheaper than they are.</p>
 <p>The staging constants come from an in-cluster probe using boto3 1.43 under cgroup v2. A bare interpreter holds 11 MiB. With boto3 imported, a client built and a file downloaded, the process holds 74–80 MiB, and it never peaks above that final level. Inside a real workload boto3 adds only 48 MiB at the median, because it shares modules the workload has already loaded. Download throughput rises from 122 MB/s for a 64 MiB object to 417–431 MB/s for a 4 GiB one.</p>
 </section>
 </section>
@@ -3775,11 +3777,11 @@ if __name__ == &quot;__main__&quot;:
 </section>
 <section id="sec:cost" class="level1">
 <h2>8  Cost model and metrics</h2>
-<p>We score a request by what it costs to get the pod to finish, counting failed attempts, retries and lateness, all simulated from the run’s measurements. Each axis fails the way it fails on Kubernetes. If memory is too low, the container is OOM-killed when the run reaches its peak (at the measured fraction of its runtime) and is retried with double the memory, for up to eight attempts. If CPU is too low, the run is throttled: each second that wanted <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">u</annotation></semantics></math> cores takes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>u</mi><mi>/</mi><mtext mathvariant="normal">limit</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(1, u/\text{limit})</annotation></semantics></math> seconds, replayed against the measured per-second series. If the GPU is too small, the run hits a CUDA out-of-memory error and is retried on the next machine up, for up to four attempts. A GPU task given no GPU fails at start and is retried on a T4. A CPU task given a GPU runs normally and pays the GPU node’s price.</p>
+<p>We score a request by what it costs to get the pod to finish, counting failed attempts, retries and lateness, all simulated from the run’s measurements. Each axis fails the way it fails on Kubernetes. If memory is too low, the container is OOM-killed when the run reaches its peak and is retried with double the memory, for up to eight attempts. The time of the peak is measured for RightSizeMem, except that runs too small to rise above the <code>ru_maxrss</code> floor (Section <a href="#sec:dataset">5</a>) peak at the end; RightSizeCPU records no time of peak, and its runs are given 0.5. If CPU is too low, the run is throttled: each second that wanted <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">u</annotation></semantics></math> cores takes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>u</mi><mi>/</mi><mtext mathvariant="normal">limit</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(1, u/\text{limit})</annotation></semantics></math> seconds, replayed against the measured per-second series. If the GPU is too small, the run hits a CUDA out-of-memory error and is retried on the next machine up, for up to four attempts. A GPU task given no GPU fails at start and is retried on a T4. A CPU task given a GPU still runs under its requested memory and CPU, failing or throttling as it would on a CPU node, and pays the whole GPU node’s price whether or not that node could hold the request; since every CPU-node label costs less than a T4, this cannot make regret negative.</p>
 <p>A CPU pod is priced by its dominant share of an <code>m6i.xlarge</code> (4 vCPU, 16 GiB, $0.192 per hour), that is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0.192</mn><mo>⋅</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mi>/</mi><mn>4</mn><mo>,</mo><mspace width="0.222em"></mspace><mtext mathvariant="normal">GiB</mtext><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>16</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p(m,c) = 0.192\cdot\max(c/4,\ \text{GiB}(m)/16)</annotation></semantics></math>, and a GPU pod pays the on-demand price of its machine. Every attempt pays a start-up overhead: 0.02 hours on a CPU node and 0.05 hours on a GPU node, for image pull, device initialization and reading inputs. We normalize every run to one nominal hour of work, so that short measured runs stand in for longer production tasks. A run that exhausts its attempts pays for the attempts it made; this happens for fewer than 0.4% of evaluated pods for any approach.</p>
-<p>Two penalties price time. Each retry adds the cost of running the label request once, which stands for the delay of running again, and each hour of lateness from throttling adds the same amount per hour. The label request’s cost is a fixed quantity for each run, so the penalties do not depend on the request being scored. These defaults match an orchestrator that retries automatically. A raw Job with <code>backoffLimit: 0</code> fails and waits for someone to resubmit it, so Section <a href="#sec:res-sens">11.7</a> also scores every approach with retry penalties of 0, 5 and 20. Because costs include these penalties, the “dollars” in this paper are priced dollars, not a cloud bill.</p>
-<p><strong>The cheapest request.</strong> For each pod, the benchmark searches the grid for the request with the lowest cost under this model: every memory and CPU cell with no GPU for a CPU task (272 requests), and every GPU cell for a GPU task. This is the denominator of regret, and no request can beat it. It is often cheaper than the label, the smallest cell that fits: asking for one CPU cell below the busiest 15 seconds only throttles that window, and the cores saved over the rest of the run can cost less than the throttling. Against the label, our first release reported negative regret for some approaches on RightSizeCPU; against the cheapest request, regret is never negative.</p>
-<p><strong>Metrics.</strong> The headline metric is <em>regret</em>, the mean over pods of an approach’s cost divided by the cheapest request’s cost, minus one. Every pod counts equally however much it costs, and this is the quantity every approach tunes on validation. <em>Dollar regret</em> is total cost over total cheapest cost, minus one, so large jobs count for more. We also report the share of runs whose first attempt succeeds. For pairs of pods that come from the same run but differ in one detail of the pod spec, we check whether an approach’s memory request moves in the same direction as the label (Section <a href="#sec:res-manifest">11.4</a>), separately for pairs whose label moved and pairs whose label did not.</p>
+<p>Two penalties price time. Each retry adds the cost of running the label request once, which stands for the delay of running again, and each hour of lateness from throttling adds the same amount per hour. Pricing delay at the label request’s hourly cost is an assumption, not a measured cost of waiting; it ties the price of lateness to the size of the pod. The label request’s cost is a fixed quantity for each run, so the penalties do not depend on the request being scored. These defaults match an orchestrator that retries automatically. A raw Job with <code>backoffLimit: 0</code> fails and waits for someone to resubmit it, so Section <a href="#sec:res-sens">11.7</a> also scores every approach with retry penalties of 0, 5 and 20. Because costs include these penalties, the “dollars” in this paper are priced dollars, not a cloud bill.</p>
+<p><strong>The cheapest request.</strong> For each pod, the benchmark searches the grid for the request with the lowest cost under this model: every memory and CPU cell with no GPU for a CPU task (272 requests), and every GPU cell for a GPU task. This is the denominator of regret, and no request can beat it. It is often cheaper than the label, the smallest cell that fits: asking for one CPU cell below the busiest 15 seconds only throttles that window, and the cores saved over the rest of the run can cost less than the throttling. The cheapest request therefore throttles CPU on purpose, and how often that pays depends on the 1-second throttle model and on the delay price above. Against the label, our first release reported negative regret for some approaches on RightSizeCPU; against the cheapest request, regret is never negative. The difference is not small: the label costs about 5% more than the cheapest request on average, all of it on RightSizeCPU rows, and the trees pooled with the decision model have a regret of 6.6% against the label but 11.7% against the cheapest request on test Job pods.</p>
+<p><strong>Metrics.</strong> The headline metric is <em>mean per-pod regret</em>, the mean over pods of an approach’s cost divided by the cheapest request’s cost, minus one; we call it regret for short. Every pod counts equally however much it costs, and this is the quantity every approach tunes on validation. It is a mean of cost ratios over runs normalized to one hour, not a share of spend. <em>Dollar regret</em> is total cost over total cheapest cost, minus one, so large and GPU jobs count for more, and it ranks the approaches differently (Section <a href="#sec:res-sens">11.7</a>); the leaderboard reports both. We also report the share of runs whose first attempt succeeds. For pairs of pods that come from the same run but differ in one detail of the pod spec, we check whether an approach’s memory request moves in the same direction as the label (Section <a href="#sec:res-manifest">11.4</a>), separately for pairs whose label moved and pairs whose label did not.</p>
 <p><strong>Uncertainty.</strong> Runs of the same task share code, and a run’s Job and Flyte pods share a workload, so pods are not independent. Intervals are 95% percentile intervals from a clustered Poisson bootstrap [<a href="#ref-efron1993bootstrap">3</a>, <a href="#ref-field2007clustered">4</a>] with 2,000 replicates. By default each task, with all of its runs and both pods of each run, gets one Poisson(1) weight; this measures uncertainty about new tasks from the same families. A claim about new kinds of code has only seven held-out families behind it, so for the unseen split we also cluster by family, which gives much wider intervals. Differences between approaches and between pod types are bootstrapped as paired differences on the same pods. Variation between trainings is reported separately, across three seeds (Section <a href="#sec:res-seeds">11.8</a>).</p>
 </section>
 <section id="sec:methods" class="level1">
@@ -5121,15 +5123,16 @@ P(\text{axis}=j) = \mathrm{softmax}_j\!\big(s_{\text{axis}}(j)/T_{\text{axis}}\b
 
 <figcaption><strong>Figure 4.</strong> The pointer decision model. Every prompt ends with the same options block and answer instruction, so each option’s last token sits at a fixed offset from the end, and one forward pass gives a distribution on all three axes.</figcaption>
 </figure>
-<p>The torso is Qwen3-1.7B [<a href="#ref-qwen3">17</a>] without its language-model head, adapted with LoRA [<a href="#ref-hu2022lora">10</a>] (rank 16, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> 32) on every projection of every layer. Prompts are cut from the left at 3,072 tokens, a length no evaluated prompt reaches. The loss is the sum of the three axes’ cross-entropies, leaving out memory and CPU for GPU tasks. Training uses at most 5,000 rows per corpus and pod type, 27,936 rows in all, for one epoch with micro-batches of 8, two accumulation steps, and AdamW at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2\times10^{-4}</annotation></semantics></math> for the adapters and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><annotation encoding="application/x-tex">10^{-3}</annotation></semantics></math> for the heads, on one NVIDIA L4. Two ablations train on one pod type only, on half the rows for two epochs, so that all three variants take the same number of steps; each is calibrated on its own pod type’s validation rows. The two pod types are drawn independently, so the model trained on both sees about 40% more distinct workloads than either ablation.</p>
+<p>The torso is Qwen3-1.7B [<a href="#ref-qwen3">17</a>] without its language-model head, adapted with LoRA [<a href="#ref-hu2022lora">10</a>] (rank 16, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> 32) on every projection of every layer. Prompts are cut from the left at 3,072 tokens, a length no evaluated prompt reaches. The loss is the sum of the three axes’ cross-entropies, leaving out memory and CPU for GPU tasks. Training uses at most 5,000 rows per corpus and pod type, 27,936 rows in all, for one epoch with micro-batches of 8, two accumulation steps, and AdamW at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2\times10^{-4}</annotation></semantics></math> for the adapters and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><annotation encoding="application/x-tex">10^{-3}</annotation></semantics></math> for the heads, on one NVIDIA L4. Two ablations train on one pod type only, on half the rows for two epochs, so that all three variants take the same number of steps; each is calibrated on its own pod type’s validation rows. The two pod types are drawn from the same workloads: the sampler draws the same 13,968 runs for both, so the model trained on both sees each run once as a Job and once as its Flyte twin, and a single-pod-type ablation sees each run twice in the same form. The sample is also the same for all three seeds, which differ only in initialization and batch order.</p>
 </section>
 <section id="turning-a-distribution-into-a-request" class="level2">
 <h3>9.5  Turning a distribution into a request</h3>
-<p>The trees, the decision models and the pools all give a distribution on each axis, and we read each one out in two ways. The <em>argmax</em> read-out takes the most likely cell on each axis. The <em>decoded</em> read-out first decides whether to give a GPU, choosing none when <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">none</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P(\text{none})</annotation></semantics></math> is at least a threshold <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math> tuned on validation, and otherwise the most likely GPU cell. For memory it picks the cell with the lowest expected cost, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">arg</mi><mo>&#8289;</mo></mrow><msub><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mi>m</mi></msub><msub><mo>∑</mo><mi>j</mi></msub><mi>C</mi><mo stretchy="false" form="prefix">[</mo><mi>m</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">]</mo><mspace width="0.167em"></mspace><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\arg\min_m \sum_j C[m,j]\,P(j)</annotation></semantics></math>, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false" form="prefix">[</mo><mi>m</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">C[m,j]</annotation></semantics></math> is RightSizeMem’s memory cost of requesting cell <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> for a run that needs cell <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>, retries included (a fixed matrix, not the per-run simulator). For CPU it picks the cell most likely to fall within 25% of the busiest window. An OOM costs a retry, so decoding leans toward asking for more memory. For each model, validation decides which read-out the leaderboard reports (Table <a href="#tab:readouts">22</a>).</p>
+<p>The trees, the decision models and the pools all give a distribution on each axis, and we read each one out in two ways. The <em>argmax</em> read-out takes the most likely cell on each axis. The <em>decoded</em> read-out first decides whether to give a GPU, choosing none when <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">none</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P(\text{none})</annotation></semantics></math> is at least a threshold <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math> tuned on validation, and otherwise the GPU cell most likely to fall within 20% of the run’s peak. For memory it picks the cell with the lowest expected cost, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">arg</mi><mo>&#8289;</mo></mrow><msub><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mi>m</mi></msub><msub><mo>∑</mo><mi>j</mi></msub><mi>C</mi><mo stretchy="false" form="prefix">[</mo><mi>m</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">]</mo><mspace width="0.167em"></mspace><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\arg\min_m \sum_j C[m,j]\,P(j)</annotation></semantics></math>, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false" form="prefix">[</mo><mi>m</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">C[m,j]</annotation></semantics></math> is RightSizeMem’s memory cost, in GiB-hours at a fixed CPU request, of requesting cell <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> for a run that needs cell <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>, retries included (a fixed matrix, not the per-run simulator, and not the dollar cost of Section <a href="#sec:cost">8</a>). For CPU it picks the cell most likely to fall within 25% of the busiest window. The CPU and GPU decoders thus choose by hit rate, and none of the three implements the benchmark’s dollar cost model. An OOM costs a retry, so decoding leans toward asking for more memory. For each model, validation decides which read-out the leaderboard reports (Table <a href="#tab:readouts">23</a>).</p>
 </section>
 <section id="reinforcement-learning-against-the-cost-model" class="level2">
 <h3>9.6  Reinforcement learning against the cost model</h3>
-<p>Matching the label misses two things the cost model cares about. The axes interact: memory and CPU are free on a GPU node, while a GPU is the most expensive mistake on a CPU node. And asking for too little costs more than asking for too much. The RL approach starts from the decision model and maximizes the cost model’s reward (Figure <a href="#alg:grpo">5</a>). Because the policy is three categorical distributions, a group of 16 joint requests comes from one forward pass and no text is generated. Advantages are normalized within each group as in GRPO [<a href="#ref-shao2024deepseekmath">19</a>], and each batch takes one on-policy step, so the update is REINFORCE with a group baseline and an exact KL penalty to the supervised model; there is no clipped ratio. It trains on 6,000 training prompts, about half of them unseen by the supervised model, for one epoch with a KL coefficient of 0.05 and the reward capped at 20.</p>
+<p>Matching the label misses two things the cost model cares about. The axes interact: memory and CPU are free on a GPU node, while a GPU is the most expensive mistake on a CPU node. And asking for too little costs more than asking for too much. The RL approach starts from the decision model and maximizes the cost model’s reward (Figure <a href="#alg:grpo">5</a>). Because the policy is three categorical distributions, a group of 16 joint requests comes from one forward pass and no text is generated. Advantages are normalized within each group as in GRPO [<a href="#ref-shao2024deepseekmath">19</a>], and each batch takes one on-policy step, so the update is REINFORCE with a group baseline and an exact KL penalty to the supervised model; there is no clipped ratio. It trains on 6,000 training prompts, 1,827 of them (30.5%) unseen by the supervised model, for one epoch (375 steps) with a KL coefficient of 0.05, which we did not vary, and the reward capped at 20.</p>
+<p>Two details make RL’s objective differ from the metric it is scored on. Normalizing the advantage by each group’s standard deviation weights every prompt equally, whether its 16 requests cost within 1% of each other or differ forty-fold, so RL does not minimize mean regret. And the reward is capped at 20 label costs while the evaluation is uncapped, so a T4 and a 4<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>L40S given to a small CPU task earn the same reward, though these are the pods that dominate the metric’s tail.</p>
 <p>The fitted temperatures of every RL model sit at or near the top of the search range (5.0), so its decoded read-out is set by that bound. The RL policy moves probability away from the label cell on purpose, so calibrating it against the label is the wrong target, and validation prefers its argmax read-out.</p>
 <figure id="alg:grpo" data-latex-placement="tbp">
 <pre class="block"><code>pi_ref = the supervised model&#39;s distributions, computed once before any update
@@ -5148,6 +5151,7 @@ for each batch of 8 prompts:
 <p>The trees and the language models make different mistakes. The trees read numbers exactly and have nothing to go on for code they have never seen; the language models read code well and treat numbers as tokens. A logarithmic opinion pool [<a href="#ref-genest1986pools">7</a>] combines their calibrated distributions on each axis: <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mtext mathvariant="normal">pool</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo><mo>∝</mo><msub><mi>p</mi><mtext mathvariant="normal">trees</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>j</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>w</mi></msup><mspace width="0.167em"></mspace><msub><mi>p</mi><mtext mathvariant="normal">LM</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>j</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>1</mn><mo>−</mo><mi>w</mi></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 p_{\text{pool}}(j) \propto p_{\text{trees}}(j)^{w}\,p_{\text{LM}}(j)^{1-w}.
 \end{equation}</annotation></semantics></math> One weight <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math> is shared across the three axes and tuned on validation together with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>, for the decoded read-out; nothing is retrained. A model trained on one pod type is pooled with trees trained on the same pod type.</p>
+<p>A tighter combination writes the trees’ estimate into the decision model’s prompt and trains on it. On the benchmark that preceded k8s-2 (Flyte-style pods only, scored against the label request), that stacked model, trained further with RL and read by argmax, had the lowest familiar-family regret we have measured (3.2%) and was the worst learned approach on the held-out families (102%): the hint is right in nearly every training example, so the model learns to follow it, and it is wrong on new families. We did not train a stacked model for k8s-2. Hints from trees fit without the run’s family, which could make the hint as unreliable in training as on new families, are untested.</p>
 </section>
 <section id="a-novelty-gate" class="level2">
 <h3>9.8  A novelty gate</h3>
@@ -6211,18 +6215,18 @@ s(x) = \tfrac{1}{10}\textstyle\sum_{i=1}^{10}\lVert z(x) - z(x_{(i)})\rVert_2,\q
 
 <figcaption><strong>Figure 6.</strong> The benchmark as a Flyte factory. The three measured corpora are sources published by their own factories; every box below them is a cached task whose output is a versioned artifact partitioned by release (and by approach, for the per-approach boxes).</figcaption>
 </figure>
-<p>We trained k8s-2 three times on the same data (<code>rsk-k8s-2</code>, <code>-s2</code> and <code>-s3</code>). The seed controls data order, LoRA initialization and RL sampling; GPU kernels are not bit-for-bit deterministic, so even the same seed would not reproduce a model exactly. The zero-shot model is scored once. Tables show seed 1 with its bootstrap interval unless they say otherwise, and the leaderboard adds the mean and range over the three seeds. Seed 1 is the best or tied-best test seed for most trained approaches, so its numbers are slightly optimistic; Section <a href="#sec:res-seeds">11.8</a> reports all three. Appendix <a href="#app:runs">D</a> lists every cluster run.</p>
+<p>We trained k8s-2 three times on the same data (<code>rsk-k8s-2</code>, <code>-s2</code> and <code>-s3</code>). The seed controls data order, LoRA initialization and RL sampling; GPU kernels are not bit-for-bit deterministic, so even the same seed would not reproduce a model exactly. The zero-shot model is scored once. Tables show seed 1 with its bootstrap interval unless they say otherwise, and the leaderboard adds the mean and range over the three seeds. Seed 1 is the best or tied-best test seed for 6 of the 11 trained read-outs, and on unseen it is the worst seed for the gate and for decoded RL; Section <a href="#sec:res-seeds">11.8</a> reports all three. Appendix <a href="#app:runs">D</a> lists every cluster run.</p>
 </section>
 <section id="sec:results" class="level1">
 <h2>11  Results</h2>
-<p>We report Job pods first, because they are the plain Kubernetes case, with no orchestrator to absorb mistakes. Flyte pods follow, and so does the comparison between the two. Numbers are regret in percent against the cheapest request, seed 1, with 95% intervals clustered by task, unless noted.</p>
+<p>We report Job pods first, because they are the plain Kubernetes case, with no orchestrator to absorb mistakes. Flyte pods follow, and so does the comparison between the two. Numbers are mean per-pod regret in percent against the cheapest request, seed 1, with 95% intervals clustered by task, unless noted.</p>
 <section id="sec:res-lead" class="level2">
 <h3>11.1  Leaderboard</h3>
-<p>Table <a href="#tab:leaderboard">9</a> and Figure <a href="#fig:tradeoff">7</a> give the main results. On new tasks from familiar families, the trees pooled with the decision model are best at 11.7% [10.8, 12.7]. The trees pooled with the RL model and read by argmax (12.5%) cannot be separated from it (paired difference +0.8 points [-0.2, +1.9]). The gate (13.4%) and RL read by argmax (13.5%) are about two points behind. All four are ahead of the trees alone (16.8%) and the decision model alone (17.9%), and far ahead of the rules (44.5% for rules-sized, 49.2% for rules) and the zero-shot model (58.5%). A static request costs about twice the cheapest one.</p>
-<p>On the seven held-out families every approach does worse, and the order changes. Rules-sized (42.7%) and the gate (42.8%) have the lowest regret, and the gate equals the decoded RL model it routes those pods to. The read-outs validation chose for the trained models do worse: RL read by argmax reaches 50.6%, the decision model 51.9%, the pools 61.0–84.1%, and the trees 73.8%. The zero-shot model is at 45.8% on its smaller sample. Clustered by family, the intervals on this split are wide: rules-sized spans [27.8, 60.4] and RL read by argmax [22.0, 83.5], and of the approaches in Table <a href="#tab:leaderboard">9</a> only the static request is clearly worse than rules-sized.</p>
+<p>Table <a href="#tab:leaderboard">9</a> and Figure <a href="#fig:tradeoff">7</a> give the main results. On familiar programs at new sizes, the trees pooled with the decision model are best at 11.7% [10.8, 12.7]. The trees pooled with the RL model and read by argmax (12.5%) cannot be separated from it (paired difference +0.8 points [-0.2, +1.9]). The gate (13.4%) and RL read by argmax (13.5%) are about two points behind. All four are ahead of the trees alone (16.8%) and the decision model alone (17.9%), and far ahead of the rules (44.5% for rules-sized, 49.2% for rules). The zero-shot model is at 58.5% on its 130-pod sample, where rules-sized is at 34.0% (Section <a href="#sec:res-zs">11.9</a>). A static request costs about twice the cheapest one. In total dollars the order is different: the pooled RL model read by argmax spends 18.1% more than the cheapest requests, the gate 21.9%, and the pooled decision model, the leader in mean regret, 30.2% (Section <a href="#sec:res-sens">11.7</a>).</p>
+<p>On the seven held-out families the trained models do worse and the rules do not. Rules-sized goes from 44.5% to 42.7%, the rules from 49.2% to 53.3%, and the zero-shot model, on its sample, from 58.5% to 45.8%, while every trained approach loses ground, so the order changes. Rules-sized (42.7%) and the gate (42.8%) have the lowest regret, and the gate equals the decoded RL model it routes those pods to. The read-outs validation chose for the trained models do worse: RL read by argmax reaches 50.6%, the decision model 51.9%, the pools 61.0–84.1%, and the trees 73.8%. The zero-shot model is at 45.8% on its smaller sample. Clustered by family, the intervals on this split are wide: rules-sized spans [27.8, 60.4] and RL read by argmax [22.0, 83.5], and of the approaches in Table <a href="#tab:leaderboard">9</a> only the static request is clearly worse than rules-sized. In total dollars on this split, the trees (86.9%) spend less than rules-sized (119.4%).</p>
 <div id="tab:leaderboard">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 9.</strong> Regret (%) on Job pods for seed 1, with 95% intervals clustered by task, and for the unseen split also by family; regret on Flyte pods; dollar regret on Job pods; and the mean and range of Job regret over three trainings. Each trained model is shown with the read-out validation chose (Table <a href="#tab:readouts">22</a>). Bold marks the approaches whose paired difference from the column’s best includes zero. Each split has 5,095 Job pods for test and 6,416 for unseen. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^\dagger</annotation></semantics></math>Zero-shot is scored on a sample of 130 test and 150 unseen Job pods (Table <a href="#tab:zs">24</a>) and is not compared for bold.</caption>
+<caption><strong>Table 9.</strong> Mean per-pod regret (%) on Job pods for seed 1, with 95% intervals clustered by task, and for the unseen split also by family; regret on Flyte pods; dollar regret on Job pods; and the mean and range of Job regret over three trainings. Each trained model is shown with the read-out validation chose (Table <a href="#tab:readouts">23</a>). Bold marks the approaches whose paired difference from the column’s best includes zero; on the unseen split that difference is clustered by task, not by family. Each split has 5,095 Job pods for test and 6,416 for unseen. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^\dagger</annotation></semantics></math>Zero-shot is scored on a sample of 130 test and 150 unseen Job pods (Table <a href="#tab:zs">25</a>) and is not compared for bold.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>
@@ -6877,7 +6881,7 @@ z
 </section>
 <section id="sec:res-code" class="level2">
 <h3>11.2  Seen code, new programs and new families</h3>
-<p>Most familiar-family test tasks are programs the models have seen. 81% of test Job pods run code identical to a training task’s, and differ only in input sizes and history. Table <a href="#tab:code">10</a> splits the test split in two. On the 960 pods with new programs, regret rises for every trained approach. The decision model goes from 14.0% to 34.3%. The trees pooled with the RL model and read by argmax barely move (12.4% to 13.2%), and the gate goes from 12.6% to 16.8%. The held-out families are the larger step: new programs from familiar families stay within 13–35% of the cheapest request, while every approach is at about 43% or worse on the new families. Rules-sized reads only sizes and the pod spec, so it is the same on both halves.</p>
+<p>Most familiar-family test tasks are programs the models have seen. 81% of test Job pods run code identical to a training task’s, and differ only in input sizes and history. Table <a href="#tab:code">10</a> splits the test split in two. The halves differ in composition as well as in novelty: new programs are mostly one-literal variants, and mostly GPU (Section <a href="#sec:dataset">5</a>), so the contrast is partly a contrast between corpora; the rules, which do not read the code, go from 52.0% to 36.7%. On the 960 pods with new programs, regret rises for every trained approach. The decision model goes from 14.0% to 34.3%. The trees pooled with the RL model and read by argmax barely move (12.4% to 13.2%), and the gate goes from 12.6% to 16.8%. The held-out families are the larger step: on new programs from familiar families every trained approach stays within 13–35% of the cheapest request, while every trained approach is at about 43% or worse on the new families. Rules-sized reads only sizes and the pod spec, so it is the same on both halves.</p>
 <div id="tab:code">
 <div class="table-wrap"><table class="num">
 <caption><strong>Table 10.</strong> Job regret (%) on test pods whose task code appears in training (seen) and on those whose code does not (new), with the unseen families for comparison, for seed 1.</caption>
@@ -6950,11 +6954,11 @@ z
 </tbody>
 </table></div>
 </div>
-<p>Part of the gap between test and unseen comes from the corpus mix: GPU runs are 36% of unseen pods and 22% of test pods. Table <a href="#tab:corpus">23</a> in Appendix <a href="#app:extra">E</a> breaks results down by corpus. The trees’ weakness on new code is concentrated in CPU and GPU families (87.3% and 103.3%), and rules-sized is strongest on the held-out CPU families (24.5%).</p>
+<p>Part of the gap between test and unseen comes from the corpus mix: GPU runs are 36% of unseen pods and 22% of test pods. Table <a href="#tab:corpus">24</a> in Appendix <a href="#app:extra">E</a> breaks results down by corpus. The trees’ weakness on new code is concentrated in CPU and GPU families (87.3% and 103.3%), and rules-sized is strongest on the held-out CPU families (24.5%).</p>
 </section>
 <section id="sec:res-training" class="level2">
 <h3>11.3  Does a model need to see Jobs?</h3>
-<p>Table <a href="#tab:training">11</a> trains the trees, the decision model and the pool three ways: on both pod types, on Jobs alone, and on Flyte tasks alone. Flyte data does not make the models better on Jobs. A decision model trained only on Jobs scores 18.5% on Job test pods, against 17.9% for one trained on both, a difference of -0.6 points [-1.9, +0.7]; on seed 3 the Job-only model is better. The trees and the pool behave the same way. The reverse transfer does not work. A model trained only on Flyte tasks scores 43.6% on Job pods, and the pool built on it reaches 30.6% where the pool trained on both reaches 11.7%. A model trained only on Jobs also does worse on Flyte pods (25.9% against 16.4%), by less, because a Flyte task is closer to a Job with a small fixed runtime added than the other way around. On the unseen families, the model trained on both pod types is ahead by -8.4 points [-10.5, -6.3], which may reflect the larger number of distinct workloads it saw.</p>
+<p>Table <a href="#tab:training">11</a> trains the trees, the decision model and the pool three ways: on both pod types, on Jobs alone, and on Flyte tasks alone. Both pod types are derived from the same workload measurement (Section <a href="#sec:accounting">6.2</a>), so these comparisons test how well a model learns the accounting that relates them more than how platform data transfers. On familiar programs, Flyte data does not make the models better on Jobs. A decision model trained only on Jobs scores 18.5% on Job test pods, against 17.9% for one trained on both, a difference of -0.6 points [-1.9, +0.7]; on seed 3 the Job-only model is better. The trees and the pool behave the same way. The reverse transfer does not work. A model trained only on Flyte tasks scores 43.6% on Job pods, and the pool built on it reaches 30.6% where the pool trained on both reaches 11.7%. A model trained only on Jobs also does worse on Flyte pods (25.9% against 16.4%), by less, because a Flyte task is closer to a Job with a small fixed runtime added than the other way around. On the unseen families the order reverses: the model trained on both pod types is ahead by -8.4 points [-10.5, -6.3], and by 9.3 and 12.5 points on seeds 2 and 3. Both models saw the same workloads (Section <a href="#sec:methods">9</a>), so this is not more distinct data: the comparison is a Flyte twin of each Job row against a second epoch of the same Job row. On familiar programs the twin adds nothing for Jobs; on new families it helps on every seed. A Job-only model trained on as many distinct Job rows as the both-pod-types model saw rows would separate workload diversity from the twin’s information; we have not trained it.</p>
 <div id="tab:training">
 <div class="table-wrap"><table class="num">
 <caption><strong>Table 11.</strong> What the training data includes. Regret (%) on Job and Flyte pods, and the share of Job pods whose first attempt succeeds, for seed 1.</caption>
@@ -7086,13 +7090,13 @@ z
 </tbody>
 </table></div>
 </div>
-<p>A model trained on both pod types treats them almost the same. The paired difference between a run’s Job pod and its Flyte pod is under two points on familiar code for every language model and pool (Table <a href="#tab:gap">18</a>), and for the RL model it is indistinguishable from zero; the trees do 3.0 points better on Jobs. On new code, the decision model and its pool do about five points worse on Jobs than on Flyte tasks, while RL and the gate do about a point better.</p>
+<p>A model trained on both pod types treats them almost the same. The paired difference between a run’s Job pod and its Flyte pod is under two points on familiar code for every trained language model and pool (Table <a href="#tab:gap">19</a>), and for the RL model it is indistinguishable from zero; the trees do 3.0 points better on Jobs. On new code, the decision model and its pool do about five points worse on Jobs than on Flyte tasks, while RL and the gate do about a point better.</p>
 <p><strong>The adapter.</strong> The adapter of Section <a href="#sec:methods">9</a> shifts a Flyte-trained model’s memory distribution through the staging accounting. The variant that reads the run’s Flyte task cuts the Flyte-only model’s Job regret from 43.6% to 34.6% on seed 1, from 40.1% to 28.1% on seed 2, and from 44.2% to 34.9% on seed 3. The variant a scheduler can deploy, which reads only the Job’s prompt, does not help (44.9%, 40.2% and 43.4%), though pooling it with Flyte-trained trees does (29.6%, 26.1% and 26.9%). Either way the adapter stays well short of a model that has seen Jobs (17–20%): platform data matters even when the accounting is known.</p>
 </section>
 <section id="sec:res-manifest" class="level2">
 <h3>11.4  Does a model read the manifest?</h3>
 <p>A model could do well on Jobs by learning only that a Job’s numbers run lower than a Flyte task’s, because a Job does not carry the runtime. We test this two ways.</p>
-<p><strong>Run and Job pairs.</strong> Of the 3,950 test pairs of a run’s Flyte pod and its Job pod on CPU nodes, the memory label differs in 29.9%. In 638 pairs the Job needs more, because it stages its inputs on tmpfs, and in 543 it needs less, because it has no runtime. A model that ignores the pod type keeps the same request for both pods, which scores 100% on the pairs whose label stays the same and 0% on those whose label moves. Models trained on both pod types move the right way on 56–67% of the pairs that move, and on 75–83% of upward moves (Table <a href="#tab:pairs">19</a>). The rules move the right way on 25%.</p>
+<p><strong>Run and Job pairs.</strong> Of the 3,950 test pairs of a run’s Flyte pod and its Job pod on CPU nodes, the memory label differs in 29.9%. In 638 pairs the Job needs more, because it stages its inputs on tmpfs, and in 543 it needs less, because it has no runtime. A model that ignores the pod type keeps the same request for both pods, which scores 100% on the pairs whose label stays the same and 0% on those whose label moves. Models trained on both pod types move the right way on 56–67% of the pairs that move, and on 75–83% of upward moves (Table <a href="#tab:pairs">20</a>). The rules move the right way on 25%.</p>
 <p><strong>A controlled counterfactual.</strong> The pairs above mix the effect of the manifest with the effect of the runtime. To isolate the manifest, we took 1,189 first runs from the test and unseen splits and rendered each one as a Job under all four stagings, holding the task, code and inputs fixed (4,756 pods). Only the manifest and the way the job fetches its inputs change, and with no history, the manifest is the only evidence of the staging. Switching the volume from disk to tmpfs moves the label in 48.6% of test pairs and 74.2% of unseen pairs, and switching the fetcher from an init container to boto3 moves it in about a fifth.</p>
 <figure id="fig:counterfactual" data-latex-placement="tbp">
 <svg class="fig" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 427.416678 208.714" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -7861,12 +7865,12 @@ z
 
 <figcaption><strong>Figure 8.</strong> The staging counterfactual, seed 1: the same first runs rendered as Jobs with the inputs on node disk and on a memory-backed volume. Filled: among pairs whose label moved, the share where the request moved the same way. Hollow: among pairs whose label stayed, the share where the request stayed too. Static requests and rules never move on a first run.</figcaption>
 </figure>
-<p>The models trained on Jobs read the manifest (Figure <a href="#fig:counterfactual">8</a> and Table <a href="#tab:cf">25</a>). When the label moves, the decision model, the trees, RL and the pools move their request the right way on 72–78% of familiar-code pairs and 64–78% of unseen pairs. The Flyte-only model, which has never seen a manifest, does so on 21%. Static requests and rules never move, because on a first run they have only fixed defaults. On new code the models overreact: when the label does not move, which mostly means the staged inputs were small, they still change their request on 57–80% of unseen pairs. They pick up the fetcher less reliably (31–47% on test), which fits boto3’s 48 MiB only sometimes crossing a cell.</p>
-<p><strong>The task’s name.</strong> Generated tasks are named after their family (for example <code>pandas-join</code>), and the name appears in the code and the manifest. We re-scored the counterfactual’s first runs with each name replaced by a hash, without retraining (Table <a href="#tab:names">20</a>). On familiar code, regret changes by less than a point for every trained approach except the Flyte-only model (+1.8); on new code it rises by 0.5–3.6 points. Each family also has a fixed function name and input schema, which this test leaves in place, so it bounds the name’s effect without removing the family’s identity from the code.</p>
+<p>The models trained on Jobs read the manifest (Figure <a href="#fig:counterfactual">8</a> and Table <a href="#tab:cf">26</a>). When the label moves, the decision model, the trees, RL and the pools move their request the right way on 72–78% of familiar-code pairs and 64–78% of unseen pairs. The Flyte-only model, which has never seen a manifest, does so on 21%. Static requests and rules never move, because on a first run they have only fixed defaults. On new code the models overreact: when the label does not move, which mostly means the staged inputs were small, they still change their request on 57–80% of unseen pairs. They pick up the fetcher less reliably (31–47% on test), which fits boto3’s 48 MiB only sometimes crossing a cell.</p>
+<p><strong>The task’s name.</strong> Generated tasks are named after their family (for example <code>pandas-join</code>), and the name appears in the code and the manifest. We re-scored the counterfactual’s first runs with each name replaced by a hash, without retraining (Table <a href="#tab:names">21</a>). On familiar code, regret changes by less than a point for every trained approach except the Flyte-only model (+1.8); on new code it rises by 0.5–3.6 points. Only the environment name and the manifest’s <code>generateName</code> change: each family’s fixed function name, parameter names and input schema stay in place, so the test bounds the name’s effect without removing the family’s identity from the code. These pods exist only inside the counterfactual station, so the regret in Table <a href="#tab:names">21</a> is measured against the label request, not the cheapest request, and is not comparable with the other tables.</p>
 </section>
 <section id="sec:res-gate" class="level2">
 <h3>11.5  The gate</h3>
-<p>Table <a href="#tab:gate">12</a> compares the gate’s signal with the alternatives. Correcting the first release’s kNN scaling changed nothing: the corrected distance still separates unseen families from validation with an AUROC of 0.999, sends every unseen pod to RL, and gives exactly the same requests. The held-out families are far from the training data in code tokens, though only one of them imports a library no training family uses (Section <a href="#sec:dataset">5</a>). With code tokens removed the AUROC falls to 0.67 and unseen regret rises to 66.4%. The detector’s job is easy on this benchmark, and the benchmark cannot test it on new code built from familiar tokens.</p>
+<p>Table <a href="#tab:gate">12</a> compares the gate’s signal with the alternatives. Correcting the first release’s kNN scaling changed nothing: the corrected distance still separates unseen families from validation with an AUROC of 0.999, sends every unseen pod to RL, and gives exactly the same requests. The held-out families are far from the training data in code tokens, though only one of them imports a library no training family uses (Section <a href="#sec:dataset">5</a>). With code tokens removed the AUROC falls to 0.67 and unseen regret rises to 66.4%. The detector’s job is easy on this benchmark, and the benchmark cannot test it on new code built from familiar tokens. Every family, held out or not, renders a single function name and has core tokens no other family uses (Table <a href="#tab:vocab">17</a>), and the held-out families share no less of their vocabulary with the training families than the training families share with each other (0.54–0.85 against a median of 0.77). An AUROC of 0.999 therefore shows that the signal detects a family’s fingerprint, which any held-out family of this benchmark would carry, not that it would flag new code written with familiar tokens.</p>
 <div id="tab:gate">
 <div class="table-wrap"><table class="num">
 <caption><strong>Table 12.</strong> Gate signals for seed 1. AUROC measures how well each signal ranks unseen pods above validation pods. The middle columns give the share of pods routed to the RL model, and the last two the gate’s regret on Job pods. All gates use the 0.95 quantile except the disagreement gate, shown at 0.5.</caption>
@@ -7924,7 +7928,7 @@ z
 </section>
 <section id="sec:res-cold" class="level2">
 <h3>11.6  First runs and runs with history</h3>
-<p>First runs are where the approaches differ most (Table <a href="#tab:cold">13</a>). With history, most trained approaches do well on familiar code (6–13%), and rules-sized reaches 16.8%. On first runs the rules lose most of their accuracy (72–82%), while the pooled decision model holds at 16.4%. On new code, history does most of the work, and rules-sized with history (16.9%) is the best of any approach, because scaling the nearest earlier run by input size is a strong prior when a task’s runs differ only in size. Without history, no approach does well on new code; the best are the zero-shot model, on its sample, and the gate.</p>
+<p>First runs are where the approaches differ most (Table <a href="#tab:cold">13</a>). With history, most trained approaches do well on familiar code (6–13%), and rules-sized reaches 16.8%. On first runs the rules lose most of their accuracy (72–82%), while the pooled decision model holds at 16.4%. On new code, history does most of the work: on new families with history, rules-sized (16.9%) beats every trained approach by 6–21 points (23.3–37.6%), because scaling the nearest earlier run by input size is a strong prior when a task’s runs differ only in size. The benchmark’s history is noiseless and uncensored (Section <a href="#sec:problem">4</a>), which favours that prior. Without history, no approach does well on new code; the best are the zero-shot model, on its sample, and the gate.</p>
 <div id="tab:cold">
 <div class="table-wrap"><table class="num">
 <caption><strong>Table 13.</strong> Job regret (%) on first runs and on runs with history, for seed 1.</caption>
@@ -8024,8 +8028,8 @@ z
 </section>
 <section id="sec:res-sens" class="level2">
 <h3>11.7  Dollars and the price of a retry</h3>
-<p>Mean regret counts every pod equally, while dollar regret is dominated by large jobs. On familiar code the two mostly agree: the pooled RL model read by argmax costs 18.1% more than the cheapest requests in total, and the gate 21.9%. On new code, dollars rank the trees first (86.9%), because they size the largest jobs better even though their mean regret is among the worst. The trees cost $959 per 1,000 unseen Job runs, against $1,126 for rules-sized, $1,177 for the gate, and $513 for the cheapest requests.</p>
-<p>A raw Job with <code>backoffLimit: 0</code> does not retry: it fails, and someone resubmits it. That makes an OOM much more expensive than our default penalty. Figure <a href="#fig:penalty">9</a> and Table <a href="#tab:sens">14</a> re-score every approach with penalties of 0, 5 and 20 times the label request’s cost per retry. Every approach was tuned at the default penalty of 1, so this measures how fixed requests hold up when failures get dearer, not how well each approach could adapt. On familiar code the pooled decision model has the lowest regret at every penalty from 1 to 20 (95.3% at 20), though at 20 the pooled RL model is within -13.4 points [-27.2, +0.7]. On new code, rules-sized has the lowest regret at penalties of 5 and 20 (116.1% and 391.4%), ahead of RL and the gate (140.1% and 505.1%). Clustered by task, that lead is clear (-113.7 points [-129.8, -97.4] at 20); clustered by the seven families, it is not ([-263.7, +15.9]). For teams that run raw Jobs without retries, the evidence favours a rule that scales by input size and reads the manifest on code nobody has seen before, and does not rule out the trained models.</p>
+<p>Mean per-pod regret counts every pod equally, while dollar regret is dominated by large jobs, and the two rank the approaches differently. On familiar code the pooled RL model read by argmax has the lowest dollar regret, 18.1% more than the cheapest requests in total, followed by the gate at 21.9%; the pooled decision model, which leads in mean regret, spends 30.2% more. On new code the trees have the lowest dollar regret of the leaderboard’s full-split approaches (86.9%, against 119.4% for rules-sized), because they size the largest jobs better even though their mean regret is among the worst; the pool built on the Job-only decision model, an ablation, is lower still (80.7%), and zero-shot’s 30.5% is on its 150-pod sample only. The trees cost $959 per 1,000 unseen Job runs, against $1,126 for rules-sized, $1,177 for the gate, and $513 for the cheapest requests.</p>
+<p>A raw Job with <code>backoffLimit: 0</code> does not retry: it fails, and someone resubmits it. That makes an OOM much more expensive than our default penalty. Figure <a href="#fig:penalty">9</a> and Table <a href="#tab:sens">14</a> re-score every approach with penalties of 0, 5 and 20 times the label request’s cost per retry. Every approach was tuned at the default penalty of 1, so this measures how fixed requests hold up when failures get dearer, not how well each approach could adapt. On familiar code the pooled decision model has the lowest regret at every penalty from 1 to 20 (95.3% at 20), though at 20 the pooled RL model is within -13.4 points [-27.2, +0.7]. On new code, rules-sized has the lowest regret at penalties of 5 and 20 (116.1% and 391.4%), ahead of RL decoded, which on unseen is the gate (140.1% and 505.1%), and of RL read by argmax (162.8% and 583.9%). Clustered by task, that lead is clear (-113.7 points [-129.8, -97.4] at 20); clustered by the seven families, it is not ([-263.7, +15.9]). For teams that run raw Jobs without retries, the evidence favours a rule that scales by input size and reads the manifest on code nobody has seen before, and does not rule out the trained models.</p>
 <figure id="fig:penalty" data-latex-placement="tbp">
 <svg class="fig" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 389.286967 201.73" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
@@ -8980,12 +8984,12 @@ L 342.537656 7.44
 </section>
 <section id="sec:res-zs" class="level2">
 <h3>11.9  Zero-shot</h3>
-<p>With room to finish its reasoning, the 27B model answers almost every prompt. Table <a href="#tab:zs">24</a> scores every approach on the zero-shot model’s own sample, so the comparison is like for like. On familiar code the zero-shot model (58.5%) is worse than the rules (39.1% and 34.0%; paired difference with rules-sized +24.4 points [+5.9, +45.7]) and far behind the trained models (12.0% for RL read by argmax). On new code it is level with the best approaches on that sample (45.8% against 40.4% for rules-sized and 43.5% for the gate), with intervals of about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>±</mi><annotation encoding="application/x-tex">\pm</annotation></semantics></math>15 points. Constraining it to the JSON schema makes little difference on Jobs and helps on Flyte tasks (27.7% on familiar code).</p>
+<p>With room to finish its reasoning, the 27B model answers almost every prompt. Table <a href="#tab:zs">25</a> scores every approach on the zero-shot model’s own sample, so the comparison is like for like. On familiar code the zero-shot model (58.5%) is worse than rules-sized (34.0%; paired difference +24.4 points [+5.9, +45.7]); against the plain rules (39.1%) the difference, +19.4 points [-1.5, +41.2], includes zero. It is far behind the trained models (12.0% for RL read by argmax). On new code it is level with the best approaches on that sample (45.8% against 40.4% for rules-sized and 43.5% for the gate), with intervals of about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>±</mi><annotation encoding="application/x-tex">\pm</annotation></semantics></math>15 points. Constraining it to the JSON schema makes little difference on Jobs and helps on Flyte tasks (27.7% on familiar code).</p>
 </section>
 </section>
 <section id="sec:release" class="level1">
 <h2>12  Release</h2>
-<p>The benchmark and the models are on the Hugging Face Hub, in the <code>unionai</code> organization’s “RightSize Bench” collection, and the code that builds and scores them is at <a href="https://github.com/unionai-oss/model-factory" class="uri">https://github.com/unionai-oss/model-factory</a>.</p>
+<p>The benchmark and the models will be released on the Hugging Face Hub, in the <code>unionai</code> organization’s “RightSize Bench” collection; as of this draft they are staged but not yet public. The code that builds and scores them is at <a href="https://github.com/unionai-oss/model-factory" class="uri">https://github.com/unionai-oss/model-factory</a>. The repositories described below are the planned release.</p>
 <p><strong>The dataset</strong> (<code>unionai/rightsize-bench</code>, CC-BY-4.0) has one row per pod, 64,164 in all, split into train, validation, test and unseen. Each row holds what an approach may read (the task code, the Job manifest, the input metadata, the history, and the rendered prompt), the labels as grid cells and as option text, the cheapest request and its cost, and the columns the cost simulator replays. Configurations give the Job and Flyte pods separately, the 209 tree features, the counterfactual renditions, and every reported approach’s request and cost for each pod and seed, so a new approach can be compared with ours pod by pod. The simulator is <code>resource_tuner/bench_all/scoring.py</code>; it runs on the published rows unchanged.</p>
 <p><strong>The models</strong> (Apache-2.0) are the trees, in scikit-learn’s <code>skops</code> format; the decision model and the RL model; and the two training-data ablations:</p>
 <ul>
@@ -8995,26 +8999,26 @@ L 342.537656 7.44
 </ul>
 <p>Each decision-model repository holds the LoRA adapter, the pointer heads in <code>safetensors</code>, the calibration, and a standalone inference file that needs only <code>transformers</code> and <code>peft</code>; seeds 2 and 3 are branches. A unit test checks that the inference file reproduces the training code’s scores exactly in fp32.</p>
 <p><strong>Intended use.</strong> The benchmark is for comparing ways of choosing a pod’s resource request before it runs. It is not a model of any production cluster: the workloads are generated and short, prices are list prices, and the labels have the biases of Section <a href="#sec:validation">7</a>. The models are baselines for that comparison and have not been tested on production workloads.</p>
-<p><strong>Contamination.</strong> The test and unseen labels are public. A model trained on them, or on this paper’s predictions, is no longer evaluated on new tasks; this release has no private held-out set.</p>
-<p><strong>Maintenance.</strong> Every release is a tagged revision of each repository (this one is <code>k8s-2</code>), and its factory run is recorded in the project’s research log. The earlier releases (RightSizeMem v2, RightSizeCPU big-1, RightSizeGPU big-2, and k8s-1) are described in Appendix <a href="#app:runs">D</a>.</p>
+<p><strong>Contamination.</strong> The test and unseen labels will be public. A model trained on them, or on this paper’s predictions, is no longer evaluated on new tasks; this release has no private held-out set.</p>
+<p><strong>Maintenance.</strong> Every release will be a tagged revision of each repository (this one <code>k8s-2</code>), and its factory run is recorded in the project’s research log. The earlier releases (RightSizeMem v2, RightSizeCPU big-1, RightSizeGPU big-2, and k8s-1) are described in Appendix <a href="#app:runs">D</a>.</p>
 <p><strong>Environment.</strong> Runs were measured on Amazon EKS under cgroup v2, on spot <code>c5.4xlarge</code> nodes for the CPU corpora and on the GPU shapes of Table <a href="#tab:ladder">2</a>, with pandas 3.0.5, polars 2.0.0, DuckDB 1.5.6, PyTorch 2.14.0 and scikit-learn 1.9.0. The inputs are synthetic and contain no personal data.</p>
 </section>
 <section id="sec:discussion" class="level1">
 <h2>13  Discussion</h2>
 <p><strong>One measurement, two kinds of pod.</strong> The user code is the same whichever way a pod is submitted, so one measurement of the workload can label both a raw Job and a Flyte task, as long as the accounting for the pod’s edges is right. Getting it right took real pods. Sibling processes in one pod confirmed the arithmetic. Only per-container cgroups showed where tmpfs pages are charged, that the first release’s init containers could not hold their inputs, and that the Flyte runtime was less than half the size we had assumed. Labels derived this way should be checked against the cgroup, since a second RSS measurement repeats the first one’s biases.</p>
 <p><strong>What a model learns from Jobs.</strong> A model trained on Jobs reads the manifest. It changes its memory request when the volume medium changes, on first runs where nothing else gives the staging away. Flyte tasks add little to that model’s accuracy on Jobs, and a Flyte-only model transfers poorly; an adapter that applies the accounting helps only when it can also see the run’s Flyte task. For a team that submits pods both ways, the practical advice is to train on the pods it actually runs.</p>
-<p><strong>Familiar code, new programs and new families.</strong> The benchmark separates three levels of novelty, and the models handle them differently. Most familiar-family test tasks repeat a training program at a new input size, which every trained approach handles well. New programs from familiar families cost the decision model the most and the pooled RL model almost nothing. New families cost every approach, and there a rule that reads input sizes and the pod spec is as good as anything we trained. Pooling the trees with a language model helps on familiar code and hurts on new families, because the pool’s weight is tuned on familiar families. A gate can recover the better approach on each split when its detector works, and on this benchmark the detector’s job is easy. A benchmark with held-out families built only from familiar code tokens would test it properly.</p>
+<p><strong>Familiar code, new programs and new families.</strong> The benchmark separates three levels of novelty, and the models handle them differently. Most familiar-family test tasks repeat a training program at a new input size, which every trained approach handles well. New programs from familiar families cost the decision model the most and the pooled RL model almost nothing. New families cost every trained approach, and there no trained approach has a lower mean regret than a rule that reads input sizes and the pod spec, though the trees cost less in total dollars. Pooling the trees with a language model helps on familiar code and hurts on new families, because the pool’s weight is tuned on familiar families. A gate can recover the better approach on each split when its detector works, and on this benchmark the detector’s job is easy. A benchmark with held-out families built only from familiar code tokens would test it properly.</p>
 <p><strong>Cost, not accuracy.</strong> The read-out that matches labels best is not the one that costs least. Cost-aware decoding over-asks memory on purpose. The label itself is not the cheapest request: one CPU cell below the busiest window is often cheaper, which is why our first release, scored against the label, reported negative regret. And the ranking on new code flips when retries get expensive. A benchmark for this decision has to score money, and it has to say what a failure costs.</p>
 </section>
 <section id="sec:limitations" class="level1">
 <h2>14  Limitations</h2>
 <p><strong>The tasks.</strong> The workloads are synthetic. They use real libraries and real code paths, but the tasks are generated, the data is random, and runs take seconds to minutes. Several families have only a handful of distinct programs, so most of the familiar-family test split repeats training code. The seven held-out families were chosen by hand, two of them are DuckDB families from different corpora, and only DuckDB is a library the training families never import. The code names the family through task names, function names and input schemas; the neutral-name test removes only the first. The people who wrote the generators also wrote the tree features and the rules.</p>
 <p><strong>The labels.</strong> The <code>ru_maxrss</code> floor and memory-mapped inputs make about a third of memory labels one cell larger than needed; on tmpfs stagings a mapped input may be counted twice. Process pools are labelled by their largest process, which is why two of 100 real pods failed at their label. RightSizeMem has no per-second CPU series, so its throttling is modelled from mean cores. The Job labels and the Job history are derived from the workload measurement with the same accounting, and were checked on 100 runs in real pods and 176 in one pod; no Flyte pod was run with its limit at its label, and GPU runs were not re-measured as Jobs. Most multi-GPU runs were censored because the cluster had no capacity for them, single-GPU runs that outgrew a T4 were measured on an L40S, and fits on unmeasured machines are modelled, so the GPU labels above a T4 rest partly on the fit model.</p>
-<p><strong>The evaluation.</strong> The cost model uses list prices with no spot discounts or bin-packing, and every approach was tuned at a retry penalty of 1; we re-priced fixed requests at other penalties without re-tuning. Generalization to new kinds of code rests on seven families, so family-clustered intervals on the unseen split are wide, and the gate’s members were chosen with those families in view. The RL model’s calibration temperature sits at its search bound. We trained three times, enough to show that rankings on new code within about ten points are not stable and not enough to bound that variation. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.</p>
+<p><strong>The evaluation.</strong> The cost model uses list prices with no spot discounts or bin-packing, and every approach was tuned at a retry penalty of 1; we re-priced fixed requests at other penalties without re-tuning. Delay is priced at the label request’s hourly cost and throttling with a 1-second fluid model, and neither was varied. Generalization to new kinds of code rests on seven families, so family-clustered intervals on the unseen split are wide. The unseen split is also a reused holdout: it has been scored in every round since the first RightSize Bench release, and several design choices were made after its results were seen, namely the gate’s members and its distance signal, reading the gate’s outer member by decoding, the rules-sized baseline, and scoring against the cheapest request rather than the label. No interval accounts for that adaptive analysis. The RL model’s calibration temperature sits at its search bound. We trained three times, enough to show that rankings on new code within about ten points are not stable and not enough to bound that variation. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.</p>
 </section>
 <section id="sec:conclusion" class="level1">
 <h2>15  Conclusion</h2>
-<p>RightSize Bench scores the request a scheduler makes before a Kubernetes pod runs, in dollars against the cheapest request, across 33 families of task code submitted both as raw Jobs and through Flyte. Checking its labels in real pods fixed two errors and measured Flyte’s runtime at about 70 MiB. Gradient-boosted trees pooled with a small decision model trained on Jobs come within 12% of the cheapest request on familiar code, and the decision model reads the manifest. On held-out families a careful rule does as well as any model we trained, and it holds up best when failures are expensive. The open problems are new programs and new families, and a benchmark whose held-out code does not announce itself through new tokens. The dataset, the models and the factory that builds them are public.</p>
+<p>RightSize Bench scores the request a scheduler makes before a Kubernetes pod runs, by its simulated cost against the cheapest request, across 33 families of task code submitted both as raw Jobs and through Flyte. Checking its labels in real pods fixed two errors and measured Flyte’s runtime at about 70 MiB. Gradient-boosted trees pooled with a small decision model have a mean per-pod regret of 12% on familiar programs at new sizes (30% in total dollars), and the decision model reads the manifest. On held-out families no model we trained has a lower mean regret than a careful rule, though the trees cost less in total dollars. Re-priced without re-tuning, the rule has the lowest regret on held-out families when retries cost 5 to 20 times more, clustered by task; clustered by family, that difference is not resolved. The open problems are new programs and new families, and a benchmark whose held-out code does not announce itself through new tokens. The factory that builds the benchmark is public, and the dataset and the models will be released with it.</p>
 </section>
 <section id="app:families" class="level1">
 <h2>A  Task families</h2>
@@ -9266,6 +9270,254 @@ L 342.537656 7.44
 </tbody>
 </table></div>
 </div>
+<p>Table <a href="#tab:vocab">17</a> shows how distinct each family’s code is. Every family renders exactly one function name, and every held-out family has core tokens that no other family uses: <code>.fetchall</code> and <code>ledger_path</code> for DuckDB in RightSizeCPU, <code>.df</code> in RightSizeMem; <code>.ReadOptions</code>, <code>block_size=</code> and <code>use_threads=</code> for <code>pyarrow_csv</code>; <code>.cdist</code>, <code>.topk</code> and <code>largest=</code> for <code>knn_search</code>; <code>caches</code> and <code>prompts_path</code> for <code>llm_generate</code>; <code>.SparseAdam</code>, <code>RowSharded</code> and <code>sparse=</code> for <code>recsys_train</code>; and <code>.bincount</code> and <code>minlength=</code> for <code>image_batch</code>. The held-out families share 0.54–0.85 of their core vocabulary with the training families, against a median of 0.77 for a training family’s share with the other training families, so they are no more lexically new than the training families are to each other. What sets each family apart is a small fingerprint of its own tokens, which is what the gate’s code-token distance detects (Section <a href="#sec:res-gate">11.5</a>).</p>
+<div id="tab:vocab">
+<div class="table-wrap"><table class="num">
+<caption><strong>Table 17.</strong> How distinct each family’s code is. Programs: distinct task programs among the family’s regenerated tasks, before the usability filter (so <code>torch_train</code> shows 340 where its usable runs have 327). Core tokens: identifiers, attributes, keywords and short string constants that appear in at least 20% of a sample of the family’s tasks (60 regenerated tasks per family). Shared with training: the share of those core tokens that also appear in the core of some training family other than this one. Every family renders a single function name.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">corpus</th>
+<th style="text-align: left;">family</th>
+<th style="text-align: right;">programs</th>
+<th style="text-align: right;">core tokens</th>
+<th style="text-align: right;">shared with training</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RightSizeMem</td>
+<td style="text-align: left;"><code>csv_chunked</code></td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">0.65</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>jsonl_records</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">0.67</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>numpy_linalg</code></td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0.77</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>pandas_groupby</code></td>
+<td style="text-align: right;">117</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">0.58</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>pandas_join</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.53</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>polars_pipeline</code></td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">0.77</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>python_grouping</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.50</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>sklearn_fit</code></td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">0.79</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>tfidf_text</code></td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">0.58</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>torch_train</code></td>
+<td style="text-align: right;">340</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">0.69</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>duckdb_sql (unseen)</code></td>
+<td style="text-align: right;">76</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">0.63</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>image_batch (unseen)</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0.74</td>
+</tr>
+<tr>
+<td style="text-align: left;">RightSizeCPU</td>
+<td style="text-align: left;"><code>io_bound</code></td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">0.83</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>mixed_phases</code></td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">0.96</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>numpy_blas</code></td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.67</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>pandas_serial</code></td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.71</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>polars_groupby</code></td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">0.81</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>process_pool</code></td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">0.72</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>python_threadpool</code></td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">0.73</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>sklearn_ensemble</code></td>
+<td style="text-align: right;">118</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0.86</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>torch_cpu</code></td>
+<td style="text-align: right;">129</td>
+<td style="text-align: right;">47</td>
+<td style="text-align: right;">0.98</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>duckdb_sql (unseen)</code></td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.54</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>pyarrow_csv (unseen)</code></td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">0.62</td>
+</tr>
+<tr>
+<td style="text-align: left;">RightSizeGPU</td>
+<td style="text-align: left;"><code>blocked_gemm</code></td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">0.86</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>cnn_train</code></td>
+<td style="text-align: right;">368</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">0.90</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>encoder_infer</code></td>
+<td style="text-align: right;">405</td>
+<td style="text-align: right;">57</td>
+<td style="text-align: right;">0.74</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>gpt_train</code></td>
+<td style="text-align: right;">482</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.89</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>lm_finetune</code></td>
+<td style="text-align: right;">492</td>
+<td style="text-align: right;">113</td>
+<td style="text-align: right;">0.82</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>loader_bound</code></td>
+<td style="text-align: right;">206</td>
+<td style="text-align: right;">78</td>
+<td style="text-align: right;">0.79</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>mlp_tabular</code></td>
+<td style="text-align: right;">426</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">0.99</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>knn_search (unseen)</code></td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">0.70</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>llm_generate (unseen)</code></td>
+<td style="text-align: right;">417</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">0.85</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>recsys_train (unseen)</code></td>
+<td style="text-align: right;">339</td>
+<td style="text-align: right;">87</td>
+<td style="text-align: right;">0.76</td>
+</tr>
+</tbody>
+</table></div>
+</div>
 </section>
 <section id="app:prompt" class="level1">
 <h2>B  A complete prompt</h2>
@@ -9351,7 +9603,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 <h2>C  Hyperparameters and tuned settings</h2>
 <div id="tab:hyper">
 <table style="width:58%;">
-<caption><strong>Table 17.</strong> Settings. Tuned values are seed 1’s; where a value is at the edge of the grid it was searched over, the grid is given.</caption>
+<caption><strong>Table 18.</strong> Settings. Tuned values are seed 1’s; where a value is at the edge of the grid it was searched over, the grid is given.</caption>
 <colgroup>
 <col />
 <col />
@@ -9492,7 +9744,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </tr>
 <tr>
 <td style="text-align: left;"><code>rt-hub-k8s-2-*</code></td>
-<td style="text-align: left;">staging and publishing the release to the Hugging Face Hub (Section <a href="#sec:release">12</a>)</td>
+<td style="text-align: left;">staging the release for the Hugging Face Hub (Section <a href="#sec:release">12</a>); not yet pushed</td>
 </tr>
 </tbody>
 </table></div>
@@ -9501,7 +9753,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 <h2>E  Supporting tables</h2>
 <div id="tab:gap">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 18.</strong> The difference between a run’s Job pod and its Flyte pod, paired on the same runs (Job minus Flyte, in percentage points), for seed 1.</caption>
+<caption><strong>Table 19.</strong> The difference between a run’s Job pod and its Flyte pod, paired on the same runs (Job minus Flyte, in percentage points), for seed 1.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>
@@ -9602,7 +9854,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:pairs">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 19.</strong> Test pairs of a run’s Flyte pod and its Job pod on CPU nodes (3,950 pairs, of which 29.9% have different labels). The first three columns give the share of moved pairs where the request moved the same way as the label; “unmoved, kept” gives the share of unmoved pairs where the request also stayed the same.</caption>
+<caption><strong>Table 20.</strong> Test pairs of a run’s Flyte pod and its Job pod on CPU nodes (3,950 pairs, of which 29.9% have different labels). The first three columns give the share of moved pairs where the request moved the same way as the label; “unmoved, kept” gives the share of unmoved pairs where the request also stayed the same.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>
@@ -9727,7 +9979,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:names">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 20.</strong> Regret (%) on the counterfactual’s first runs and their real Jobs, with the task’s own name and with a neutral one, for seed 1. No model was retrained. These pods exist only inside the counterfactual station, so this table’s regret is measured against the label request, as the station scored it.</caption>
+<caption><strong>Table 21.</strong> Regret (%) on the counterfactual’s first runs and their real Jobs, with the task’s own name and with a neutral one, for seed 1. No model was retrained. These pods exist only inside the counterfactual station, so this table’s regret is measured against the label request, as the station scored it.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>
@@ -9829,7 +10081,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:staging">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 21.</strong> Job regret (%) on test CPU-node pods, by staging, for seed 1.</caption>
+<caption><strong>Table 22.</strong> Job regret (%) on test CPU-node pods, by staging, for seed 1.</caption>
 <thead>
 <tr>
 <th style="text-align: left;">approach</th>
@@ -9922,7 +10174,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:readouts">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 22.</strong> Both read-outs of each trained model, Job and Flyte regret (%) for seed 1. Validation (Job and Flyte pods together) chooses the read-out the leaderboard reports.</caption>
+<caption><strong>Table 23.</strong> Both read-outs of each trained model, Job and Flyte regret (%) for seed 1. Validation (Job and Flyte pods together) chooses the read-out the leaderboard reports.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>
@@ -10034,7 +10286,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:corpus">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 23.</strong> Job regret (%) by corpus, for seed 1.</caption>
+<caption><strong>Table 24.</strong> Job regret (%) by corpus, for seed 1.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>
@@ -10136,7 +10388,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:zs">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 24.</strong> Every approach on the zero-shot model’s sample: 130 test and 150 unseen Job pods, seed 1.</caption>
+<caption><strong>Table 25.</strong> Every approach on the zero-shot model’s sample: 130 test and 150 unseen Job pods, seed 1.</caption>
 <thead>
 <tr>
 <th style="text-align: left;">approach</th>
@@ -10205,7 +10457,7 @@ Answer with JSON only: {&quot;memory&quot;: &quot;&lt;one memory option&gt;&quot
 </div>
 <div id="tab:cf">
 <div class="table-wrap"><table class="num">
-<caption><strong>Table 25.</strong> The staging counterfactual for seed 1, as scored by the counterfactual station. “Moved, right”: among pairs whose label moved when the volume switched from disk to tmpfs, the share where the memory request moved the same way. “Unmoved, kept”: among pairs whose label stayed, the share where the request stayed. “Fetcher moved”: the first measure for a switch from an init container to boto3.</caption>
+<caption><strong>Table 26.</strong> The staging counterfactual for seed 1, as scored by the counterfactual station. “Moved, right”: among pairs whose label moved when the volume switched from disk to tmpfs, the share where the memory request moved the same way. “Unmoved, kept”: among pairs whose label stayed, the share where the request stayed. “Fetcher moved”: the first measure for a switch from an init container to boto3.</caption>
 <tbody>
 <tr>
 <td style="text-align: left;"></td>

@@ -3,12 +3,16 @@
 
 We score a request by what it costs to get the pod to finish, counting failed attempts, retries and lateness,
 all simulated from the run's measurements. Each axis fails the way it fails on Kubernetes. If memory is too
-low, the container is OOM-killed when the run reaches its peak (at the measured fraction of its runtime) and is
-retried with double the memory, for up to eight attempts. If CPU is too low, the run is throttled: each second
+low, the container is OOM-killed when the run reaches its peak and is
+retried with double the memory, for up to eight attempts. The time of the peak is measured for RightSizeMem,
+except that runs too small to rise above the \code{ru\_maxrss} floor (\cref{sec:dataset}) peak at the end; RightSizeCPU
+records no time of peak, and its runs are given 0.5. If CPU is too low, the run is throttled: each second
 that wanted $u$ cores takes $\max(1, u/\text{limit})$ seconds, replayed against the measured per-second series.
 If the GPU is too small, the run hits a CUDA out-of-memory error and is retried on the next machine up, for up
-to four attempts. A GPU task given no GPU fails at start and is retried on a T4. A CPU task given a GPU runs
-normally and pays the GPU node's price.
+to four attempts. A GPU task given no GPU fails at start and is retried on a T4. A CPU task given a GPU still
+runs under its requested memory and CPU, failing or throttling as it would on a CPU node, and pays the whole GPU
+node's price whether or not that node could hold the request; since every CPU-node label costs less than a T4,
+this cannot make regret negative.
 
 A CPU pod is priced by its dominant share of an \code{m6i.xlarge} (4 vCPU, 16\,GiB, \$0.192 per hour), that is
 $p(m,c) = 0.192\cdot\max(c/4,\ \text{GiB}(m)/16)$, and a GPU pod pays the on-demand price of its machine. Every
@@ -18,7 +22,9 @@ runs stand in for longer production tasks. A run that exhausts its attempts pays
 happens for fewer than 0.4\% of evaluated pods for any approach.
 
 Two penalties price time. Each retry adds the cost of running the label request once, which stands for the
-delay of running again, and each hour of lateness from throttling adds the same amount per hour. The label
+delay of running again, and each hour of lateness from throttling adds the same amount per hour. Pricing delay
+at the label request's hourly cost is an assumption, not a measured cost of waiting; it ties the price of lateness
+to the size of the pod. The label
 request's cost is a fixed quantity for each run, so the penalties do not depend on the request being scored.
 These defaults match an orchestrator that retries automatically. A raw Job with \code{backoffLimit: 0} fails and
 waits for someone to resubmit it, so \cref{sec:res-sens} also scores every approach with retry penalties of 0,
@@ -30,14 +36,22 @@ For each pod, the benchmark searches the grid for the request with the lowest co
 memory and CPU cell with no GPU for a CPU task (272 requests), and every GPU cell for a GPU task. This is the
 denominator of regret, and no request can beat it. It is often cheaper than the label, the smallest cell that
 fits: asking for one CPU cell below the busiest 15 seconds only throttles that window, and the cores saved over
-the rest of the run can cost less than the throttling. Against the label, our first release reported negative
-regret for some approaches on RightSizeCPU; against the cheapest request, regret is never negative.
+the rest of the run can cost less than the throttling. The cheapest request therefore throttles CPU on purpose,
+and how often that pays depends on the 1-second throttle model and on the delay price above. Against the label, our
+first release reported negative regret for some approaches on RightSizeCPU; against the cheapest request, regret is
+never negative. The difference is not small: the label costs about 5\% more than the cheapest request on average, all
+of it on RightSizeCPU rows, and the trees pooled with the decision model have a regret of 6.6\% against the label but
+\rTestPoolDec\% against the cheapest request on test Job pods.
+\iffalse
+TODO(round-25 P0.21): give the label-vs-cheapest regret gap by corpus once O-2 has run.
+\fi
 
 \paragraph{Metrics.}
-The headline metric is \emph{regret}, the mean over pods of an approach's cost divided by the cheapest
-request's cost, minus one. Every pod counts equally however much it costs, and this is the quantity every
-approach tunes on validation. \emph{Dollar regret} is total cost over total cheapest cost, minus one, so large
-jobs count for more. We also report the share of runs whose first attempt succeeds. For pairs of pods that come
+The headline metric is \emph{mean per-pod regret}, the mean over pods of an approach's cost divided by the cheapest
+request's cost, minus one; we call it regret for short. Every pod counts equally however much it costs, and this is
+the quantity every approach tunes on validation. It is a mean of cost ratios over runs normalized to one hour, not
+a share of spend. \emph{Dollar regret} is total cost over total cheapest cost, minus one, so large and GPU jobs count
+for more, and it ranks the approaches differently (\cref{sec:res-sens}); the leaderboard reports both. We also report the share of runs whose first attempt succeeds. For pairs of pods that come
 from the same run but differ in one detail of the pod spec, we check whether an approach's memory request moves
 in the same direction as the label (\cref{sec:res-manifest}), separately for pairs whose label moved and pairs
 whose label did not.

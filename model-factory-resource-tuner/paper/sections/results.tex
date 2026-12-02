@@ -5,34 +5,42 @@
 \input{generated/num_cf}
 
 We report Job pods first, because they are the plain Kubernetes case, with no orchestrator to absorb mistakes.
-Flyte pods follow, and so does the comparison between the two. Numbers are regret in percent against the cheapest
-request, seed 1, with 95\% intervals clustered by task, unless noted.
+Flyte pods follow, and so does the comparison between the two. Numbers are mean per-pod regret in percent against
+the cheapest request, seed 1, with 95\% intervals clustered by task, unless noted.
 
 \subsection{Leaderboard}
 \label{sec:res-lead}
 
-\Cref{tab:leaderboard,fig:tradeoff} give the main results. On new tasks from familiar families, the trees pooled
+\Cref{tab:leaderboard,fig:tradeoff} give the main results. On familiar programs at new sizes, the trees pooled
 with the decision model are best at \rTestPoolDec\% \ciTestPoolDec. The trees pooled with the RL model and read by
 argmax (\rTestPoolRLArg\%) cannot be separated from it (paired difference \vbTestPoolRLArg{} points
 \vbTestPoolRLArgCI). The gate (\rTestGate\%) and RL read by argmax (\rTestRLArg\%) are about two points behind.
 All four are ahead of the trees alone (\rTestTrees\%) and the decision model alone (\rTestDec\%), and far ahead of
-the rules (\rTestSized\% for rules-sized, \rTestRules\% for rules) and the zero-shot model (\rTestZS\%). A static
-request costs about twice the cheapest one.
+the rules (\rTestSized\% for rules-sized, \rTestRules\% for rules). The zero-shot model is at \rTestZS\%
+on its 130-pod sample, where rules-sized is at \zsTestSized\% (\cref{sec:res-zs}). A static
+request costs about twice the cheapest one. In total dollars the order is different: the pooled RL model read by
+argmax spends \dTestPoolRLArg\% more than the cheapest requests, the gate \dTestGate\%, and the pooled decision
+model, the leader in mean regret, \dTestPoolDec\% (\cref{sec:res-sens}).
 
-On the seven held-out families every approach does worse, and the order changes. Rules-sized (\rUnseenSized\%) and
+On the seven held-out families the trained models do worse and the rules do not. Rules-sized goes from
+\rTestSized\% to \rUnseenSized\%, the rules from \rTestRules\% to \rUnseenRules\%, and the zero-shot model,
+on its sample, from \rTestZS\% to \rUnseenZS\%, while every trained approach loses ground, so the order
+changes. Rules-sized (\rUnseenSized\%) and
 the gate (\rUnseenGate\%) have the lowest regret, and the gate equals the decoded RL model it routes those pods to.
 The read-outs validation chose for the trained models do worse: RL read by argmax reaches \rUnseenRLArg\%, the
 decision model \rUnseenDec\%, the pools \rUnseenPoolDec--\rUnseenPoolRLArg\%, and the trees \rUnseenTrees\%. The
 zero-shot model is at \rUnseenZS\% on its smaller sample. Clustered by family, the intervals on this split are
 wide: rules-sized spans \ciFamUnseenSized{} and RL read by argmax \ciFamUnseenRLArg, and of the approaches in
-\cref{tab:leaderboard} only the static request is clearly worse than rules-sized.
+\cref{tab:leaderboard} only the static request is clearly worse than rules-sized. In total dollars on this split, the
+trees (\dUnseenTrees\%) spend less than rules-sized (\dUnseenSized\%).
 
 \begin{table}[tbp]
 \centering\small
-\caption{Regret (\%) on Job pods for seed 1, with 95\% intervals clustered by task, and for the unseen split also
+\caption{Mean per-pod regret (\%) on Job pods for seed 1, with 95\% intervals clustered by task, and for the unseen split also
 by family; regret on Flyte pods; dollar regret on Job pods; and the mean and range of Job regret over three
 trainings. Each trained model is shown with the read-out validation chose (\cref{tab:readouts}). Bold marks the
-approaches whose paired difference from the column's best includes zero. Each split has 5,095 Job pods for test
+approaches whose paired difference from the column's best includes zero; on the unseen split that difference is
+clustered by task, not by family. Each split has 5,095 Job pods for test
 and 6,416 for unseen. $^\dagger$Zero-shot is scored on a sample of 130 test and 150 unseen Job pods
 (\cref{tab:zs}) and is not compared for bold.}
 \label{tab:leaderboard}
@@ -60,11 +68,13 @@ families in view (\cref{sec:res-gate}).
 
 Most familiar-family test tasks are programs the models have seen. \codeSeenShare\% of test Job pods run code
 identical to a training task's, and differ only in input sizes and history. \Cref{tab:code} splits the test split
-in two. On the \codeNovelN{} pods with new programs, regret rises for every trained approach. The decision model
+in two. The halves differ in composition as well as in novelty: new programs are mostly one-literal variants, and
+mostly GPU (\cref{sec:dataset}), so the contrast is partly a contrast between corpora; the rules, which do not read the
+code, go from \seenRules\% to \novelRules\%. On the \codeNovelN{} pods with new programs, regret rises for every trained approach. The decision model
 goes from \seenDec\% to \novelDec\%. The trees pooled with the RL model and read by argmax barely move
 (\seenPoolRLArg\% to \novelPoolRLArg\%), and the gate goes from \seenGate\% to \novelGate\%. The held-out families
-are the larger step: new programs from familiar families stay within 13--35\% of the cheapest request, while every approach is at about 43\% or worse on the new
-families. Rules-sized reads only sizes and the pod spec, so it is the same on both halves.
+are the larger step: on new programs from familiar families every trained approach stays within 13--35\% of the
+cheapest request, while every trained approach is at about 43\% or worse on the new families. Rules-sized reads only sizes and the pod spec, so it is the same on both halves.
 
 \begin{table}[tbp]
 \centering\small
@@ -83,15 +93,21 @@ held-out CPU families (\cUnseenCpuSized\%).
 \label{sec:res-training}
 
 \Cref{tab:training} trains the trees, the decision model and the pool three ways: on both pod types, on Jobs alone,
-and on Flyte tasks alone. Flyte data does not make the models better on Jobs. A decision model trained only on Jobs
+and on Flyte tasks alone. Both pod types are derived from the same workload measurement (\cref{sec:accounting}), so
+these comparisons test how well a model learns the accounting that relates them more than how platform data
+transfers. On familiar programs, Flyte data does not make the models better on Jobs. A decision model trained only on Jobs
 scores \rTestDecJob\% on Job test pods, against \rTestDec\% for one trained on both, a difference of
 \diffTestDecDecJob{} points \diffTestDecDecJobCI; on seed 3 the Job-only model is better. The trees and the pool
 behave the same way. The reverse transfer does not work. A model trained only on Flyte tasks scores \rTestDecFlyte\%
 on Job pods, and the pool built on it reaches \rTestPoolDecFlyte\% where the pool trained on both reaches
 \rTestPoolDec\%. A model trained only on Jobs also does worse on Flyte pods (\rFTestDecJob\% against \rFTestDec\%),
 by less, because a Flyte task is closer to a Job with a small fixed runtime added than the other way around. On the
-unseen families, the model trained on both pod types is ahead by \diffUnseenDecDecJob{} points
-\diffUnseenDecDecJobCI, which may reflect the larger number of distinct workloads it saw.
+unseen families the order reverses: the model trained on both pod types is ahead by \diffUnseenDecDecJob{} points
+\diffUnseenDecDecJobCI, and by 9.3 and 12.5 points on seeds 2 and 3. Both models saw the same
+workloads (\cref{sec:methods}), so this is not more distinct data: the comparison is a Flyte twin of each Job row against
+a second epoch of the same Job row. On familiar programs the twin adds nothing for Jobs; on new families it helps
+on every seed. A Job-only model trained on as many distinct Job rows as the both-pod-types model saw rows would
+separate workload diversity from the twin's information; we have not trained it.
 
 \begin{table}[tbp]
 \centering\small
@@ -102,7 +118,7 @@ attempt succeeds, for seed 1.}
 \end{table}
 
 A model trained on both pod types treats them almost the same. The paired difference between a run's Job pod and
-its Flyte pod is under two points on familiar code for every language model and pool (\cref{tab:gap}), and for the
+its Flyte pod is under two points on familiar code for every trained language model and pool (\cref{tab:gap}), and for the
 RL model it is indistinguishable from zero; the trees do 3.0 points better on Jobs. On new code, the decision model and
 its pool do about five points worse on Jobs than on Flyte tasks, while RL and the gate do about a point better.
 
@@ -158,9 +174,11 @@ crossing a cell.
 Generated tasks are named after their family (for example \code{pandas-join}), and the name appears in the code and
 the manifest. We re-scored the counterfactual's first runs with each name replaced by a hash, without retraining
 (\cref{tab:names}). On familiar code, regret changes by less than a point for every trained approach except the
-Flyte-only model (+1.8); on new code it rises by 0.5--3.6 points. Each family also has a fixed function name and
-input schema, which this test leaves in place, so it bounds the name's effect without removing the family's
-identity from the code.
+Flyte-only model (+1.8); on new code it rises by 0.5--3.6 points. Only the environment name and the manifest's
+\code{generateName} change: each family's fixed function name, parameter names and input schema stay in place, so the
+test bounds the name's effect without removing the family's identity from the code. These pods exist only inside
+the counterfactual station, so the regret in \cref{tab:names} is measured against the label request, not the cheapest
+request, and is not comparable with the other tables.
 
 \subsection{The gate}
 \label{sec:res-gate}
@@ -170,7 +188,12 @@ nothing: the corrected distance still separates unseen families from validation 
 unseen pod to RL, and gives exactly the same requests. The held-out families are far from the training data in code
 tokens, though only one of them imports a library no training family uses (\cref{sec:dataset}). With code tokens
 removed the AUROC falls to 0.67 and unseen regret rises to 66.4\%. The detector's job is easy on this
-benchmark, and the benchmark cannot test it on new code built from familiar tokens.
+benchmark, and the benchmark cannot test it on new code built from familiar tokens. Every family, held out or not,
+renders a single function name and has core tokens no other family uses (\cref{tab:vocab}), and the held-out families
+share no less of their vocabulary with the training families than the training families share with each other
+(0.54--0.85 against a median of 0.77). An AUROC of 0.999 therefore shows that the signal detects a family's
+fingerprint, which any held-out family of this benchmark would carry, not that it would flag new code written with
+familiar tokens.
 
 \begin{table}[tbp]
 \centering\small
@@ -193,10 +216,11 @@ chosen that model's argmax read-out, which is about eight points worse on new co
 
 First runs are where the approaches differ most (\cref{tab:cold}). With history, most trained approaches do well on
 familiar code (6--13\%), and rules-sized reaches 16.8\%. On first runs the rules lose most of their accuracy
-(72--82\%), while the pooled decision model holds at 16.4\%. On new code, history does most of the work, and
-rules-sized with history (16.9\%) is the best of any approach, because scaling the nearest earlier run by input size is a strong prior when a task's runs
-differ only in size. Without history, no approach does well on new code; the best are the zero-shot model, on its
-sample, and the gate.
+(72--82\%), while the pooled decision model holds at 16.4\%. On new code, history does most of the work: on new
+families with history, rules-sized (16.9\%) beats every trained approach by 6--21 points (23.3--37.6\%), because
+scaling the nearest earlier run by input size is a strong prior when a task's runs differ only in size. The
+benchmark's history is noiseless and uncensored (\cref{sec:problem}), which favours that prior. Without history, no
+approach does well on new code; the best are the zero-shot model, on its sample, and the gate.
 
 \begin{table}[tbp]
 \centering\small
@@ -208,10 +232,14 @@ sample, and the gate.
 \subsection{Dollars and the price of a retry}
 \label{sec:res-sens}
 
-Mean regret counts every pod equally, while dollar regret is dominated by large jobs. On familiar code the two
-mostly agree: the pooled RL model read by argmax costs \dTestPoolRLArg\% more than the cheapest requests in total,
-and the gate \dTestGate\%. On new code, dollars rank the trees first (\dUnseenTrees\%), because they size the largest
-jobs better even though their mean regret is among the worst. The trees cost \$\usdUnseenTrees{} per 1,000 unseen Job
+Mean per-pod regret counts every pod equally, while dollar regret is dominated by large jobs, and the two rank
+the approaches differently. On familiar code the pooled RL model read by argmax has the lowest dollar regret,
+\dTestPoolRLArg\% more than the cheapest requests in total, followed by the gate at \dTestGate\%; the pooled
+decision model, which leads in mean regret, spends \dTestPoolDec\% more. On new code the trees have the lowest
+dollar regret of the leaderboard's full-split approaches (\dUnseenTrees\%, against \dUnseenSized\% for rules-sized),
+because they size the largest jobs better even though their mean regret is among the worst; the pool built on the
+Job-only decision model, an ablation, is lower still (\dUnseenPoolDecJob\%), and zero-shot's \dUnseenZS\% is on
+its 150-pod sample only. The trees cost \$\usdUnseenTrees{} per 1,000 unseen Job
 runs, against \$\usdUnseenSized{} for rules-sized, \$\usdUnseenGate{} for the gate, and \$\usdCheapUnseen{} for the
 cheapest requests.
 
@@ -222,7 +250,8 @@ how fixed requests hold up when failures get dearer, not how well each approach 
 pooled decision model has the lowest regret at every penalty from 1 to 20 (\pTwentyTestPoolDec\% at 20), though at 20
 the pooled RL model is within \sdTwentyTestPoolDecPoolRLArg{} points \sdTwentyTestPoolDecPoolRLArgCI. On new code,
 rules-sized has the lowest regret at penalties of 5 and 20 (\pFiveUnseenSized\% and \pTwentyUnseenSized\%), ahead of RL
-and the gate (\pFiveUnseenRL\% and \pTwentyUnseenGate\%). Clustered by task, that lead is clear
+decoded, which on unseen is the gate (\pFiveUnseenGate\% and \pTwentyUnseenGate\%), and of RL read by argmax
+(\pFiveUnseenRLArg\% and \pTwentyUnseenRLArg\%). Clustered by task, that lead is clear
 (\sdTwentyUnseenSizedGate{} points \sdTwentyUnseenSizedGateCI{} at 20); clustered by the seven families, it is not
 (\sdFamTwentyUnseenSizedGateCI). For teams that run raw Jobs without retries, the evidence favours a rule that scales
 by input size and reads the manifest on code nobody has seen before, and does not rule out the trained models.
@@ -268,8 +297,10 @@ results on every seed.}
 
 With room to finish its reasoning, the 27B model answers almost every prompt. \Cref{tab:zs} scores every approach on
 the zero-shot model's own sample, so the comparison is like for like. On familiar code the zero-shot model
-(\zsTestZS\%) is worse than the rules (\zsTestRules\% and \zsTestSized\%; paired difference with rules-sized
-\diffTestZSSized{} points \diffTestZSSizedCI) and far behind the trained models (\zsTestRLArg\% for RL read by argmax). On
+(\zsTestZS\%) is worse than rules-sized (\zsTestSized\%; paired difference
+\diffTestZSSized{} points \diffTestZSSizedCI); against the plain rules (\zsTestRules\%) the difference,
+\diffTestZSRules{} points \diffTestZSRulesCI, includes zero. It is far behind the trained models
+(\zsTestRLArg\% for RL read by argmax). On
 new code it is level with the best approaches on that sample (\zsUnseenZS\% against \zsUnseenSized\% for rules-sized and
 \zsUnseenGate\% for the gate), with intervals of about $\pm$15 points. Constraining it to the JSON schema makes little
 difference on Jobs and helps on Flyte tasks (\rFTestZSJ\% on familiar code).

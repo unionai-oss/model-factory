@@ -262,8 +262,15 @@ def module_code(task_code: str, inputs: list[dict], staging: str) -> str:
     return "\n".join(head) + "\n\n\n" + "\n".join(body) + "\n\n\n" + main
 
 
+def _run_key(task_key: str, run_idx: int) -> str:
+    """A run's directory: a stable hash of (task, run index), not the index itself. A
+    ``run-{k}`` path told the model how many runs came before, including failed ones
+    the history leaves out (round 25, E8)."""
+    return f"{zlib.crc32(f'run:{task_key}:{run_idx}'.encode()) & 0xFFFFFFFF:08x}"
+
+
 def _uri(name: str, task_key: str, run_idx: int, leaf: str) -> str:
-    return f"s3://{BUCKET}/{name}/{task_key}/run-{run_idx}/{leaf}"
+    return f"s3://{BUCKET}/{name}/{task_key}/{_run_key(task_key, run_idx)}/{leaf}"
 
 
 def init_limit_mib(sizes: dict[str, int], staging: str) -> int:
@@ -363,7 +370,7 @@ def twin(row: dict, earlier: dict[str, dict] | None = None, staging: str | None 
         if out["need_mib"] > grid.MEMORY_GRID_MIB[-1]:
             out["ok"] = False
     out["history_json"] = json.dumps(_twin_history(json.loads(row.get("history_json") or "[]"), staging, earlier or {}))
-    for k in ("_series", "_oracle"):
+    for k in [k for k in out if k in ("_series", "_oracle") or k.startswith("_cheapest")]:  # the Flyte row's caches
         out.pop(k, None)
     return out
 
