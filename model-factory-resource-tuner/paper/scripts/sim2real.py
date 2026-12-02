@@ -17,7 +17,7 @@ import json
 import math
 import os
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 sys.path.insert(0, ".")
 
@@ -136,6 +136,30 @@ def attempt_time(x: dict) -> float:
     return float(b.get("job_elapsed") or 0.0)
 
 
+def _work(x: dict | None) -> float | None:
+    """Work a time-budgeted RightSizeCPU run did (its ``passes``, ``fits`` or ``epochs``)."""
+    r = (x or {}).get("result") or {}
+    for k in ("passes", "fits", "epochs"):
+        if isinstance(r.get(k), (int, float)) and r[k] > 0:
+            return float(r[k])
+    return None
+
+
+def realized_stretch(d: dict, rid: str, key: str, x: dict, wr: float) -> float | None:
+    """Hours per nominal hour of a successful attempt. RightSizeMem jobs do fixed work, so it
+    is wall / the references' wall. RightSizeCPU jobs run for a fixed time budget and count
+    passes (``bench_cpu.workloads._loop``), so a CPU limit shows as fewer passes, not a longer
+    wall: the stretch is the references' passes / this attempt's (from the re-measure run,
+    ``d["work"]``; None when either is missing)."""
+    if d["rows"][rid]["source"] == "cpu":
+        w = d.get("work") or {}
+        ref = [w[k] for k in (f"{rid}|ref|0", f"{rid}|ref|1") if w.get(k)]
+        if not ref or not w.get(key):
+            return None
+        return (sum(ref) / len(ref)) / w[key]
+    return float(x["wall_s"]) / wr
+
+
 def cg_peak_mib(x: dict) -> float:
     """The container's anon + shmem peak (wrapper included: about 8 MiB of anon)."""
     return float((x.get("peak") or {}).get("anon_shmem", 0)) / 2**20
@@ -152,6 +176,34 @@ def boot_mean(values, weights, clusters, b: int = 2000, seed: int = 0):
     om = np.random.default_rng(seed).poisson(1.0, size=(b, len(keys)))
     est = (om @ s) / np.maximum(om @ n, 1e-12)
     return [float(s.sum() / n.sum()), float(np.percentile(est, 2.5)), float(np.percentile(est, 97.5))]
+
+
+def _attempts(d: dict, rid: str, keys: list[str], wr: float, mode: str, sim_st: float, row: dict, m0: int):
+    """One approach's attempts as priced: ``real`` (outcomes and times measured), ``oom_only``
+    (measured outcomes, the simulator's stretch), ``stretch_only`` (the simulator's ladder,
+    the measured stretch of the request's CPU cell)."""
+    from resource_tuner.bench_all import scoring
+    res = d["results"]
+    xs = [res[k] for k in keys]
+    if mode == "stretch_only":
+        st = None
+        for k, x in zip(keys, xs):
+            if x["outcome"] == "ok":
+                st = realized_stretch(d, rid, k, x, wr)
+        if st is None:
+            return None
+        tpf = max(float(row["t_peak_frac"]), 0.05)
+        return [{"m": mi, "ok": ok, "t_s": wr * st * (1.0 if ok else tpf)} for mi, ok in scoring.mem_attempts(row, m0)]
+    out = []
+    for k, x in zip(keys, xs):
+        if x["outcome"] == "ok":
+            st = sim_st if mode == "oom_only" else realized_stretch(d, rid, k, x, wr)
+            if st is None:
+                return None
+            out.append({"m": int(x["m"]), "ok": True, "t_s": wr * st})
+        else:
+            out.append({"m": int(x["m"]), "ok": False, "t_s": attempt_time(x)})
+    return out
 
 
 def analyze_a(d: dict) -> dict:
@@ -176,19 +228,36 @@ def analyze_a(d: dict) -> dict:
                 bad = "error/lost attempt" if all(x is not None for x in xs) else "missing attempt"
                 break
             m, c, g = reqs[a]
-            rec[a] = {"attempts": [{"m": int(x["m"]), "ok": x["outcome"] == "ok", "t_s": attempt_time(x),
-                                    "outcome": x["outcome"]} for x in xs], "c": c, "g": g}
+            rec[a] = {"keys": keys, "c": c, "g": g, "m0": m}
         if bad or set(rec) != set(s2r.APPROACHES):
             dropped[bad or "approach missing"] += 1
             continue
-        lab = rec["label"]
-        base = s2r.realized_base(lab["attempts"], lab["c"], wr)
-        if not math.isfinite(base):
-            dropped["label never succeeded"] += 1
-            continue
-        real = {a: s2r.price_attempts(v["attempts"], v["c"], v["g"], wr, base) for a, v in rec.items()}
-        rmin = min(v["cost"] for v in real.values())
         sim = d["sim"][rid]
+        row_full = _row(d, rid)
+        priced, ok_modes = {}, True
+        for mode in ("real", "oom_only", "stretch_only"):
+            att = {a: _attempts(d, rid, v["keys"], wr, mode, sim[a]["stretch"], row_full, v["m0"]) for a, v in rec.items()}
+            if any(x is None for x in att.values()):
+                ok_modes = False
+                break
+            base = s2r.realized_base(att["label"], rec["label"]["c"], wr)
+            if not math.isfinite(base):
+                ok_modes = False
+                break
+            priced[mode] = ({a: s2r.price_attempts(att[a], rec[a]["c"], rec[a]["g"], wr, base) for a in rec}, base)
+        if not ok_modes:
+            dropped["no work count (RightSizeCPU re-measure missing) or label never succeeded"] += 1
+            continue
+        real, base = priced["real"]
+        for a in rec:
+            rec[a]["attempts"] = [{"m": int(res[k]["m"]), "outcome": res[k]["outcome"]} for k in rec[a]["keys"]]
+        rmin = min(v["cost"] for v in real.values())
+        extra_cols = {}
+        for mode in ("oom_only", "stretch_only"):
+            pm = priced[mode][0]
+            mn = min(v["cost"] for v in pm.values())
+            extra_cols.update({f"{mode}_ratio:{a}": pm[a]["cost"] / mn for a in s2r.APPROACHES})
+        extra_cols.update({f"real_ratio_ch:{a}": real[a]["cost"] / real["cheapest"]["cost"] for a in s2r.APPROACHES})
         smin = d["min_cost"][rid]
         row = d["rows"][rid]
         out_rows.append({"run_id": rid, "task_id": row["task_id"], "family": row["family"], "split": row["split"],
@@ -204,7 +273,7 @@ def analyze_a(d: dict) -> dict:
                          **{f"sim_st:{a}": sim[a]["stretch"] for a in s2r.APPROACHES},
                          **{f"real_st:{a}": real[a]["stretch"] for a in s2r.APPROACHES},
                          **{f"seq:{a}": "/".join(f"{x['m']}:{x['outcome']}" for x in rec[a]["attempts"])
-                            for a in s2r.APPROACHES}})
+                            for a in s2r.APPROACHES}, **extra_cols})
     A = s2r.APPROACHES
     summary: dict = {"n": len(out_rows), "dropped": dict(dropped)}
     # per pod calibration: every (row, approach) pair
@@ -265,6 +334,20 @@ def analyze_a(d: dict) -> dict:
             tab["_n"] = len(rr)
             reg[f"{split}/{wname}"] = tab
     summary["regret"] = reg
+    # what moves realized regret away from simulated: the OOM line, the stretch, the denominator
+    dec = {}
+    for split in ("test", "ood", "all"):
+        rr = [r for r in out_rows if split == "all" or r["split"] == split]
+        if not rr:
+            continue
+        cl = [r["task_id"] for r in rr]
+        for wname in ("unweighted", "weighted"):
+            w = [r["weight"] if wname == "weighted" else 1.0 for r in rr]
+            dec[f"{split}/{wname}"] = {
+                a: {col: boot_mean([100 * (r[f"{col}:{a}"] - 1) for r in rr], w, cl, b=200)[0]
+                    for col in ("sim_ratio", "oom_only_ratio", "stretch_only_ratio", "real_ratio", "real_ratio_ch")}
+                for a in A}
+    summary["decomposition"] = dec
     flags = []
     for key, tab in reg.items():
         for a in A:
@@ -399,11 +482,15 @@ def analyze_c(d: dict) -> dict:
                 if not _ok(x):
                     continue
                 pred = scoring.stretch(row, cores)
+                meas_st = realized_stretch(d, rid, f"{rid}|c|{cores}|{rep}", x, wr)
+                if meas_st is None:
+                    continue
                 cj = x.get("cpu_job") or {}
                 recs.append({"run_id": rid, "family": row["family"], "source": row["source"], "split": row["split"],
                              "role": role, "rep": rep, "cores": cores, "need_cores": float(row["need_cores"]),
                              "below_window": cores < float(row["need_cores"]) - 1e-9, "pred": pred,
-                             "meas": float(x["wall_s"]) / wr, "wall_s": float(x["wall_s"]), "wall_ref_s": wr,
+                             "meas": meas_st, "wall_s": float(x["wall_s"]), "wall_ref_s": wr,
+                             "wall_stretch": float(x["wall_s"]) / wr,
                              "throttled_s": cj.get("throttled_usec", 0) / 1e6, "nr_throttled": cj.get("nr_throttled", 0),
                              "nr_periods": cj.get("nr_periods", 0), "cpu_s": cj.get("usage_usec", 0) / 1e6})
     out: dict = {"n_pods": len(recs), "n_runs": len({r["run_id"] for r in recs})}
@@ -516,12 +603,17 @@ def analyze_g(d: dict) -> dict:
     return out
 
 
-def cmd_analyze(dst: str, name: str) -> None:
+def cmd_analyze(dst: str, name: str, rerun: str = "") -> None:
     d = _load(dst, name)
+    if rerun:  # RightSizeCPU's work counts: re-measured runs of the same keys, results captured
+        r2 = _load(dst, rerun)
+        d["work"] = {k: _work(x) for k, x in r2["results"].items() if x.get("outcome") == "ok"}
+        d["rerun_outcomes"] = dict(Counter(x["outcome"] for x in r2["results"].values()))
     outcomes = defaultdict(lambda: defaultdict(int))
     for x in d["results"].values():
         outcomes[x["leg"]][x["outcome"]] += 1
     rep = {"meta": d["meta"], "outcomes": {k: dict(v) for k, v in outcomes.items()},
+           "rerun_outcomes": d.get("rerun_outcomes"), "n_work": len(d.get("work") or {}),
            "pods": {"n": len(d.get("pods", [])), "retried": sum(1 for p in d.get("pods", []) if p["tries"] > 1),
                     "lost": sum(1 for p in d.get("pods", []) if not p["ok"])}}
     a = analyze_a(d) if d["samples"]["a"] else {}
