@@ -1990,13 +1990,56 @@ Two conclusions follow. Labels and the failure line should come from the contain
 of rules-sized against the trained approaches on held-out families depends on how throttling is priced, so the
 paper states that ranking conditionally. A recalibrated scorer fails a request at the cgroup peak times 1.05 (at
 need$/1.06$ for rows without a cgroup measurement) and stretches throttled time with $k = 1.56$ for RightSizeCPU and
-1.10 for RightSizeMem. Re-scoring every stored request under it is in progress.
-\iffalse
-TODO(round-25 recal): add the rt-recal leaderboard here as a table: every approach, Job pods, test and unseen,
-three-training means, task- and family-clustered intervals, and Kendall tau against the six-attempt default.
-Then update the abstract, the leaderboard paragraph, sec:res-robust and the conclusion if the unseen ranking moves.
-Do not quote any recal number before the run is in the research log.
-\fi
+1.10 for RightSizeMem. The corpora record the job process's peak, not the cgroup peak, so on the benchmark the
+recalibrated failure line is need$/1.06$ for every row; it moves the line one cell below the label for 13.7% of
+CPU-node pods.
+
+@Tab:recal re-scores every stored request under the recalibrated scorer, re-tuning the pool weights, the GPU
+threshold and the rule margins on validation. Against the six-attempt default, Kendall $\tau$ is 0.94 on test and
+1.00 on unseen for the paper's approaches. Two orderings change. On familiar programs, pool $\times$ decision and
+RL read by argmax are level (12.6% and 12.4%), where pool $\times$ decision led before. On held-out families the
+gate and rules-sized are level (42.6% and 42.7%, difference $+0.1$ [$-1.2$, $+1.4$]), where the gate led by 2.0
+points [$+0.7$, $+3.4$]; under family reweighting rules-sized is most often first (0.55). The expected-cost
+read-outs lead both splits, as in @sec:res-decode, and carry the same caveat: they were built after the held-out
+families were seen.
+
+Recalibration does not close the gap to real pods. On the 222 replayed rows whose cheapest request does not move,
+the per-pod Spearman correlation rises only from 0.49 to 0.51, and the gap between simulated and realized regret
+(against the realized cost of the simulator's cheapest request) falls from 6.6--12.1 points to 2.1--5.1 for the
+trained approaches but stays at 9.8 for rules-sized, which real pods price lower than the simulator does. The
+need$/1.06$ line also under-predicts the trained approaches' first-attempt OOMs (trees 12.4% simulated, 17.8%
+real); the cgroup line matches them but needs a re-measured corpus.
+
+::: table [tbp] {#tab:recal}
+```latex
+\centering\small
+```
+Regret (%) of Job pods under the scorer recalibrated on real pods (rt-k8sval-3 constants), re-tuned on validation,
+mean of three trainings with task-clustered 95% intervals; the unseen family-clustered interval and P(top-1) under
+family reweighting (test / unseen, the paper's read-outs only) in the last columns. Italics: expected-cost
+read-outs built after the held-out families were seen.
+```latex
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+approach & test & unseen & unseen, by family & P(top-1) \\
+\midrule
+static & 106.5 [102.8, 110.7] & 116.6 [113.2, 119.9] & [80.1, 161.6] & 0 / 0 \\
+rules & 54.0 [49.6, 58.6] & 51.4 [48.8, 54.0] & [30.3, 75.1] & 0 / 0 \\
+rules-sized & 42.4 [38.8, 46.4] & \textbf{42.7} [40.6, 44.8] & [27.6, 59.4] & 0 / 0.55 \\
+trees & 18.1 [16.8, 19.4] & 72.1 [69.0, 74.9] & [31.6, 123.2] & 0 / 0 \\
+decision & 18.7 [17.7, 19.9] & 49.8 [48.0, 51.7] & [28.3, 74.4] & 0 / 0 \\
+RL, argmax & \textbf{12.4} [11.2, 13.6] & 43.9 [42.0, 46.0] & [22.6, 68.2] & 0.38 / 0.33 \\
+pool $\times$ decision & \textbf{12.6} [11.7, 13.5] & 55.3 [53.1, 57.4] & [26.1, 91.4] & 0.49 / 0.01 \\
+pool $\times$ RL, argmax & 15.0 [13.7, 16.3] & 113.0 [108.1, 117.8] & [45.1, 206.8] & 0.13 / 0 \\
+gate & 15.9 [14.7, 17.2] & \textbf{42.6} [40.7, 44.4] & [26.9, 61.2] & 0 / 0.12 \\
+\midrule
+\textit{decision, expected cost} & \textit{9.5} [8.6, 10.4] & \textit{30.7} [29.0, 32.4] & [18.1, 48.9] & -- \\
+\textit{pool $\times$ decision, expected cost} & \textit{7.1} [6.3, 7.8] & \textit{42.4} [40.4, 44.2] & [18.4, 73.4] & -- \\
+\bottomrule
+\end{tabular}}
+```
+:::
 
 <!-- file: sections/release.tex -->
 # Release {#sec:release}
