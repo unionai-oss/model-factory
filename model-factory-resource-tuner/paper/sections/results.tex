@@ -13,7 +13,7 @@ request, seed 1, with 95\% intervals clustered by task, unless noted.
 
 \Cref{tab:leaderboard,fig:tradeoff} give the main results. On new tasks from familiar families, the trees pooled
 with the decision model are best at \rTestPoolDec\% \ciTestPoolDec. The trees pooled with the RL model and read by
-argmax (\rTestPoolRLArg\%) cannot be separated from it (paired difference \vbTestPoolRLArg\ points
+argmax (\rTestPoolRLArg\%) cannot be separated from it (paired difference \vbTestPoolRLArg{} points
 \vbTestPoolRLArgCI). The gate (\rTestGate\%) and RL read by argmax (\rTestRLArg\%) are about two points behind.
 All four are ahead of the trees alone (\rTestTrees\%) and the decision model alone (\rTestDec\%), and far ahead of
 the rules (\rTestSized\% for rules-sized, \rTestRules\% for rules) and the zero-shot model (\rTestZS\%). A static
@@ -24,7 +24,7 @@ the gate (\rUnseenGate\%) have the lowest regret, and the gate equals the decode
 The read-outs validation chose for the trained models do worse: RL read by argmax reaches \rUnseenRLArg\%, the
 decision model \rUnseenDec\%, the pools \rUnseenPoolDec--\rUnseenPoolRLArg\%, and the trees \rUnseenTrees\%. The
 zero-shot model is at \rUnseenZS\% on its smaller sample. Clustered by family, the intervals on this split are
-wide: rules-sized spans \ciFamUnseenSized\ and RL read by argmax \ciFamUnseenRLArg, and of the approaches in
+wide: rules-sized spans \ciFamUnseenSized{} and RL read by argmax \ciFamUnseenRLArg, and of the approaches in
 \cref{tab:leaderboard} only the static request is clearly worse than rules-sized.
 
 \begin{table}[tbp]
@@ -50,9 +50,9 @@ sized rule on new code.}
 \end{figure}
 
 The gate is the only trained approach near the top on both splits, at a cost of
-\diffTestGatePoolRLArg\ points on familiar code \diffTestGatePoolRLArgCI\ against its familiar-code member and a
-saving of \diffUnseenGatePoolRLArg\ points on new code \diffUnseenGatePoolRLArgCI. It does not beat rules-sized on
-new code (\diffUnseenSizedGate\ points \diffUnseenSizedGateCI), and its members were chosen with the same held-out
+\diffTestGatePoolRLArg{} points on familiar code \diffTestGatePoolRLArgCI{} against its familiar-code member and a
+saving of \diffUnseenGatePoolRLArg{} points on new code \diffUnseenGatePoolRLArgCI. It does not beat rules-sized on
+new code (\diffUnseenSizedGate{} points \diffUnseenSizedGateCI), and its members were chosen with the same held-out
 families in view (\cref{sec:res-gate}).
 
 \subsection{Seen code, new programs and new families}
@@ -85,12 +85,12 @@ held-out CPU families (\cUnseenCpuSized\%).
 \Cref{tab:training} trains the trees, the decision model and the pool three ways: on both pod types, on Jobs alone,
 and on Flyte tasks alone. Flyte data does not make the models better on Jobs. A decision model trained only on Jobs
 scores \rTestDecJob\% on Job test pods, against \rTestDec\% for one trained on both, a difference of
-\diffTestDecDecJob\ points \diffTestDecDecJobCI; on seed 3 the Job-only model is better. The trees and the pool
+\diffTestDecDecJob{} points \diffTestDecDecJobCI; on seed 3 the Job-only model is better. The trees and the pool
 behave the same way. The reverse transfer does not work. A model trained only on Flyte tasks scores \rTestDecFlyte\%
 on Job pods, and the pool built on it reaches \rTestPoolDecFlyte\% where the pool trained on both reaches
 \rTestPoolDec\%. A model trained only on Jobs also does worse on Flyte pods (\rFTestDecJob\% against \rFTestDec\%),
 by less, because a Flyte task is closer to a Job with a small fixed runtime added than the other way around. On the
-unseen families, the model trained on both pod types is ahead by \diffUnseenDecDecJob\ points
+unseen families, the model trained on both pod types is ahead by \diffUnseenDecDecJob{} points
 \diffUnseenDecDecJobCI, which may reflect the larger number of distinct workloads it saw.
 
 \begin{table}[tbp]
@@ -185,7 +185,7 @@ Over three trainings, the gate averages \mTestGate\% on familiar code (\loTestGa
 \mUnseenGate\% on new code (\loUnseenGate--\hiUnseenGate\%). Seed 3's familiar-code number is higher because its
 familiar-code member, the pooled RL model read by argmax, was worse on that seed (17.5\%). On new code the gate always
 equals the decoded RL model, whose temperature sits at its search bound (\cref{sec:methods}); validation would have
-chosen that model's argmax read-out, which is about eight points worse on new code (\diffUnseenRLArgRL\ points
+chosen that model's argmax read-out, which is about eight points worse on new code (\diffUnseenRLArgRL{} points
 \diffUnseenRLArgRLCI).
 
 \subsection{First runs and runs with history}
@@ -223,7 +223,7 @@ pooled decision model has the lowest regret at every penalty from 1 to 20 (\pTwe
 the pooled RL model is within \sdTwentyTestPoolDecPoolRLArg{} points \sdTwentyTestPoolDecPoolRLArgCI. On new code,
 rules-sized has the lowest regret at penalties of 5 and 20 (\pFiveUnseenSized\% and \pTwentyUnseenSized\%), ahead of RL
 and the gate (\pFiveUnseenRL\% and \pTwentyUnseenGate\%). Clustered by task, that lead is clear
-(\sdTwentyUnseenSizedGate\ points \sdTwentyUnseenSizedGateCI\ at 20); clustered by the seven families, it is not
+(\sdTwentyUnseenSizedGate{} points \sdTwentyUnseenSizedGateCI{} at 20); clustered by the seven families, it is not
 (\sdFamTwentyUnseenSizedGateCI). For teams that run raw Jobs without retries, the evidence favours a rule that scales
 by input size and reads the manifest on code nobody has seen before, and does not rule out the trained models.
 
@@ -269,7 +269,7 @@ results on every seed.}
 With room to finish its reasoning, the 27B model answers almost every prompt. \Cref{tab:zs} scores every approach on
 the zero-shot model's own sample, so the comparison is like for like. On familiar code the zero-shot model
 (\zsTestZS\%) is worse than the rules (\zsTestRules\% and \zsTestSized\%; paired difference with rules-sized
-\diffTestZSSized\ points \diffTestZSSizedCI) and far behind the trained models (\zsTestRLArg\% for RL read by argmax). On
+\diffTestZSSized{} points \diffTestZSSizedCI) and far behind the trained models (\zsTestRLArg\% for RL read by argmax). On
 new code it is level with the best approaches on that sample (\zsUnseenZS\% against \zsUnseenSized\% for rules-sized and
 \zsUnseenGate\% for the gate), with intervals of about $\pm$15 points. Constraining it to the JSON schema makes little
 difference on Jobs and helps on Flyte tasks (\rFTestZSJ\% on familiar code).

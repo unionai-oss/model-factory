@@ -1,0 +1,18 @@
+{
+ "paper.md": "a5d33fb63fd8e2b0",
+ "sections/abstract.tex": "5f92332024fd8e35",
+ "sections/appendix.tex": "2e4b08056661f63f",
+ "sections/background.tex": "7af034adf35c4fa3",
+ "sections/cost.tex": "271feb9332abf402",
+ "sections/dataset.tex": "2a0467a7a0497c60",
+ "sections/discussion.tex": "c6a1123aa84222b7",
+ "sections/intro.tex": "ecd8f7e4a2d44806",
+ "sections/methods.tex": "c37f77a2723c8d2b",
+ "sections/problem.tex": "46ae1ce498711a36",
+ "sections/related.tex": "790106a899b48093",
+ "sections/release.tex": "bddfd3e2f8180567",
+ "sections/results.tex": "065cf488959a37c6",
+ "sections/setup.tex": "808662febe5ae607",
+ "sections/twins.tex": "76554c421a195079",
+ "sections/validation.tex": "d9979af19e444721"
+}

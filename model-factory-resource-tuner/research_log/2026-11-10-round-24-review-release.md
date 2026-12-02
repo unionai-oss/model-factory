@@ -205,5 +205,8 @@ Nothing was pushed. The dry run wrote every repository's folder to the run's blo
   - every review finding above reflected;
   - a new release section with a datasheet;
   - the AI-writing tells cut.
+- `paper/paper.md`, `paper/scripts/mdsync.py` (new): a Markdown editing copy of the paper, synced both ways with
+  `sections/*.tex` (`make sync` / `make md`; `make report` also rebuilds the HTML report). The conversion is
+  lossless: re-rendering the sections through it left the PDF's text unchanged (`tests/test_mdsync.py`).
 - `bench_all/hub.py`, `hub_cards.py`, `hub_pointer.py`, `hub_release.py`, `docs/huggingface-release.md`,
   `tests/test_hub.py` (new): the Hugging Face release.
