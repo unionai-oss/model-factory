@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{test [task]} & \multicolumn{2}{c}{unseen [family]} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+approach & first run & history & first run & history \\
+\midrule
+static & 108.0\,{\scriptsize[103.5, 112.7]} & 90.5\,{\scriptsize[86.0, 95.3]} & 139.2\,{\scriptsize[88.5, 185.8]} & 106.9\,{\scriptsize[66.1, 150.1]} \\
+rules & 75.0\,{\scriptsize[66.5, 84.2]} & 30.0\,{\scriptsize[27.3, 32.9]} & 78.8\,{\scriptsize[43.0, 119.8]} & 32.8\,{\scriptsize[7.3, 61.9]} \\
+rules-sized & 81.8\,{\scriptsize[73.2, 91.2]} & 16.8\,{\scriptsize[15.1, 18.7]} & 74.2\,{\scriptsize[43.5, 107.9]} & 16.9\,{\scriptsize[7.2, 23.7]} \\
+trees & 22.0\,{\scriptsize[20.0, 24.2]} & 12.9\,{\scriptsize[11.8, 14.0]} & 115.5\,{\scriptsize[53.8, 180.3]} & 37.6\,{\scriptsize[15.3, 81.0]} \\
+decision & 28.0\,{\scriptsize[25.9, 30.2]} & 12.2\,{\scriptsize[11.2, 13.2]} & 86.6\,{\scriptsize[50.5, 124.6]} & 25.5\,{\scriptsize[10.4, 49.1]} \\
+RL, argmax & 22.6\,{\scriptsize[20.3, 25.0]} & 6.6\,{\scriptsize[5.7, 7.5]} & 79.5\,{\scriptsize[40.0, 119.9]} & 23.2\,{\scriptsize[5.0, 46.4]} \\
+pool$\times$decision & 16.2\,{\scriptsize[14.7, 17.9]} & 8.6\,{\scriptsize[7.8, 9.4]} & 101.6\,{\scriptsize[50.3, 155.4]} & 23.9\,{\scriptsize[8.5, 56.1]} \\
+pool$\times$RL, argmax & 20.8\,{\scriptsize[18.8, 23.0]} & 9.0\,{\scriptsize[7.9, 10.0]} & 163.0\,{\scriptsize[74.0, 265.3]} & 35.4\,{\scriptsize[11.4, 81.6]} \\
+gate & 21.9\,{\scriptsize[19.9, 24.1]} & 9.9\,{\scriptsize[8.8, 11.0]} & 63.0\,{\scriptsize[33.7, 96.7]} & 23.2\,{\scriptsize[14.4, 33.4]} \\
+\bottomrule
+\end{tabular}

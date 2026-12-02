@@ -1,0 +1,19 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{test} & \multicolumn{2}{c}{unseen} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+approach & regret & \$ & regret & \$ [by family] \\
+\midrule
+zero-shot 27B & 58.5 & 89.6 & 45.8 & 30.5\,{\scriptsize[21.0, 68.3]} \\
+static & 103.1 & 243.5 & 135.4 & 290.2\,{\scriptsize[163.6, 337.3]} \\
+rules & 39.1 & 74.1 & 47.9 & 92.5\,{\scriptsize[30.6, 148.6]} \\
+rules-sized & 34.0 & 72.3 & 40.4 & 91.3\,{\scriptsize[28.9, 147.5]} \\
+trees & 19.2 & 62.3 & 89.1 & 88.9\,{\scriptsize[45.9, 145.1]} \\
+decision & 17.1 & 59.3 & 52.1 & 109.6\,{\scriptsize[43.4, 148.3]} \\
+RL, argmax & 12.0 & 41.5 & 47.1 & 79.5\,{\scriptsize[49.9, 106.9]} \\
+pool$\times$decision & 14.2 & 57.2 & 72.2 & 95.4\,{\scriptsize[43.0, 114.7]} \\
+pool$\times$RL, argmax & 10.0 & 33.6 & 98.6 & 101.6\,{\scriptsize[67.6, 116.2]} \\
+gate & 12.2 & 49.8 & 43.5 & 122.2\,{\scriptsize[38.4, 173.4]} \\
+code-lookup & 36.3 & 76.7 & 40.4 & 91.3\,{\scriptsize[28.9, 147.5]} \\
+\bottomrule
+\end{tabular}
