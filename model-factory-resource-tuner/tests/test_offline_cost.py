@@ -210,6 +210,21 @@ def test_self_history_caps_cpu_at_the_limit(ev):
     assert rat["tasks"] >= rat["stuck"] >= 0
 
 
+def test_trees_from_exported_matrices_equal_the_arm(corpus):
+    """O-14's laptop refit (``tree_data`` -> ``fit_trees`` -> ``tree_predictor``) is ``arms.gbt-dist``."""
+    splits = dataset.by_split(corpus)
+    td = oc.unpack(oc.pack(oc.tree_data(corpus)))
+    state = oc.fit_trees(td, splits["val"])
+    ref_state = arms.fit_gbt_dist(splits["train"], splits["val"])
+    assert state["threshold"] == ref_state["threshold"]
+    ev = [r for r in splits["test"] + splits["ood"]]
+    ref = arms.predict_gbt_dist(ref_state, ev)
+    got = oc.tree_predictor(state, td)(ev)
+    for r in ev:
+        assert [got[r["run_id"]][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")] == \
+               [ref[r["run_id"]][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")]
+
+
 def test_lhs_covers_its_ranges():
     ss = oc.lhs_settings(64, seed=1)
     assert len({s.key() for s in ss}) == 64

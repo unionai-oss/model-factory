@@ -1192,8 +1192,95 @@ async def ocost_selfhist(corpus: flyte.io.File, workers: int = 8, trees: bool = 
     """``selfhist_bundle`` on a release's corpus, packed, inline."""
     import asyncio
 
+    from threadpoolctl import threadpool_limits
+
     rows = await read_rows(corpus)
-    return pack(await asyncio.to_thread(selfhist_bundle, rows, workers, 0, trees))
+
+    def run():
+        # OpenMP sizes its pool to the node's cores, not the pod's CPU quota: the trees'
+        # fits were throttled into spot reclaims (rt-ocost-selfhist-2/-4). Cap it.
+        with threadpool_limits(limits=workers):
+            return selfhist_bundle(rows, workers, 0, trees)
+
+    return pack(await asyncio.to_thread(run))
+
+
+#: The history features (``features.history_features``): the only columns O-14 changes.
+HIST_FEATURES = tuple(sorted(features.history_features([], {})))
+#: What the replay reads off an evaluated row beyond the rows export's scoring columns.
+REPLAY_COLS = ("run_id", "task_id", "run_idx", "history_json", "inputs_desc", "input_bytes_json")
+
+
+def tree_data(all_rows: list[dict]) -> dict:
+    """O-14's trees on the laptop (spot pods did not live long enough to refit them,
+    rt-ocost-selfhist-2..6): the trees' training and validation matrices and targets
+    (``arms.fit_gbt_dist``'s inputs, float32 as ``arms._matrix`` builds them), and for the
+    test+unseen rows the feature matrix plus what ``replay`` needs."""
+    splits = dataset.by_split(all_rows)
+    out: dict = {"names": np.array(features.feature_names())}
+    for s in ("train", "val"):
+        rows = splits[s]
+        out[f"X:{s}"] = arms._matrix(rows)
+        out[f"run_ids:{s}"] = np.array([r["run_id"] for r in rows])
+        out[f"is_gpu:{s}"] = np.array([r["source"] == "gpu" for r in rows])
+        cpu = [r for r in rows if r["source"] != "gpu"]
+        out[f"y_mem:{s}"] = np.log2([r["need_mib"] for r in cpu]) if cpu else np.zeros(0)
+        out[f"y_cpu:{s}"] = np.log2([max(r["need_cores"], 0.05) for r in cpu]) if cpu else np.zeros(0)
+        out[f"y_gpu:{s}"] = np.log2([max(r["peak_gpu_gib"], 0.1) for r in rows if r["source"] == "gpu"] or [1.0])
+    ev = sorted((r for r in all_rows if dataset.usable(r) and r["split"] in ("test", "ood")), key=lambda r: r["run_id"])
+    out["X:eval"] = arms._matrix(ev)
+    for c in REPLAY_COLS:
+        out[f"eval:{c}"] = np.array([str(r.get(c) if r.get(c) is not None else "") for r in ev])
+    out["run_ids_crc"] = _crc([r["run_id"] for r in ev])
+    return out
+
+
+def fit_trees(td: dict, val_rows: list[dict]) -> dict:
+    """``arms.fit_gbt_dist`` from ``tree_data``'s matrices (the same estimators, seeds, targets
+    and threshold tuning), so the refit equals the stations' trees."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    from ..bench.arms import DIST_QUANTILES, _gbt
+
+    X, g = td["X:train"], td["is_gpu:train"].astype(bool)
+    clf = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.06, random_state=0).fit(X, g)
+    state = {"levels": list(DIST_QUANTILES), "clf": clf,
+             "mem": [_gbt(float(q)).fit(X[~g], td["y_mem:train"]) for q in DIST_QUANTILES],
+             "cpu": [_gbt(float(q)).fit(X[~g], td["y_cpu:train"]) for q in DIST_QUANTILES],
+             "gpu": [_gbt(float(q)).fit(X[g], td["y_gpu:train"]) for q in DIST_QUANTILES], "threshold": 0.5}
+    by_id = {r["run_id"]: r for r in val_rows}
+    vrows = [by_id[i] for i in td["run_ids:val"]]
+    probs = {}
+    for k, v in _tree_decode(state, td["X:val"], vrows).items():
+        probs[k] = tuple(np.asarray(x) for x in v["probs"])
+    state["threshold"] = arms._tune(arms.GPU_THRESHOLDS, lambda t: arms.decode_all(probs, t), vrows)
+    return state
+
+
+def tree_predictor(state: dict, td: dict):
+    """rows (with a replaced ``history_json``) -> picks: the stored feature row with its history
+    features recomputed."""
+    names = list(td["names"])
+    hcols = [names.index(h) for h in HIST_FEATURES]
+    pos = {rid: i for i, rid in enumerate(td["eval:run_id"])}
+
+    def predict(batch: list[dict]) -> dict:
+        X = td["X:eval"][[pos[r["run_id"]] for r in batch]].copy()
+        for i, r in enumerate(batch):
+            hf = features.history_features(json.loads(r["history_json"] or "[]"), json.loads(r["input_bytes_json"]))
+            X[i, hcols] = [hf[h] for h in HIST_FEATURES]
+        return _tree_decode(state, X, batch)
+
+    return predict
+
+
+@allbench_env.task(report=False)
+async def ocost_treedata(corpus: flyte.io.File) -> str:
+    """``tree_data`` on a release's corpus, packed, inline."""
+    import asyncio
+
+    rows = await read_rows(corpus)
+    return pack(await asyncio.to_thread(tree_data, rows))
 
 
 __all__ = ["Engine", "Setting", "NEUTRAL", "Tuner", "lhs_settings", "replay", "ratchet"]

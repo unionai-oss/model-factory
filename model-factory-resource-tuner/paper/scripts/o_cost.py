@@ -5,6 +5,8 @@
         ``ocost_selfhist`` on rsk-k8s-2's corpus, ``ocost_probs`` on each seed's O-0 export
         (``rt-paper-probs-k2s{1,2,3}``); each returns packed arrays inline, saved to
         <data dir>/<part>.npz.b64
+    uv run python paper/scripts/o_cost.py trees <data dir> <exports dir> <treedata.npz.b64>
+        O-14's trees on the laptop (``ocost_treedata``'s matrices), merged into <data dir>/selfhist.npz.b64
     uv run python paper/scripts/o_cost.py analyze <data dir> <exports dir> <out dir> [n_settings]
         everything else, on the laptop: <exports dir> holds rt-paper-k2s*'s rows and picks
         (``paper/scripts/export.py``); results go to <out dir>/*.json and *.md
@@ -482,6 +484,57 @@ def o14(eng, base, seeds, rows, sh) -> dict:
     return out
 
 
+def trees(data: str, exports: str, treedata: str) -> None:
+    """O-14 for the trees on the laptop: refit from ``ocost_treedata``'s matrices, replay with
+    the stored, self-generated and noisy histories (the same noise draws as ``selfhist_bundle``),
+    and add the picks and ratchet counts to <data>/selfhist.npz.b64."""
+    import numpy as np
+
+    from resource_tuner.bench_all import dataset, offline_cost as oc
+
+    with open(treedata) as f:
+        td = oc.unpack(f.read())
+    rows = {r["run_id"]: r for r in json.load(gzip.open(f"{exports}/rsk-k8s-2-rows.json.gz"))}
+    with open(os.path.join(data, "selfhist.npz.b64")) as f:
+        sh = oc.unpack(f.read())
+    assert sh["run_ids_crc"] == td["run_ids_crc"], "selfhist and treedata rows differ"
+    ev = []
+    for i, rid in enumerate(td["eval:run_id"]):
+        r = dict(rows[rid])
+        for c in oc.REPLAY_COLS:
+            r[c] = td[f"eval:{c}"][i]
+        r["run_idx"] = int(r["run_idx"])
+        ev.append(r)
+    t0 = time.time()
+    state = oc.fit_trees(td, [r for r in rows.values() if r["split"] == "val"])
+    print(f"trees fit {time.time() - t0:.0f}s threshold {state['threshold']}", flush=True)
+    pred = oc.tree_predictor(state, td)
+    rng = np.random.default_rng(0)  # selfhist_bundle's draws: the same rows, order and levels
+    noisy = {lvl: {r["run_id"]: oc.noisy_history(json.loads(r.get("history_json") or "[]"), rng, oc.NOISE[lvl])
+                   for r in ev} for lvl in oc.NOISE}
+    ids = list(td["eval:run_id"])
+    for mode in ("oracle", "self", "noise-base", "noise-high"):
+        if mode == "self":
+            pk, recs, _ = oc.replay(ev, pred)
+        else:
+            use = ev if mode == "oracle" else oc._rows_with(ev, noisy[mode.removeprefix("noise-")])
+            pk = {}
+            for i in range(0, len(use), 4000):
+                pk.update(pred(use[i:i + 4000]))
+            recs = {r["run_id"]: oc.scoring.observe(r, (pk[r["run_id"]]["mem_idx"], pk[r["run_id"]]["cpu_idx"],
+                                                        pk[r["run_id"]]["gpu_idx"]))["record"] for r in ev}
+        sh[f"pick:gbt-dist:{mode}"] = np.array([[pk[i]["mem_idx"], pk[i]["cpu_idx"], pk[i]["gpu_idx"]] for i in ids],
+                                               dtype=np.int16)
+        for split in SPLITS:
+            for plat in ("flyte", "k8s"):
+                sub = [r for r in ev if r["split"] == split and dataset.platform_of(r) == plat]
+                sh["ratchet"][f"gbt-dist/{mode}/{split}/{plat}"] = oc.ratchet(sub, pk, recs)
+        print("trees", mode, f"{time.time() - t0:.0f}s", flush=True)
+    sh["knobs"]["gbt-dist"] = {"threshold": state["threshold"]}
+    with open(os.path.join(data, "selfhist.npz.b64"), "w") as f:
+        f.write(oc.pack(sh))
+
+
 def o19(raw_base: dict) -> dict:
     tot = {}
     for k, (gap, n) in raw_base["o19"].items():
@@ -536,3 +589,5 @@ if __name__ == "__main__":
         launch(*sys.argv[2:])
     elif cmd == "analyze":
         main(*sys.argv[2:])
+    elif cmd == "trees":
+        trees(*sys.argv[2:])
