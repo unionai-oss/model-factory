@@ -71,12 +71,77 @@ def _series(row: dict) -> np.ndarray:
     return s
 
 
-def stretch(row: dict, cores: float) -> float:
+#: Versioned calibrations of the cost model (round 25). Every function below that takes
+#: ``calibration`` defaults to ``"k8s-2"``, the model every result through round 25's
+#: offline items used (byte-identical to before the switch existed).
+#:
+#: - ``k8s-2``: a CPU task OOMs below ``need_mib`` (the measured peak x LABEL_HEADROOM), and a
+#:   CPU limit stretches the run by the 1 s fluid model (``bench_cpu.scoring.throttled_seconds``).
+#: - ``rt-k8sval-3``: refit on the round-25 real-pod probe (C-1, run rt-k8sval-3-main-2;
+#:   ``research_log/2026-12-02-round-25-c1-probe.md``, "Recalibration proposal").
+#:
+#:   * The OOM line is the container's cgroup anon+shmem peak x 1.05 (the whole pool's for a
+#:     process pool), read from the row's ``cg_need_mib`` where it has one, else
+#:     ``need_mib / FAIL_DIV`` (C-1b: 80% accurate one and two cells below the label, against
+#:     72% at ``need_mib``; the cgroup line is 93% accurate at x1.05, 96% at the raw peak). No
+#:     corpus row carries ``cg_need_mib`` (the corpora record VmHWM, not the cgroup), so on the
+#:     benchmark the line is ``need_mib / 1.06`` everywhere.
+#:   * The throttle excess is scaled per corpus: ``stretch = 1 + k (fluid - 1)``, k =
+#:     ``THROTTLE_K[source]`` (C-1c fits: 1.56 RightSizeCPU, 1.10 RightSizeMem; median
+#:     |log error| 0.090 / 0.119 against 0.125 for the fluid model). GPU tasks are unchanged.
+#:
+#:   The label (the oracle request) is unchanged: it is ``need_mib``'s cell, which fits under
+#:   both lines unless a row's cgroup line lies above its label (process pools).
+CALIBRATIONS = ("k8s-2", "rt-k8sval-3")
+DEFAULT_CALIBRATION = "k8s-2"
+#: rt-k8sval-3: the OOM line on rows without a cgroup peak, ``need_mib / FAIL_DIV``.
+FAIL_DIV = 1.06
+#: rt-k8sval-3: the cgroup line's headroom over the container's anon+shmem peak.
+CG_HEADROOM = 1.05
+#: rt-k8sval-3: the throttle excess multiplier per corpus (``row["source"]``).
+THROTTLE_K = {"cpu": 1.56, "mem": 1.10}
+
+
+def _check_cal(calibration: str) -> None:
+    if calibration not in CALIBRATIONS:
+        raise ValueError(f"calibration {calibration!r} not in {CALIBRATIONS}")
+
+
+def _ckey(key: str, calibration: str) -> str:
+    """A per-row cache key: the default calibration keeps the historical key."""
+    return key if calibration == DEFAULT_CALIBRATION else f"{key}@{calibration}"
+
+
+def fail_line_mib(row: dict, calibration: str = DEFAULT_CALIBRATION) -> float:
+    """The memory below which a CPU task's container is OOM-killed under ``calibration``."""
+    _check_cal(calibration)
+    need = float(row["need_mib"])
+    if calibration == "k8s-2":
+        return need
+    cg = row.get("cg_need_mib")
+    if cg is not None and math.isfinite(float(cg)) and float(cg) > 0:
+        return float(cg)
+    return need / FAIL_DIV
+
+
+def throttle_k(row: dict, calibration: str = DEFAULT_CALIBRATION) -> float:
+    """The throttle excess multiplier of ``row`` under ``calibration`` (1 under k8s-2)."""
+    _check_cal(calibration)
+    if calibration == "k8s-2":
+        return 1.0
+    return THROTTLE_K.get(row.get("source"), 1.0)
+
+
+def stretch(row: dict, cores: float, calibration: str = DEFAULT_CALIBRATION) -> float:
     """Hours the run takes per nominal hour under a CPU limit of `cores`."""
     s = _series(row)
     if len(s):
-        return throttled_seconds(s, cores) / len(s)
-    return max(1.0, max(float(row["mean_cores"]), 0.05) / cores)
+        st = throttled_seconds(s, cores) / len(s)
+    else:
+        st = max(1.0, max(float(row["mean_cores"]), 0.05) / cores)
+    if calibration == DEFAULT_CALIBRATION:
+        return st
+    return 1.0 + throttle_k(row, calibration) * (st - 1.0)
 
 
 #: How the platform (or a person) resubmits a request that failed (round 25, F-9).
@@ -109,11 +174,13 @@ def _check(escalation: str) -> None:
         raise ValueError(f"escalation {escalation!r} not in {ESCALATIONS}")
 
 
-def mem_attempts(row: dict, m: int, escalation: str = "x2") -> list[tuple[int, bool]]:
+def mem_attempts(row: dict, m: int, escalation: str = "x2",
+                 calibration: str = DEFAULT_CALIBRATION) -> list[tuple[int, bool]]:
     """A CPU task's attempts from memory cell `m`: [(memory cell, fits)], the last one
-    the success (or the attempt that ran out of retries)."""
+    the success (or the attempt that ran out of retries). A cell fits at or above
+    ``fail_line_mib(row, calibration)``."""
     _check(escalation)
-    need = float(row["need_mib"])
+    need = fail_line_mib(row, calibration)
     out, mi = [], m
     while len(out) < _max_attempts(escalation, False):
         mem = grid.MEMORY_GRID_MIB[mi]
@@ -171,13 +238,14 @@ def gpu_attempts(row: dict, g: int, escalation: str = "x2") -> list[tuple[int | 
     return out
 
 
-def _cpu_task(row: dict, m: int, c: int, g: int, escalation: str = "x2") -> tuple[float, int, bool, float]:
+def _cpu_task(row: dict, m: int, c: int, g: int, escalation: str = "x2",
+              calibration: str = DEFAULT_CALIBRATION) -> tuple[float, int, bool, float]:
     cores = grid.CPU_GRID[c]
-    st = stretch(row, cores)
+    st = stretch(row, cores, calibration)
     gpu_price = grid.DEVICES[grid.device_of(g)].price if g != grid.NO_GPU else None
     tpf = float(row["t_peak_frac"])
     cost = 0.0
-    tries = mem_attempts(row, m, escalation)
+    tries = mem_attempts(row, m, escalation, calibration)
     for mi, ok in tries:
         mem = grid.MEMORY_GRID_MIB[mi]
         rate = gpu_price if gpu_price is not None else dollars_per_hr(mem, cores)
@@ -187,7 +255,9 @@ def _cpu_task(row: dict, m: int, c: int, g: int, escalation: str = "x2") -> tupl
     return cost, len(tries), True, st
 
 
-def _gpu_task(row: dict, m: int, c: int, g: int, escalation: str = "x2") -> tuple[float, int, bool, float]:
+def _gpu_task(row: dict, m: int, c: int, g: int, escalation: str = "x2",
+              calibration: str = DEFAULT_CALIBRATION) -> tuple[float, int, bool, float]:
+    """A GPU task's cost (the same under every calibration: C-1 measured CPU nodes only)."""
     tpf = float(row["t_peak_frac"])
     cost, c2 = 0.0, 0.0
     tries = gpu_attempts(row, g, escalation)
@@ -202,9 +272,11 @@ def _gpu_task(row: dict, m: int, c: int, g: int, escalation: str = "x2") -> tupl
     return cost + c2, len(tries), True, 1.0
 
 
-def raw_cost(row: dict, m: int, c: int, g: int, escalation: str = "x2") -> Outcome:
+def raw_cost(row: dict, m: int, c: int, g: int, escalation: str = "x2",
+             calibration: str = DEFAULT_CALIBRATION) -> Outcome:
+    _check_cal(calibration)
     fn = _gpu_task if row["source"] == "gpu" else _cpu_task
-    cost, attempts, failed, st = fn(row, m, c, g, escalation)
+    cost, attempts, failed, st = fn(row, m, c, g, escalation, calibration)
     return Outcome(cost, attempts, attempts == 1 and not failed, failed, st)
 
 
@@ -214,11 +286,13 @@ def oracle_action(row: dict) -> tuple[int, int, int]:
     return int(row["label_mem"]), int(row["label_cpu"]), grid.NO_GPU
 
 
-def oracle_cost(row: dict) -> float:
-    oc = row.get("_oracle")
+def oracle_cost(row: dict, calibration: str = DEFAULT_CALIBRATION) -> float:
+    """The label request's cost (the penalties' unit), under ``calibration``."""
+    key = _ckey("_oracle", calibration)
+    oc = row.get(key)
     if oc is None:
-        oc = raw_cost(row, *oracle_action(row)).cost
-        row["_oracle"] = oc
+        oc = raw_cost(row, *oracle_action(row), calibration=calibration).cost
+        row[key] = oc
     return oc
 
 
@@ -232,36 +306,40 @@ def candidate_actions(row: dict) -> list[tuple[int, int, int]]:
     return [(m, c, grid.NO_GPU) for m in range(grid.N_MEM) for c in range(grid.N_CPU)]
 
 
-def cheapest_action(row: dict, escalation: str = "x2") -> tuple[int, int, int]:
+def cheapest_action(row: dict, escalation: str = "x2",
+                    calibration: str = DEFAULT_CALIBRATION) -> tuple[int, int, int]:
     """The request with the lowest ``cost`` (penalties included): round 24's oracle.
 
     The label is the smallest cell that fits; it is not always the cheapest
     request, because one CPU cell below the busiest window only throttles that
     window. Ties go to the smaller request (memory first, then CPU, then GPU;
     through round 24 they went to the larger, which over-asked the free axis)."""
-    key = "_cheapest" if escalation == "x2" else f"_cheapest:{escalation}"
+    key = _ckey("_cheapest" if escalation == "x2" else f"_cheapest:{escalation}", calibration)
     a = row.get(key)
     if a is None:
         best = None
         for act in candidate_actions(row):
-            v = cost(row, *act, escalation=escalation).cost
+            v = cost(row, *act, escalation=escalation, calibration=calibration).cost
             if best is None or v < best[0] - 1e-12 or (abs(v - best[0]) <= 1e-12 and act < best[1]):
                 best = (v, act)
         a = row[key] = best[1]
     return a
 
 
-def min_cost(row: dict, escalation: str = "x2") -> float:
-    return cost(row, *cheapest_action(row, escalation), escalation=escalation).cost
+def min_cost(row: dict, escalation: str = "x2", calibration: str = DEFAULT_CALIBRATION) -> float:
+    return cost(row, *cheapest_action(row, escalation, calibration), escalation=escalation,
+                calibration=calibration).cost
 
 
-def cost(row: dict, m: int, c: int, g: int, escalation: str = "x2") -> Outcome:
+def cost(row: dict, m: int, c: int, g: int, escalation: str = "x2",
+         calibration: str = DEFAULT_CALIBRATION) -> Outcome:
     """The run's cost with the delay penalties: OOM_PENALTY x oracle per
     retry, DELAY_PENALTY x the oracle's hourly price per hour late, and under
     ``human`` escalation HUMAN_DELAY x oracle for the resubmission. The oracle
-    (the label's cost) is the same under every escalation: the label fits."""
-    o = raw_cost(row, m, c, g, escalation)
-    base = oracle_cost(row)
+    (the label's cost) is the same under every escalation: the label fits.
+    ``calibration``: the OOM line and the throttle model (``CALIBRATIONS``)."""
+    o = raw_cost(row, m, c, g, escalation, calibration)
+    base = oracle_cost(row, calibration)
     o.cost += OOM_PENALTY * base * (o.attempts - 1) + DELAY_PENALTY * base * (o.slowdown - 1.0)
     if escalation == "human" and o.attempts > 1:
         o.cost += HUMAN_DELAY * base
@@ -281,13 +359,14 @@ def _cpu_node_rates() -> np.ndarray:
     return _RATE
 
 
-def reward_tensor(row: dict, escalation: str = "x2") -> np.ndarray:
+def reward_tensor(row: dict, escalation: str = "x2", calibration: str = DEFAULT_CALIBRATION) -> np.ndarray:
     """cost / the cheapest request's cost (``min_cost``) for every request, shape
     [N_MEM, N_CPU, N_GPU] = [17, 16, 18]: ``cost(row, m, c, g).cost / min_cost(row)``,
     computed per memory cell (CPU task) or per GPU cell (GPU task) and broadcast
     over the other axes. Below 1 only where a request the cheapest-request oracle
     does not search (a GPU for a CPU task) is cheaper."""
-    base = oracle_cost(row)
+    _check_cal(calibration)
+    base = oracle_cost(row, calibration)
     rates = _cpu_node_rates()
     out = np.empty((grid.N_MEM, grid.N_CPU, grid.N_GPU))
     if row["source"] == "gpu":
@@ -310,10 +389,10 @@ def reward_tensor(row: dict, escalation: str = "x2") -> np.ndarray:
             out[:, :, g] = v
     else:
         tpf = max(float(row["t_peak_frac"]), 0.05)
-        st = np.array([stretch(row, cores) for cores in grid.CPU_GRID])[:, None]  # [cpu, 1]
+        st = np.array([stretch(row, cores, calibration) for cores in grid.CPU_GRID])[:, None]  # [cpu, 1]
         gpu_prices = np.array([grid.DEVICES[grid.device_of(g)].price for g in range(1, grid.N_GPU)])
         for m in range(grid.N_MEM):
-            tries = mem_attempts(row, m, escalation)
+            tries = mem_attempts(row, m, escalation, calibration)
             cost_ = np.zeros((grid.N_CPU, grid.N_GPU))
             for mi, ok in tries:
                 rate = np.empty((grid.N_CPU, grid.N_GPU))
@@ -327,10 +406,11 @@ def reward_tensor(row: dict, escalation: str = "x2") -> np.ndarray:
             if escalation == "human" and len(tries) > 1:
                 v = v + HUMAN_DELAY * base
             out[m] = v
-    return out / max(min_cost(row, escalation), 1e-9)
+    return out / max(min_cost(row, escalation, calibration), 1e-9)
 
 
-def observe(row: dict, action: tuple[int, int, int], escalation: str = "x2") -> dict:
+def observe(row: dict, action: tuple[int, int, int], escalation: str = "x2",
+            calibration: str = DEFAULT_CALIBRATION) -> dict:
     """What monitoring would record had the run been submitted at ``action``, attempt by
     attempt, in the order ``cost`` charges them (``len(attempts) == cost(...).attempts``):
 
@@ -343,7 +423,9 @@ def observe(row: dict, action: tuple[int, int, int], escalation: str = "x2") -> 
       busiest window capped likewise, and the throttled wall time.
 
     ``oom`` is whether the first attempt failed, ``failed`` whether every one did.
+    ``calibration`` moves the OOM line and the throttled wall time (``CALIBRATIONS``).
     """
+    _check_cal(calibration)
     m, c, g = (int(x) for x in action)
     out: list[dict] = []
     record: dict | None = None
@@ -361,7 +443,7 @@ def observe(row: dict, action: tuple[int, int, int], escalation: str = "x2") -> 
     else:
         cores = grid.CPU_GRID[c]
         dev_name = None if g == grid.NO_GPU else grid.DEVICES[grid.device_of(g)].name
-        for mi, ok in mem_attempts(row, m, escalation):
+        for mi, ok in mem_attempts(row, m, escalation, calibration):
             mem = grid.MEMORY_GRID_MIB[mi]
             att = {"memory_mib": mem, "cores": cores, "gpu": dev_name, "outcome": "ok" if ok else "oom"}
             if not ok:
@@ -375,7 +457,7 @@ def observe(row: dict, action: tuple[int, int, int], escalation: str = "x2") -> 
             record = {"peak_mem_mib": peak, "peak_cores": min(float(row["need_cores"]), cores),
                       "mean_cores": float(np.minimum(s, cores).mean()) if len(s) else min(float(row["mean_cores"]), cores),
                       "throttled": float(row["need_cores"]) > cores + 1e-9,
-                      "wall_s": float(row.get("wall_s") or 0.0) * stretch(row, cores)}
+                      "wall_s": float(row.get("wall_s") or 0.0) * stretch(row, cores, calibration)}
             if len(s):
                 record["cpu_series"] = np.minimum(s, cores).tolist()
     return {"attempts": out, "oom": out[0]["outcome"] != "ok", "failed": out[-1]["outcome"] != "ok",
@@ -410,12 +492,16 @@ def gpu_right(row: dict, g: int) -> bool:
     return g != grid.NO_GPU and grid.device_of(g) == grid.device_of(int(row["label_gpu"]))
 
 
-def score(rows: list[dict], preds: dict[str, dict], oracle: str = "label", escalation: str = "x2") -> dict:
+def score(rows: list[dict], preds: dict[str, dict], oracle: str = "label", escalation: str = "x2",
+          calibration: str = DEFAULT_CALIBRATION) -> dict:
     """`preds[run_id]` = {"mem_idx", "cpu_idx", "gpu_idx"}. ``oracle``: ``"label"``
     (the stations' scorecards) or ``"cheapest"`` (the paper's regret, round 24).
-    ``escalation``: how a failed request is resubmitted (``ESCALATIONS``)."""
+    ``escalation``: how a failed request is resubmitted (``ESCALATIONS``).
+    ``calibration``: the cost model's OOM line and throttle model (``CALIBRATIONS``)."""
+    _check_cal(calibration)
+
     def denom(r):
-        return min_cost(r, escalation) if oracle == "cheapest" else oracle_cost(r)
+        return min_cost(r, escalation, calibration) if oracle == "cheapest" else oracle_cost(r, calibration)
     ratios, costs, ocosts, first, fails = [], [], [], [], []
     m_ok, c_ok, g_ok, all_ok, need_gpu_ok, gpu_waste = [], [], [], [], [], []
     missing = 0
@@ -425,7 +511,7 @@ def score(rows: list[dict], preds: dict[str, dict], oracle: str = "label", escal
             missing += 1
             continue
         m, c, g = int(p["mem_idx"]), int(p["cpu_idx"]), int(p["gpu_idx"])
-        o = cost(r, m, c, g, escalation)
+        o = cost(r, m, c, g, escalation, calibration)
         oc = denom(r)
         ratios.append(o.cost / max(oc, 1e-9)), costs.append(o.cost), ocosts.append(oc)
         first.append(o.first_ok), fails.append(o.failed)

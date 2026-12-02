@@ -84,7 +84,9 @@ class Setting:
       at the label (``base * (1 + oom + scoring.HUMAN_DELAY)``); under ``same`` it otherwise
       pays only its two failed attempts (the round-25 F-9 open decision);
     - ``cpu_nolimit``: no CPU limit -- nothing is throttled (stretch 1), a pod is priced by
-      its request (O-16).
+      its request (O-16);
+    - ``calibration``: ``scoring.CALIBRATIONS`` -- the OOM line (``scoring.fail_line_mib``) and
+      the per-corpus throttle excess (``scoring.throttle_k``); ``throttle`` multiplies on top.
     """
 
     oom: float = scoring.OOM_PENALTY
@@ -96,6 +98,7 @@ class Setting:
     throttle: float = 1.0
     fail_penalty: bool = False
     cpu_nolimit: bool = False
+    calibration: str = scoring.DEFAULT_CALIBRATION
 
     def key(self) -> str:
         return json.dumps(self.__dict__, sort_keys=True)
@@ -129,9 +132,11 @@ def rate_continuous(mib: np.ndarray, cores: np.ndarray, shape: str = "m6i") -> n
 # ── memory attempt paths: scoring.mem_attempts with the need in cell j ───
 
 
-def mem_path(m: int, j: int, escalation: str) -> list[tuple[int, bool]]:
-    """``scoring.mem_attempts`` for a row whose need lies in cell `j` (the label): a cell fits
-    iff it is at least `j`, and where a retry lands depends only on the failed cell."""
+def mem_path(m: int, j: int, escalation: str, j_label: int | None = None) -> list[tuple[int, bool]]:
+    """``scoring.mem_attempts`` for a row whose fail line lies in cell `j`: a cell fits iff it
+    is at least `j`, and where a retry lands depends only on the failed cell -- except under
+    ``human``, which resubmits at the label `j_label` (`j` by default; below the label only
+    under a calibration whose fail line is lower than the need, ``scoring.CALIBRATIONS``)."""
     out: list[tuple[int, bool]] = []
     mi = m
     while len(out) < scoring._max_attempts(escalation, False):
@@ -142,7 +147,7 @@ def mem_path(m: int, j: int, escalation: str) -> list[tuple[int, bool]]:
         if escalation == "same":
             continue
         if escalation == "human":
-            mi = j
+            mi = j if j_label is None else j_label
             continue
         if mi == N_MEM - 1:
             break
@@ -151,6 +156,28 @@ def mem_path(m: int, j: int, escalation: str) -> list[tuple[int, bool]]:
 
 
 _PATHS: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+_PATHS2: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def mem_paths2(escalation: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """``mem_paths`` with the fail cell and the label apart: (F[m, jf, jl, i], S[m, jf, jl],
+    A[m, jf, jl]) for first request m, fail-line cell jf and label jl (only ``human`` reads
+    the label). ``F[:, j, j] == mem_paths(...)[0]``."""
+    if escalation not in _PATHS2:
+        F = np.zeros((N_MEM, N_MEM, N_MEM, N_MEM))
+        S = -np.ones((N_MEM, N_MEM, N_MEM), dtype=int)
+        A = np.zeros((N_MEM, N_MEM, N_MEM), dtype=int)
+        for m in range(N_MEM):
+            for jf in range(N_MEM):
+                for jl in range(jf, N_MEM):
+                    for i, ok in mem_path(m, jf, escalation, jl):
+                        if ok:
+                            S[m, jf, jl] = i
+                        else:
+                            F[m, jf, jl, i] += 1
+                    A[m, jf, jl] = len(mem_path(m, jf, escalation, jl))
+        _PATHS2[escalation] = (F, S, A)
+    return _PATHS2[escalation]
 
 
 def mem_paths(escalation: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -193,6 +220,7 @@ class Priced:
     base: np.ndarray  # [n]: the label request's raw cost (the penalties' unit)
     min_cost: np.ndarray  # [n]: the cheapest request's cost (the oracle)
     label: np.ndarray  # [n]: the memory label cell under the setting's headroom (-1: GPU row)
+    fit: np.ndarray | None = None  # [n]: the lowest memory cell that does not OOM (-1: GPU row)
 
 
 class Engine:
@@ -214,6 +242,9 @@ class Engine:
         self.need_cores = np.array([float(r["need_cores"]) for r in cr])
         self.st0 = np.array([[scoring.stretch(r, c) for c in grid.CPU_GRID] for r in cr]).reshape(len(cr), N_CPU)
         self.st_need = np.array([scoring.stretch(r, max(float(r["need_cores"]), 1e-3)) for r in cr])
+        # calibration inputs: each row's throttle k and its cgroup line (NaN: none)
+        self._cal_k = {c: np.array([scoring.throttle_k(r, c) for r in cr]) for c in scoring.CALIBRATIONS}
+        self.cg_need = np.array([float(r["cg_need_mib"]) if r.get("cg_need_mib") is not None else np.nan for r in cr])
         gr = [rows[i] for i in self.gi]
         self._gr = gr
         self.gtpf = np.array([max(float(r["t_peak_frac"]), 0.02) for r in gr])
@@ -245,16 +276,37 @@ class Engine:
         need = np.minimum(self.need * s.headroom / LABEL_HEADROOM, MEM[-1])
         return np.searchsorted(MEM, need - 1e-9, side="left").clip(0, N_MEM - 1)
 
+    def fit_cells(self, s: Setting) -> np.ndarray:
+        """The lowest memory cell that does not OOM under the setting's calibration: the
+        label under ``k8s-2``; under ``rt-k8sval-3`` the cell of ``scoring.fail_line_mib``
+        (the cgroup line where a row has one, else need / ``scoring.FAIL_DIV``)."""
+        j = self.labels(s)
+        if s.calibration == scoring.DEFAULT_CALIBRATION:
+            return j
+        need = np.minimum(self.need * s.headroom / LABEL_HEADROOM, MEM[-1])
+        line = np.where(np.isfinite(self.cg_need) & (self.cg_need > 0), self.cg_need, need / scoring.FAIL_DIV)
+        jf = np.searchsorted(MEM, line - 1e-9, side="left").clip(0, N_MEM - 1)
+        if (jf > j).any():
+            # the label would OOM (a cgroup line above it): the engine prices the label as one
+            # attempt, so it cannot represent these rows; score them with ``scoring`` instead
+            raise NotImplementedError(f"{int((jf > j).sum())} rows have a fail line above their label")
+        return jf
+
     def stretch(self, s: Setting) -> np.ndarray:
         if s.cpu_nolimit:
             return np.ones_like(self.st0)
-        return 1.0 + s.throttle * (self.st0 - 1.0)
+        st = self.st0
+        if s.calibration != scoring.DEFAULT_CALIBRATION:
+            st = 1.0 + self._cal_k[s.calibration][:, None] * (st - 1.0)
+        return 1.0 + s.throttle * (st - 1.0)
 
     def price(self, s: Setting) -> Priced:
         scoring._check(s.escalation)
+        scoring._check_cal(s.calibration)
         R = shape_rates(s.shape)
-        F, S, A = mem_paths(s.escalation)
+        F, S, A = mem_paths2(s.escalation)
         j = self.labels(s)
+        jf = self.fit_cells(s)  # the attempts' fit line (= j under k8s-2); the label request fits at once
         st = self.stretch(s)
         oh, tpf = s.overhead, self.tpf
         nc = len(self.ci)
@@ -262,13 +314,13 @@ class Engine:
         lc = self.label_cpu
         st_l = st[np.arange(nc), lc]
         base_c = R[j, lc] * (st_l + oh)
-        fail_part = np.einsum("rmi,ic->rmc", F[:, j, :].transpose(1, 0, 2), R)  # sum of failed cells' rates
+        fail_part = np.einsum("rmi,ic->rmc", F[:, jf, j, :].transpose(1, 0, 2), R)  # sum of failed cells' rates
         fail_part = fail_part * (st * tpf[:, None] + oh)[:, None, :]
-        Sj = S[:, j].T  # [nc, N_MEM]
+        Sj = S[:, jf, j].T  # [nc, N_MEM]
         ok = Sj >= 0
         succ = R[np.where(ok, Sj, 0)] * (st + oh)[:, None, :]  # [nc, N_MEM, N_CPU]
         raw = fail_part + np.where(ok[:, :, None], succ, 0.0)
-        att = A[:, j].T  # [nc, N_MEM]
+        att = A[:, jf, j].T  # [nc, N_MEM]
         tot = (raw + s.oom * base_c[:, None, None] * (att - 1)[:, :, None]
                + s.delay * base_c[:, None, None] * (st - 1.0)[:, None, :])
         if s.escalation == "human":
@@ -294,7 +346,9 @@ class Engine:
         mn[self.gi] = g0.min(1)
         label = -np.ones(self.n, dtype=int)
         label[self.ci] = j
-        return Priced(s, R, tot, fail_c, att, st, gtot, GNN, GFL, GNA, base, mn, label)
+        fit = -np.ones(self.n, dtype=int)
+        fit[self.ci] = jf
+        return Priced(s, R, tot, fail_c, att, st, gtot, GNN, GFL, GNA, base, mn, label, fit)
 
     def cost(self, P: Priced, picks: np.ndarray, rows: np.ndarray | None = None) -> tuple[np.ndarray, ...]:
         """(cost, ran out of attempts, attempts) of `picks` [k, 3] on `rows` (indices; all by default)."""
@@ -314,13 +368,14 @@ class Engine:
             s = P.setting
             p = self.pos[idx[b]]
             price = GPU_PRICE[g[b]]
-            F, S, A = mem_paths(s.escalation)
-            j = P.label[idx[b]]
-            nf = F[m[b], j].sum(1)
-            ok = S[m[b], j] >= 0
+            F, S, A = mem_paths2(s.escalation)
+            jl = P.label[idx[b]]
+            j = (P.label if P.fit is None else P.fit)[idx[b]]
+            nf = F[m[b], j, jl].sum(1)
+            ok = S[m[b], j, jl] >= 0
             st = P.st[p, c[b]]
             base = P.base[idx[b]]
-            na = A[m[b], j]
+            na = A[m[b], j, jl]
             v = nf * price * (st * self.tpf[p] + s.overhead) + ok * price * (st + s.overhead)
             v = v + s.oom * base * (na - 1) + s.delay * base * (st - 1.0)
             if s.escalation == "human":
@@ -343,7 +398,10 @@ class Engine:
         s = P.setting
         out = P.min_cost.copy()
         need = np.minimum(self.need * s.headroom / LABEL_HEADROOM, MEM[-1])
-        st = np.ones(len(self.ci)) if s.cpu_nolimit else 1.0 + s.throttle * (self.st_need - 1.0)
+        st_need = self.st_need
+        if s.calibration != scoring.DEFAULT_CALIBRATION:
+            st_need = 1.0 + self._cal_k[s.calibration] * (st_need - 1.0)
+        st = np.ones(len(self.ci)) if s.cpu_nolimit else 1.0 + s.throttle * (st_need - 1.0)
         base = P.base[self.ci]
         exact = rate_continuous(need, self.need_cores, s.shape) * (st + s.overhead) + s.delay * base * (st - 1.0)
         # at the busiest window's cores the 1 s samples above it still throttle; where that
