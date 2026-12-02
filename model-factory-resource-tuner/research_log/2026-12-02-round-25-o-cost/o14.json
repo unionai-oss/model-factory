@@ -100,6 +100,36 @@
    "ood/flyte/cold": 1.1596219655655493,
    "ood/flyte/warm": 0.37511866693181695
   },
+  "gbt-dist:self": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.14580299945164077,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.16912965236744526,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.4505660344484286,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.45311541040642944
+  },
+  "gbt-dist:noise-base": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.12783674898524544,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.14705218285393884,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.3916485673989485,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.39481915260772693
+  },
+  "gbt-dist:noise-high": {
+   "test/k8s/cold": 0.21951794801016877,
+   "test/k8s/warm": 0.18101640528569463,
+   "test/flyte/cold": 0.239235745648386,
+   "test/flyte/warm": 0.18914048441656162,
+   "ood/k8s/cold": 1.1549155147469095,
+   "ood/k8s/warm": 0.43097208873549886,
+   "ood/flyte/cold": 1.1596219655655493,
+   "ood/flyte/warm": 0.43498330184753997
+  },
   "jev-pointer:oracle": {
    "test/k8s/cold": 0.2795304565895318,
    "test/k8s/warm": 0.12182650198158074,
@@ -193,7 +223,8 @@
  },
  "repro": {
   "rules": 1.0,
-  "rules-sized": 1.0
+  "rules-sized": 1.0,
+  "gbt-dist": 1.0
  },
  "ratchet": {
   "rules/oracle/test/flyte": {
@@ -739,6 +770,278 @@
     "cpu:duckdb_sql-a35bfba63a@k8s",
     "cpu:duckdb_sql-a40758d178@k8s"
    ]
+  },
+  "gbt-dist/oracle/test/flyte": {
+   "tasks": 1589,
+   "stuck": 681,
+   "share": 0.42857142857142855,
+   "examples": [
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-3b1b7d00bf",
+    "cpu:io_bound-59c99f192e",
+    "cpu:io_bound-815b604e82",
+    "cpu:io_bound-8774a666e2",
+    "cpu:io_bound-9b241ad4f5",
+    "cpu:io_bound-a9e89b8cad",
+    "cpu:io_bound-b15a34f0c5",
+    "cpu:io_bound-cd3673a22c",
+    "cpu:io_bound-d025048854"
+   ]
+  },
+  "gbt-dist/oracle/test/k8s": {
+   "tasks": 1589,
+   "stuck": 574,
+   "share": 0.36123348017621143,
+   "examples": [
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-3b1b7d00bf@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-815b604e82@k8s",
+    "cpu:io_bound-8774a666e2@k8s",
+    "cpu:io_bound-8ae4bef830@k8s",
+    "cpu:io_bound-b1418e29f8@k8s",
+    "cpu:io_bound-cd3673a22c@k8s",
+    "cpu:io_bound-d025048854@k8s",
+    "cpu:mixed_phases-00edcc6a17@k8s"
+   ]
+  },
+  "gbt-dist/oracle/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 108,
+   "share": 0.06424747174301011,
+   "examples": [
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0e962d2ea1",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-131bb31eb5",
+    "cpu:duckdb_sql-16f7f25bcc",
+    "cpu:duckdb_sql-20ec7657a1",
+    "cpu:duckdb_sql-226182f51b",
+    "cpu:duckdb_sql-228a306a59",
+    "cpu:duckdb_sql-24cb919f67",
+    "cpu:duckdb_sql-267ddda807"
+   ]
+  },
+  "gbt-dist/oracle/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 247,
+   "share": 0.14693634741225461,
+   "examples": [
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-131bb31eb5@k8s",
+    "cpu:duckdb_sql-16f7f25bcc@k8s",
+    "cpu:duckdb_sql-226182f51b@k8s",
+    "cpu:duckdb_sql-228a306a59@k8s",
+    "cpu:duckdb_sql-250cc84d3b@k8s",
+    "cpu:duckdb_sql-2991b727d2@k8s",
+    "cpu:duckdb_sql-3340bc45bf@k8s",
+    "cpu:duckdb_sql-38950a21bd@k8s",
+    "cpu:duckdb_sql-398b1d5277@k8s"
+   ]
+  },
+  "gbt-dist/self/test/flyte": {
+   "tasks": 1589,
+   "stuck": 565,
+   "share": 0.35556954059156703,
+   "examples": [
+    "cpu:io_bound-01ddeb66b2",
+    "cpu:io_bound-0468baa44a",
+    "cpu:io_bound-0a0668a69c",
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-17729b39e8",
+    "cpu:io_bound-2a24f169cd",
+    "cpu:io_bound-3867103455",
+    "cpu:io_bound-3b1b7d00bf",
+    "cpu:io_bound-41d3cba743",
+    "cpu:io_bound-58d0e3af65"
+   ]
+  },
+  "gbt-dist/self/test/k8s": {
+   "tasks": 1589,
+   "stuck": 601,
+   "share": 0.3782252989301447,
+   "examples": [
+    "cpu:io_bound-0468baa44a@k8s",
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-14b5b87c18@k8s",
+    "cpu:io_bound-17729b39e8@k8s",
+    "cpu:io_bound-2a24f169cd@k8s",
+    "cpu:io_bound-3867103455@k8s",
+    "cpu:io_bound-3b1b7d00bf@k8s",
+    "cpu:io_bound-58d0e3af65@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-661a4ecc09@k8s"
+   ]
+  },
+  "gbt-dist/self/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 307,
+   "share": 0.18262938726948244,
+   "examples": [
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0ac4d21aa9",
+    "cpu:duckdb_sql-0cb8bb9628",
+    "cpu:duckdb_sql-0cf82a5f65",
+    "cpu:duckdb_sql-0cf8aaa058",
+    "cpu:duckdb_sql-0e962d2ea1",
+    "cpu:duckdb_sql-0ed43c797d",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-131bb31eb5",
+    "cpu:duckdb_sql-16f7f25bcc"
+   ]
+  },
+  "gbt-dist/self/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 418,
+   "share": 0.24866151100535397,
+   "examples": [
+    "cpu:duckdb_sql-02a638b4ec@k8s",
+    "cpu:duckdb_sql-0ac4d21aa9@k8s",
+    "cpu:duckdb_sql-0cf82a5f65@k8s",
+    "cpu:duckdb_sql-0cf8aaa058@k8s",
+    "cpu:duckdb_sql-0ea5deedaf@k8s",
+    "cpu:duckdb_sql-0ed43c797d@k8s",
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-131bb31eb5@k8s",
+    "cpu:duckdb_sql-142aa44aaf@k8s",
+    "cpu:duckdb_sql-16f7f25bcc@k8s"
+   ]
+  },
+  "gbt-dist/noise-base/test/flyte": {
+   "tasks": 1589,
+   "stuck": 361,
+   "share": 0.22718691000629326,
+   "examples": [
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-3b1b7d00bf",
+    "cpu:io_bound-59c99f192e",
+    "cpu:io_bound-815b604e82",
+    "cpu:io_bound-8774a666e2",
+    "cpu:io_bound-9b241ad4f5",
+    "cpu:io_bound-a9e89b8cad",
+    "cpu:io_bound-b15a34f0c5",
+    "cpu:io_bound-cd3673a22c",
+    "cpu:io_bound-d025048854"
+   ]
+  },
+  "gbt-dist/noise-base/test/k8s": {
+   "tasks": 1589,
+   "stuck": 422,
+   "share": 0.26557583385777217,
+   "examples": [
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-3b1b7d00bf@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-815b604e82@k8s",
+    "cpu:io_bound-8774a666e2@k8s",
+    "cpu:io_bound-8ae4bef830@k8s",
+    "cpu:io_bound-b1418e29f8@k8s",
+    "cpu:io_bound-cd3673a22c@k8s",
+    "cpu:io_bound-d025048854@k8s",
+    "cpu:mixed_phases-00edcc6a17@k8s"
+   ]
+  },
+  "gbt-dist/noise-base/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 106,
+   "share": 0.06305770374776919,
+   "examples": [
+    "cpu:duckdb_sql-0280581328",
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0cb8bb9628",
+    "cpu:duckdb_sql-0ed43c797d",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-131bb31eb5",
+    "cpu:duckdb_sql-16f7f25bcc",
+    "cpu:duckdb_sql-20ec7657a1",
+    "cpu:duckdb_sql-226182f51b",
+    "cpu:duckdb_sql-228a306a59"
+   ]
+  },
+  "gbt-dist/noise-base/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 231,
+   "share": 0.13741820345032718,
+   "examples": [
+    "cpu:duckdb_sql-0280581328@k8s",
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-131bb31eb5@k8s",
+    "cpu:duckdb_sql-142aa44aaf@k8s",
+    "cpu:duckdb_sql-16f7f25bcc@k8s",
+    "cpu:duckdb_sql-226182f51b@k8s",
+    "cpu:duckdb_sql-228a306a59@k8s",
+    "cpu:duckdb_sql-250cc84d3b@k8s",
+    "cpu:duckdb_sql-2991b727d2@k8s",
+    "cpu:duckdb_sql-29f8de6631@k8s"
+   ]
+  },
+  "gbt-dist/noise-high/test/flyte": {
+   "tasks": 1589,
+   "stuck": 242,
+   "share": 0.15229704216488357,
+   "examples": [
+    "cpu:io_bound-0a0668a69c",
+    "cpu:io_bound-14b5b87c18",
+    "cpu:io_bound-58d0e3af65",
+    "cpu:io_bound-59c99f192e",
+    "cpu:io_bound-8774a666e2",
+    "cpu:io_bound-a9e89b8cad",
+    "cpu:io_bound-b15a34f0c5",
+    "cpu:io_bound-d025048854",
+    "cpu:io_bound-dfd57e9ed2",
+    "cpu:mixed_phases-0a6ece1e01"
+   ]
+  },
+  "gbt-dist/noise-high/test/k8s": {
+   "tasks": 1589,
+   "stuck": 316,
+   "share": 0.19886721208307112,
+   "examples": [
+    "cpu:io_bound-091e994a0b@k8s",
+    "cpu:io_bound-41d3cba743@k8s",
+    "cpu:io_bound-59c99f192e@k8s",
+    "cpu:io_bound-65f4f2363e@k8s",
+    "cpu:io_bound-815b604e82@k8s",
+    "cpu:io_bound-8774a666e2@k8s",
+    "cpu:io_bound-cd3673a22c@k8s",
+    "cpu:io_bound-d025048854@k8s",
+    "cpu:mixed_phases-09109e8374@k8s",
+    "cpu:mixed_phases-0abe404a8e@k8s"
+   ]
+  },
+  "gbt-dist/noise-high/ood/flyte": {
+   "tasks": 1681,
+   "stuck": 107,
+   "share": 0.06365258774538965,
+   "examples": [
+    "cpu:duckdb_sql-0280581328",
+    "cpu:duckdb_sql-09109c4356",
+    "cpu:duckdb_sql-0cb8bb9628",
+    "cpu:duckdb_sql-0e962d2ea1",
+    "cpu:duckdb_sql-1023be5fec",
+    "cpu:duckdb_sql-16f7f25bcc",
+    "cpu:duckdb_sql-226182f51b",
+    "cpu:duckdb_sql-250cc84d3b",
+    "cpu:duckdb_sql-267ddda807",
+    "cpu:duckdb_sql-2a86849637"
+   ]
+  },
+  "gbt-dist/noise-high/ood/k8s": {
+   "tasks": 1681,
+   "stuck": 186,
+   "share": 0.11064842355740631,
+   "examples": [
+    "cpu:duckdb_sql-0ed43c797d@k8s",
+    "cpu:duckdb_sql-1023be5fec@k8s",
+    "cpu:duckdb_sql-1e9d72b122@k8s",
+    "cpu:duckdb_sql-226182f51b@k8s",
+    "cpu:duckdb_sql-228a306a59@k8s",
+    "cpu:duckdb_sql-250cc84d3b@k8s",
+    "cpu:duckdb_sql-3340bc45bf@k8s",
+    "cpu:duckdb_sql-357ed682fc@k8s",
+    "cpu:duckdb_sql-3a58ed8c8c@k8s",
+    "cpu:duckdb_sql-3c3ef6da75@k8s"
+   ]
   }
  },
  "contrast": {
@@ -778,43 +1081,43 @@
     0.0156526732391255
    ]
   },
+  "rules-sized:oracle - gbt-dist:self": {
+   "task": [
+    -0.28146198673202105,
+    -0.3117321965541411,
+    -0.25218831185315843
+   ],
+   "family": [
+    -0.28146198673202105,
+    -0.9154941857243526,
+    0.05433514459863254
+   ]
+  },
   "rules-sized:oracle - pool-jev-pointer": {
    "task": [
     -0.06956914612071124,
-    -0.09046108585166363,
-    -0.04909523900760265
+    -0.09008933575251153,
+    -0.04802879213295633
    ],
    "family": [
     -0.06956914612071124,
-    -0.4506958243244269,
-    0.11601875753934882
+    -0.4681273045455265,
+    0.1155074126398153
    ]
   },
   "rules-sized:self - rl-pointer-argmax": {
    "task": [
     -0.053669585886499616,
-    -0.07371821693533163,
-    -0.03234490066592704
+    -0.07360241119530783,
+    -0.03300118603070569
    ],
    "family": [
     -0.053669585886499616,
-    -0.3734356458424435,
-    0.1495389560183477
+    -0.3925801744014031,
+    0.15508594291870573
    ]
   },
   "rules-sized:self - gate-rl-pointer": {
-   "task": [
-    -0.05447161588728656,
-    -0.07240895854875125,
-    -0.03557159613774173
-   ],
-   "family": [
-    -0.05447161588728656,
-    -0.20011824595414082,
-    0.061541957680512564
-   ]
-  },
-  "rules-sized:self - rl-pointer": {
    "task": [
     -0.05447161588728656,
     -0.07318038938643541,
@@ -826,112 +1129,160 @@
     0.054755826692367615
    ]
   },
+  "rules-sized:self - rl-pointer": {
+   "task": [
+    -0.05447161588728656,
+    -0.0724558508721381,
+    -0.03575838107562316
+   ],
+   "family": [
+    -0.05447161588728656,
+    -0.18352674345492687,
+    0.05829554453790478
+   ]
+  },
+  "rules-sized:self - gbt-dist:self": {
+   "task": [
+    -0.2727078608062553,
+    -0.3037693406121019,
+    -0.2410074034355739
+   ],
+   "family": [
+    -0.2727078608062553,
+    -1.0088514717674588,
+    0.092911751469489
+   ]
+  },
   "rules-sized:self - pool-jev-pointer": {
    "task": [
     -0.060815020194945446,
-    -0.08294857962628699,
-    -0.03852934527357373
+    -0.08365604480448523,
+    -0.038902540615592465
    ],
    "family": [
     -0.060815020194945446,
-    -0.4658045878082298,
-    0.14971850127116035
+    -0.5150364702688608,
+    0.15565569524805858
    ]
   },
   "rules-sized:noise-base - rl-pointer-argmax": {
    "task": [
     -0.02878532237367655,
-    -0.04823357943791968,
-    -0.009085389222570475
+    -0.04799065663084868,
+    -0.009183481947121725
    ],
    "family": [
     -0.02878532237367655,
-    -0.3270971886653591,
-    0.13694655950211487
+    -0.313282488725474,
+    0.14136214720191662
    ]
   },
   "rules-sized:noise-base - gate-rl-pointer": {
    "task": [
     -0.029587352374463492,
-    -0.046477791523474254,
-    -0.01109513078959977
+    -0.046845200107878425,
+    -0.012530490538485992
    ],
    "family": [
     -0.029587352374463492,
-    -0.1454631236658941,
-    0.05263616177111948
+    -0.14410773494071663,
+    0.04848436618854215
    ]
   },
   "rules-sized:noise-base - rl-pointer": {
    "task": [
     -0.029587352374463492,
-    -0.046520675661744566,
-    -0.011885949458137408
+    -0.04626096977575049,
+    -0.012154713817741284
    ],
    "family": [
     -0.029587352374463492,
-    -0.13575332339454066,
-    0.04984395681400658
+    -0.1284134616540689,
+    0.045786070402994115
+   ]
+  },
+  "rules-sized:noise-base - gbt-dist:self": {
+   "task": [
+    -0.24782359729343223,
+    -0.2775995527997611,
+    -0.21789171484189876
+   ],
+   "family": [
+    -0.24782359729343223,
+    -0.9192726405775484,
+    0.10339140606488136
    ]
   },
   "rules-sized:noise-base - pool-jev-pointer": {
    "task": [
     -0.03593075668212241,
-    -0.058716089771925904,
-    -0.014509285243368749
+    -0.057400543463168294,
+    -0.01422780491667712
    ],
    "family": [
     -0.03593075668212241,
-    -0.4717185908952419,
-    0.1645783448268301
+    -0.44046272732701686,
+    0.17092015027974092
    ]
   },
   "rules-sized:noise-high - rl-pointer-argmax": {
    "task": [
     0.057579666188311444,
-    0.03601518838475685,
-    0.07896268215804661
+    0.036347621392888226,
+    0.078992587531093
    ],
    "family": [
     0.057579666188311444,
-    -0.21504387326748423,
-    0.24160698582565548
+    -0.2506238771294082,
+    0.2501660648595845
    ]
   },
   "rules-sized:noise-high - gate-rl-pointer": {
    "task": [
     0.05677763618752451,
-    0.038518160841124034,
-    0.07629972204272163
+    0.036634234401891896,
+    0.07672338940309671
    ],
    "family": [
     0.05677763618752451,
-    -0.06425496116015812,
-    0.15103959865303992
+    -0.0716700909413745,
+    0.15026267201705454
    ]
   },
   "rules-sized:noise-high - rl-pointer": {
    "task": [
     0.05677763618752451,
-    0.039163647282862014,
-    0.07596956598280191
+    0.03654330174606043,
+    0.07500126855145144
    ],
    "family": [
     0.05677763618752451,
-    -0.07246112074498175,
-    0.15282476231835676
+    -0.0741889370992368,
+    0.15147215355353197
+   ]
+  },
+  "rules-sized:noise-high - gbt-dist:self": {
+   "task": [
+    -0.1614586087314442,
+    -0.19310607936542973,
+    -0.12981063730989323
+   ],
+   "family": [
+    -0.1614586087314442,
+    -0.8114241433114293,
+    0.2103192631064662
    ]
   },
   "rules-sized:noise-high - pool-jev-pointer": {
    "task": [
     0.05043423187986565,
-    0.027897325220839073,
-    0.07350560086155483
+    0.027579177042105503,
+    0.07439256527754826
    ],
    "family": [
     0.05043423187986565,
-    -0.37793253402135707,
-    0.27210418933520136
+    -0.360952131882654,
+    0.27104969878656604
    ]
   }
  },
@@ -941,7 +1292,10 @@
   "rules:noise-high": 0.3401963339414473,
   "rules-sized:self": 0.09034836243593085,
   "rules-sized:noise-base": 0.2135783163930154,
-  "rules-sized:noise-high": 0.33815480844409695
+  "rules-sized:noise-high": 0.33815480844409695,
+  "gbt-dist:self": 0.07584050039093042,
+  "gbt-dist:noise-base": 0.10637650942576665,
+  "gbt-dist:noise-high": 0.20150291025975153
  },
  "best_model_ood_k8s_warm": {
   "name": "rl-pointer-argmax",

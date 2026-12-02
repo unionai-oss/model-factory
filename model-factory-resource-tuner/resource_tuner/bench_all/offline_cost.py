@@ -1229,8 +1229,10 @@ def tree_data(all_rows: list[dict]) -> dict:
         out[f"y_gpu:{s}"] = np.log2([max(r["peak_gpu_gib"], 0.1) for r in rows if r["source"] == "gpu"] or [1.0])
     ev = sorted((r for r in all_rows if dataset.usable(r) and r["split"] in ("test", "ood")), key=lambda r: r["run_id"])
     out["X:eval"] = arms._matrix(ev)
+    # as JSON metadata, not numpy strings: a fixed-width unicode array is as wide as the
+    # longest history, gigabytes over 23k rows (rt-ocost-treedata-2 never finished packing)
     for c in REPLAY_COLS:
-        out[f"eval:{c}"] = np.array([str(r.get(c) if r.get(c) is not None else "") for r in ev])
+        out[f"eval:{c}"] = [str(r.get(c) if r.get(c) is not None else "") for r in ev]
     out["run_ids_crc"] = _crc([r["run_id"] for r in ev])
     return out
 
