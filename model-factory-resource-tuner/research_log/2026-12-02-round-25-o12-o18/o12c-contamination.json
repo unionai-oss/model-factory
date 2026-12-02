@@ -1,0 +1,77 @@
+{
+ "k2s1": {
+  "jev-pointer/post-temperature": {
+   "n": 3952,
+   "mean_p_gpu": 0.0,
+   "p99_p_gpu": 0.0,
+   "max_p_gpu": 0.0,
+   "contaminated": 0.0,
+   "naive": 0.0
+  },
+  "jev-pointer/T=1": {
+   "n": 3952,
+   "mean_p_gpu": 0.0,
+   "p99_p_gpu": 0.0,
+   "max_p_gpu": 0.0,
+   "contaminated": 0.0,
+   "naive": 0.0,
+   "temperature": 1.0364851317741894
+  },
+  "rl-pointer/T=1": {
+   "n": 3952,
+   "mean_p_gpu": 0.0,
+   "contaminated": 0.0,
+   "temperature": 4.999999999999999
+  }
+ },
+ "k2s2": {
+  "jev-pointer/post-temperature": {
+   "n": 3952,
+   "mean_p_gpu": 7.338089575210842e-08,
+   "p99_p_gpu": 0.0,
+   "max_p_gpu": 9.000090000887973e-05,
+   "contaminated": 1.1736117115827933e-06,
+   "naive": 1.1740936867177254e-06
+  },
+  "jev-pointer/T=1": {
+   "n": 3952,
+   "mean_p_gpu": 2.731453257773051e-08,
+   "p99_p_gpu": 0.0,
+   "max_p_gpu": 3.34737644436256e-05,
+   "contaminated": 4.3696462724593746e-07,
+   "naive": 4.3703243091108845e-07,
+   "temperature": 1.0871072132797417
+  },
+  "rl-pointer/T=1": {
+   "n": 3952,
+   "mean_p_gpu": 4.86149385480316e-13,
+   "contaminated": 7.778390139592368e-12,
+   "temperature": 4.13173825256086
+  }
+ },
+ "k2s3": {
+  "jev-pointer/post-temperature": {
+   "n": 3952,
+   "mean_p_gpu": 0.0,
+   "p99_p_gpu": 0.0,
+   "max_p_gpu": 0.0,
+   "contaminated": 0.0,
+   "naive": 0.0
+  },
+  "jev-pointer/T=1": {
+   "n": 3952,
+   "mean_p_gpu": 0.0,
+   "p99_p_gpu": 0.0,
+   "max_p_gpu": 0.0,
+   "contaminated": 0.0,
+   "naive": 0.0,
+   "temperature": 1.0871072132797417
+  },
+  "rl-pointer/T=1": {
+   "n": 3952,
+   "mean_p_gpu": 0.0,
+   "contaminated": 0.0,
+   "temperature": 4.999999999999999
+  }
+ }
+}
