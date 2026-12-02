@@ -346,6 +346,10 @@ try:
     hwm = float(open(pd + "/hwm").read().strip() or 0) / 1024
 except Exception:
     pass
+try:  # the job's own result: RightSizeCPU workloads run for a time budget and report the work done (passes)
+    out["result"] = json.loads(open("/data/out/result.json").read()[:4000])
+except Exception:
+    pass
 out.update(rc=p.returncode, phase="job", wall_s=wall, stage_s=stage_s, stderr=(err or "")[-600:], own_hwm_mib=hwm,
            peak=S["peak"], stage_peak=S["stage_peak"], shmem_staged=shmem_staged, series=S["series"],
            memory_peak=rd(f"{CG}/memory.peak"), events=kv(f"{CG}/memory.events"),

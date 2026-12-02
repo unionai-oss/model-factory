@@ -768,7 +768,7 @@ async def k8sval3(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], mem: flyt
                   image: str, legs: str = "a,b,c", n_a: int = 300, n_b: int = 75, n_c_cpu: int = 100,
                   n_c_mem: int = 40, dry_run: bool = True, prefix: str = "", tag: str = "rt-k8sval-3",
                   concurrency: int = 14, max_need_mib: int = 10240, max_input_mib: int = 2048,
-                  max_wall_s: float = 900.0, seed: int = 25, max_rows: int = 0) -> str:
+                  max_wall_s: float = 900.0, seed: int = 25, max_rows: int = 0, keys: str = "") -> str:
     """C-1: plan, measure and replay. Returns gzipped JSON, base64: the sampled rows
     (compact), strata and weights, each approach's requests and simulated record, every
     measured container's record, and each approach's realized attempt sequence (C-1a).
@@ -864,6 +864,10 @@ async def k8sval3(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], mem: flyt
     samples = {"a": sample_a if "a" in legs_set else [], "b": sample_b if "b" in legs_set else [],
                "c": sample_c if "c" in legs_set else []}
     row_ids = sorted(set(samples["a"]) | set(samples["b"]) | set(samples["c"]))
+    rerun = json.loads(keys) if keys else None  # re-measure exactly these runs (keys of an earlier run)
+    if rerun is not None:
+        row_ids = sorted({k.split('|')[0] for k in rerun})
+        samples = {k: [x for x in v if x in set(row_ids)] for k, v in samples.items()}
     if max_rows:
         row_ids = row_ids[:max_rows]
         samples = {k: [x for x in v if x in set(row_ids)] for k, v in samples.items()}
@@ -1004,6 +1008,21 @@ async def k8sval3(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], mem: flyt
         await asyncio.gather(*(run_pod(g) for g in groups))
 
     # round 0: every planned run; then the controller's retries, round by round
+    if rerun is not None:
+        want = set(rerun)
+        extra = {}  # an escalation's later attempt is not in the first-round plan: rebuild it from its key
+        for k in want:
+            rid, leg, *rest = k.split("|")
+            if leg == "a":
+                m, c = int(rest[0]), int(rest[1])
+                extra[k] = c1_spec(by_id[rid], uploads[rid], grid.MEMORY_GRID_MIB[m], grid.CPU_GRID[c], k, "a", m=m, c=c)
+        planned = {s["key"]: s for rid in row_ids for s in specs_for(rid, uploads[rid])}
+        await run_round([planned.get(k) or extra[k] for k in sorted(want) if k in planned or k in extra])
+        out["meta"]["rerun_keys"] = len(want)
+        out.update(results=results, ladders={}, pods=pod_log)
+        body = base64.b64encode(gzip.compress(json.dumps(out, default=float).encode())).decode()
+        await asyncio.to_thread(pod_probe._put_s3, prefix + "out.b64", body)
+        return body
     await run_round([s for rid in row_ids for s in specs_for(rid, uploads[rid])])
     ladders = {rid: {a: [f"{rid}|a|{m}|{c}"] for a, (m, c, _g) in requests[rid].items()} for rid in samples["a"]}
     rounds = 1
