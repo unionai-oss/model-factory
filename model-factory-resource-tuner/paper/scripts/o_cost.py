@@ -434,7 +434,8 @@ def o14(eng, base, seeds, rows, sh) -> dict:
     out = {"tab_cold": {}, "repro": {}, "ratchet": sh["ratchet"], "contrast": {}, "changed": {}}
     modes = ("oracle", "self", "noise-base", "noise-high")
     full = {}
-    for a in ("rules", "rules-sized", "gbt-dist"):
+    have = [a for a in ("rules", "rules-sized", "gbt-dist") if f"pick:{a}:oracle" in sh]
+    for a in have:
         for mode in modes:
             p = seeds["k2s1"].stored[a].copy()
             p[sub] = sh[f"pick:{a}:{mode}"]
@@ -445,7 +446,7 @@ def o14(eng, base, seeds, rows, sh) -> dict:
     cells = [(split, plat, cold) for split in SPLITS for plat in ("k8s", "flyte") for cold in (True, False)]
     for v in oc.LEAD:
         for mode in modes:
-            if v in ("rules", "rules-sized", "gbt-dist"):
+            if v in have:
                 picks = {"k2s1": full[(v, mode)]}
             elif mode == "oracle":
                 picks = {t: sd.stored[v] for t, sd in seeds.items()}
@@ -466,10 +467,13 @@ def o14(eng, base, seeds, rows, sh) -> dict:
 
     rs = {mode: ratios(full[("rules-sized", mode)]) for mode in modes}
     models = {v: np.mean([ratios(sd.stored[v]) for sd in seeds.values()], axis=0) for v in oc.TRAINED}
-    models["gbt-dist:self"] = ratios(full[("gbt-dist", "self")])
+    if "gbt-dist" in have:
+        models["gbt-dist:self"] = ratios(full[("gbt-dist", "self")])
     best = min(models, key=lambda v: models[v].mean())
     for mode in modes:
-        for v in (best, "gate-rl-pointer", "gbt-dist:self", "pool-jev-pointer"):
+        for v in dict.fromkeys((best, "gate-rl-pointer", "rl-pointer", "gbt-dist:self", "pool-jev-pointer")):
+            if v not in models:
+                continue
             d = rs[mode] - models[v]
             out["contrast"][f"rules-sized:{mode} - {v}"] = {
                 "task": _boot(d, task[rws], rng), "family": _boot(d, fam[rws], rng)}

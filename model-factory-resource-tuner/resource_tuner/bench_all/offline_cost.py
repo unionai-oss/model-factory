@@ -1110,25 +1110,30 @@ async def ocost_base(corpus: flyte.io.File, workers: int = 8) -> str:
     return pack(await asyncio.to_thread(base_bundle, rows, workers))
 
 
-def selfhist_bundle(all_rows: list[dict], workers: int = 8, seed: int = 0) -> dict:
+def selfhist_bundle(all_rows: list[dict], workers: int = 8, seed: int = 0, trees: bool = True) -> dict:
     """O-14: rules, rules-sized and the trees (refit, deterministic) on test and unseen, with
     the stored (oracle) history, with self-generated history (``replay``), and with the stored
     history plus test-retest noise (``NOISE``). Picks are aligned to the test+unseen rows in
-    run_id order; ratchet counts per approach, split and platform."""
+    run_id order; ratchet counts per approach, split and platform. ``trees=False`` skips the
+    trees (their 57 quantile models take over an hour to refit on 4 cores)."""
     splits = dataset.by_split(all_rows)
     rows = sorted((r for r in all_rows if dataset.usable(r) and r["split"] in ("test", "ood")),
                   key=lambda r: r["run_id"])
     ids = [r["run_id"] for r in rows]
     out: dict = {"run_ids": np.array(ids), "run_ids_crc": _crc(ids)}
     states = {}
-    for arm in ("rules", "rules-sized", "gbt-dist"):
+    import time
+
+    t0 = time.time()
+    for arm in ("rules", "rules-sized", "gbt-dist")[:3 if trees else 2]:
         fit, _predict = arms.ARMS[arm]
         states[arm] = fit(splits["train"], splits["val"])
+        print(f"[selfhist] fit {arm} {time.time() - t0:.0f}s", flush=True)
     out["knobs"] = {"rules": states["rules"], "rules-sized": states["rules-sized"],
-                    "gbt-dist": {"threshold": states["gbt-dist"]["threshold"]}}
+                    "gbt-dist": {"threshold": states["gbt-dist"]["threshold"]} if trees else None}
     # the trees: everything but the history features is fixed per row; compute it once
     names = features.feature_names()
-    base_feats = _feats(rows, workers)
+    base_feats = _feats(rows, workers) if trees else {}
 
     def tree_predict(batch: list[dict]) -> dict:
         X = np.array([[({**base_feats[r["run_id"]], **features.history_features(
@@ -1139,6 +1144,8 @@ def selfhist_bundle(all_rows: list[dict], workers: int = 8, seed: int = 0) -> di
     predictors = {"rules": lambda b: arms.predict_rules(states["rules"], b),
                   "rules-sized": lambda b: arms.predict_rules_sized(states["rules-sized"], b),
                   "gbt-dist": tree_predict}
+    if not trees:
+        predictors.pop("gbt-dist")
     rng = np.random.default_rng(seed)
     noisy = {lvl: {r["run_id"]: noisy_history(json.loads(r.get("history_json") or "[]"), rng, NOISE[lvl]) for r in rows}
              for lvl in NOISE}
@@ -1154,6 +1161,7 @@ def selfhist_bundle(all_rows: list[dict], workers: int = 8, seed: int = 0) -> di
                     pk.update(pred(use[i:i + 2000]))
                 recs = {r["run_id"]: scoring.observe(r, (pk[r["run_id"]]["mem_idx"], pk[r["run_id"]]["cpu_idx"],
                                                          pk[r["run_id"]]["gpu_idx"]))["record"] for r in rows}
+            print(f"[selfhist] {a} {mode} {time.time() - t0:.0f}s", flush=True)
             out[f"pick:{a}:{mode}"] = np.array([[pk[i]["mem_idx"], pk[i]["cpu_idx"], pk[i]["gpu_idx"]] for i in ids],
                                                dtype=np.int16)
             for split in ("test", "ood"):
@@ -1180,12 +1188,12 @@ def _tree_decode(state: dict, X: np.ndarray, batch: list[dict]) -> dict:
 
 
 @allbench_env.task(report=False)
-async def ocost_selfhist(corpus: flyte.io.File, workers: int = 8) -> str:
+async def ocost_selfhist(corpus: flyte.io.File, workers: int = 8, trees: bool = True) -> str:
     """``selfhist_bundle`` on a release's corpus, packed, inline."""
     import asyncio
 
     rows = await read_rows(corpus)
-    return pack(await asyncio.to_thread(selfhist_bundle, rows, workers))
+    return pack(await asyncio.to_thread(selfhist_bundle, rows, workers, 0, trees))
 
 
 __all__ = ["Engine", "Setting", "NEUTRAL", "Tuner", "lhs_settings", "replay", "ratchet"]
