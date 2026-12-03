@@ -445,8 +445,13 @@ async def private_aggregate(eval_corpus: flyte.io.File, arm_dirs: list[flyte.io.
 
 @private_driver_env.task(report=False, timeout=flyte.Timeout(max_runtime=12 * 3600))
 async def score_private(eval_corpus: flyte.io.File, k8s_corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir],
-                        trees: flyte.io.File, dry_run: int = 0, publish: bool = True) -> str:
-    """The sealed scorer: aggregates only (published as ``rt-private-score`` unless a dry run)."""
+                        trees: flyte.io.File, dry_run: int = 0, publish: bool = True, on_demand: bool = False) -> str:
+    """The sealed scorer: aggregates only (published as ``rt-private-score`` unless a dry run).
+    ``on_demand``: the CPU steps off spot (the spot c5.4xlarge pool can sit full for an hour,
+    e.g. while H-2's own measurement holds it)."""
+    def cpu(t):
+        return t.override(interruptible=False) if on_demand else t
+
     metas = await _metas(arm_dirs)
     missing = [a for a in ("static", "rules", "rules-sized", "gbt-dist", "pool", "gate", *LM_MODELS) if a not in metas]
     if missing:
@@ -456,13 +461,13 @@ async def score_private(eval_corpus: flyte.io.File, k8s_corpus: flyte.io.File, a
     bounds = [(lo, min(lo + LM_CHUNK, n)) for lo in range(0, n, LM_CHUNK)]
     lm_tasks = {a: [private_lm(corpus=eval_corpus, model_dir=metas[a][0], lo=lo, hi=hi, dry_run=dry_run)
                     for lo, hi in bounds] for a in LM_MODELS}
-    gbt_t = private_gbt(eval_corpus=eval_corpus, k8s_corpus=k8s_corpus, arm_dirs=arm_dirs, dry_run=dry_run)
-    g9_t = private_g9(eval_corpus=eval_corpus, k8s_corpus=k8s_corpus, arm_dirs=arm_dirs, dry_run=dry_run)
+    gbt_t = cpu(private_gbt)(eval_corpus=eval_corpus, k8s_corpus=k8s_corpus, arm_dirs=arm_dirs, dry_run=dry_run)
+    g9_t = cpu(private_g9)(eval_corpus=eval_corpus, k8s_corpus=k8s_corpus, arm_dirs=arm_dirs, dry_run=dry_run)
     res = await asyncio.gather(gbt_t, g9_t, *lm_tasks["jev-pointer"], *lm_tasks["rl-pointer"])
     gbt, g9 = res[0], res[1]
     k = len(bounds)
     lm_jev, lm_rl = list(res[2:2 + k]), list(res[2 + k:])
-    out = await private_aggregate(eval_corpus=eval_corpus, arm_dirs=arm_dirs, trees=trees, gbt=gbt, g9=g9,
+    out = await cpu(private_aggregate)(eval_corpus=eval_corpus, arm_dirs=arm_dirs, trees=trees, gbt=gbt, g9=g9,
                                   lm_jev=lm_jev, lm_rl=lm_rl, dry_run=dry_run)
     if publish and not dry_run:
         path = os.path.join(tempfile.mkdtemp(prefix="h2s-"), "score.json")

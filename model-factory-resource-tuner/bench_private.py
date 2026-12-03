@@ -2,9 +2,9 @@
 
     uv run python bench_private.py corpus <run name> [<tasks per family> [nopublish]]
         # generate -> measure (RightSizeCPU big-1 pairs) -> k8s-2 rows; publishes rt-private-*
-    uv run python bench_private.py dry <run name> <n test runs>
+    uv run python bench_private.py dry <run name> <n test runs> [ondemand]
         # the sealed scorer on n k8s-2 test runs (+ twins), with reproduction checks; not private
-    uv run python bench_private.py look <run name> <corpus run name>
+    uv run python bench_private.py look <run name> <corpus run name> [ondemand]
         # THE look: the sealed scorer on the private corpus; publishes rt-private-score
     uv run python bench_private.py report <score run name> <out dir>
         # the look's aggregates (inline output, no per-pod row) -> <out dir>/h2-score.json, h2-score.md
@@ -74,13 +74,14 @@ def frozen_inputs():
     return corpus, dirs, _out(TREES_RUN)
 
 
-def launch_score(name: str, eval_corpus, dry_run: int):
+def launch_score(name: str, eval_corpus, dry_run: int, on_demand: bool = False):
     import flyte
 
     corpus, dirs, trees = frozen_inputs()
     print(f"k8s-2 corpus {corpus.path}; {len(dirs)} arm dirs; trees {trees.path}", flush=True)
     r = flyte.with_runcontext(name=name).run(score_private, eval_corpus=eval_corpus or corpus, k8s_corpus=corpus,
-                                             arm_dirs=dirs, trees=trees, dry_run=dry_run, publish=not dry_run)
+                                             arm_dirs=dirs, trees=trees, dry_run=dry_run, publish=not dry_run,
+                                             on_demand=on_demand)
     print("score", r.url, flush=True)
 
 
@@ -99,7 +100,7 @@ if __name__ == "__main__":
         launch_corpus(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 0,
                       not (len(sys.argv) > 4 and sys.argv[4] == "nopublish"))
     elif cmd == "dry":
-        launch_score(sys.argv[2], None, int(sys.argv[3]))
+        launch_score(sys.argv[2], None, int(sys.argv[3]), "ondemand" in sys.argv[4:])
     elif cmd == "report":
         import json
         import os
@@ -114,6 +115,6 @@ if __name__ == "__main__":
             f.write(markdown(agg))
         print(markdown(agg))
     elif cmd == "look":
-        launch_score(sys.argv[2], private_corpus_file(sys.argv[3]), 0)
+        launch_score(sys.argv[2], private_corpus_file(sys.argv[3]), 0, "ondemand" in sys.argv[4:])
     else:
         raise SystemExit(__doc__)
