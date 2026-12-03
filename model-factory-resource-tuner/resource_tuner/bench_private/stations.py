@@ -48,6 +48,12 @@ SHARD_MAX_RUNTIME_S = 1800
 #: itself are two of them, and other work in the project shares the rest.
 CONCURRENCY = 24
 KEEP = ("run_id", "harness_code", "inputs_json", "seed")
+#: big-1's pair pod plus a /dev/shm sized to the pod (``shm="auto"``): Kubernetes' default 64 MiB
+#: /dev/shm kills every ``shm_reduce`` task that shares its matrix through
+#: ``multiprocessing.shared_memory`` (SIGBUS, "no status (killed?)"; pilot rt-private-pilot-1).
+PAIR_RESOURCES = flyte.Resources(cpu=15, memory="24Gi", disk="60Gi", shm="auto")
+#: H-2's own cache version for the measurement shards (the pilot's shm failures are not reused).
+MEASURE_CACHE = flyte.Cache(behavior="override", version_override="h2-measure-shm-v1")
 
 
 def _log(msg: str) -> None:
@@ -60,7 +66,8 @@ async def measure_runs(rows: list[dict], shard_size: int = SHARD_SIZE, concurren
     that strands an attempt becomes a retry). A shard that fails every attempt is recorded, not
     raised: its runs become "shard lost" rows."""
     shards = shard(rows, KEEP, shard_size)
-    task = measure_cpu_pair_shard.override(retries=retries, timeout=flyte.Timeout(max_runtime=SHARD_MAX_RUNTIME_S))
+    task = measure_cpu_pair_shard.override(retries=retries, timeout=flyte.Timeout(max_runtime=SHARD_MAX_RUNTIME_S),
+                                           resources=PAIR_RESOURCES, cache=MEASURE_CACHE)
     sem = asyncio.Semaphore(concurrency)
     measured: dict[str, dict] = {}
     lost: list[str] = []

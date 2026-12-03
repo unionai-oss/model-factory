@@ -90,6 +90,20 @@ def test_eval_rows(k8s_rows, private_rows):
     assert all(r["run_id"].removesuffix("@k8s") in ids for r in dry)
 
 
+def test_parallel_gbt_dist_is_the_arm(k8s_rows, private_rows):
+    """``score_stations.fit_gbt_dist`` (worker processes, stored threshold) predicts what
+    ``arms.fit_gbt_dist`` (the k8s-2 arm) predicts."""
+    splits = dataset.by_split(k8s_rows)
+    fit, predict = arms.ARMS["gbt-dist"]
+    ref = fit(splits["train"], splits["val"])
+    mine = ss.fit_gbt_dist(splits["train"], ref["threshold"], 2)
+    a, b = predict(ref, private_rows), predict(mine, private_rows)
+    for rid in a:
+        assert [a[rid][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")] == [b[rid][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")]
+        for x, y in zip(a[rid]["probs"], b[rid]["probs"]):
+            assert np.allclose(x, y, atol=1e-6)
+
+
 def _fake_probs(n: int, rng) -> dict:
     return {f"P{a}": rng.dirichlet(np.ones(s), n) for a, s in enumerate(policy.SIZES)}
 

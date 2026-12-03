@@ -4,9 +4,9 @@
     score_private        driver: the four children below, then the aggregates
       private_lm         a frozen decision model's calibrated distributions on the evaluated
                          rows (T4, on demand: there is no spot T4 pool), in chunks, cached
-      private_gbt        ``gbt-dist`` refit on k8s-2's train/val exactly as ``fit_all_arm`` fit it
-                         (deterministic: ``random_state=0``; its arm stores predictions, not
-                         models), read out on the evaluated rows
+      private_gbt        ``gbt-dist`` refit on k8s-2's training rows with ``arms.fit_gbt_dist``'s
+                         estimators (deterministic: ``random_state=0``; its arm stores predictions,
+                         not models) and its stored threshold, read out on the evaluated rows
       private_g9         G-9 trees' final model refit on k8s-2's training rows exactly as
                          ``g8_g9.g9_trees_run`` fit it; the evaluated rows' rule, residual
                          quantiles, P(GPU) and kNN distance; the gate's kNN signal; the k8s-2
@@ -70,7 +70,7 @@ private_driver_env = flyte.TaskEnvironment(
     depends_on=[private_lm_env, private_score_env, private_env],
 )
 #: Bump when what a step computes changes (a relaunch otherwise resumes from the cache).
-CACHE = flyte.Cache(behavior="override", version_override="h2-score-v1")
+CACHE = flyte.Cache(behavior="override", version_override="h2-score-v2")
 LM_CHUNK = 1500
 LM_MODELS = ("jev-pointer", "rl-pointer")
 DRY_SEED = 0
@@ -142,22 +142,48 @@ async def private_lm(corpus: flyte.io.File, model_dir: flyte.io.Dir, lo: int, hi
                                                 P2=P[2].astype(np.float32), seconds=np.array(time.time() - t0)))
 
 
-@private_score_env.task(report=False, cache=CACHE, retries=6, timeout=flyte.Timeout(max_runtime=4 * 3600))
+def fit_gbt_dist(train: list[dict], threshold: float, workers: int) -> dict:
+    """``arms.fit_gbt_dist``'s state on ``train``, its 58 models fit in parallel worker processes
+    (``offline_lofo._fit_job``: the same estimators, one OpenMP thread each), with the stored
+    no-GPU threshold instead of re-tuning it on val (it is a frozen knob)."""
+    X = all_arms._matrix(train)
+    gpu = np.array([r["source"] == "gpu" for r in train])
+    d = tempfile.mkdtemp(prefix="h2gbt-")
+    p_all, p_cpu, p_gpu = (os.path.join(d, f"{k}.npz") for k in ("all", "cpu", "gpu"))
+    np.savez(p_all, X=X, y=gpu)
+    np.savez(p_cpu, X=X[~gpu], y_mem=np.log2([r["need_mib"] for r in train if r["source"] != "gpu"]),
+             y_cpu=np.log2([max(r["need_cores"], 0.05) for r in train if r["source"] != "gpu"]))
+    np.savez(p_gpu, X=X[gpu], y_gpu=np.log2([max(r["peak_gpu_gib"], 0.1) for r in train if r["source"] == "gpu"]))
+    jobs = [(p_all, "clf", None)] + [(p, k, q) for p, k in ((p_cpu, "mem"), (p_cpu, "cpu"), (p_gpu, "gpu"))
+                                     for q in DIST_QUANTILES]
+    state: dict = {"levels": list(DIST_QUANTILES), "mem": {}, "cpu": {}, "gpu": {}, "threshold": float(threshold)}
+    pool = offline_lofo.make_pool(workers)
+    try:
+        for kind, q, model in pool.map(offline_lofo._fit_job, jobs):
+            if kind == "clf":
+                state["clf"] = model
+            else:
+                state[kind][q] = model
+    finally:
+        pool.shutdown()
+    for k in ("mem", "cpu", "gpu"):
+        state[k] = [state[k][q] for q in DIST_QUANTILES]
+    return state
+
+
+@private_score_env.task(report=False, cache=CACHE, retries=6, timeout=flyte.Timeout(max_runtime=2 * 3600))
 async def private_gbt(eval_corpus: flyte.io.File, k8s_corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir],
                       dry_run: int = 0) -> flyte.io.File:
-    """``gbt-dist`` refit (``fit_all_arm``: ``arms.ARMS['gbt-dist']`` on k8s-2's train and val)
-    and read out on the evaluated rows: its stored decode and its distributions."""
+    """``gbt-dist`` refit on k8s-2's training rows (``fit_gbt_dist``) and read out on the
+    evaluated rows: its stored decode (stored threshold) and its distributions."""
     splits = all_dataset.by_split(await read_rows(k8s_corpus))
     ev = eval_rows(await read_rows(eval_corpus), dry_run)
     metas = await _metas(arm_dirs)
-    fit, predict = all_arms.ARMS["gbt-dist"]
-    t0 = time.time()
-    state = await asyncio.to_thread(fit, splits["train"], splits["val"])
-    pred = predict(state, ev)
-    kn = all_stations.knobs(state)
     stored = metas["gbt-dist"][1].get("knobs", {})
-    check = {"knobs_equal_stored": json.dumps(kn, sort_keys=True, default=float) == json.dumps(stored, sort_keys=True, default=float),
-             "threshold": kn.get("threshold"), "stored_threshold": stored.get("threshold"), "fit_s": time.time() - t0}
+    t0 = time.time()
+    state = await asyncio.to_thread(fit_gbt_dist, splits["train"], float(stored["threshold"]), os.cpu_count() or 2)
+    pred = all_arms.ARMS["gbt-dist"][1](state, ev)
+    check = {"stored_knobs": stored, "fit_s": time.time() - t0, "n_train": len(splits["train"])}
     _log(json.dumps(check, default=float))
     P = [np.stack([np.asarray(pred[r["run_id"]]["probs"][a], dtype=float) for r in ev]) for a in range(3)]
     picks = np.array([[pred[r["run_id"]][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")] for r in ev], dtype=int)
