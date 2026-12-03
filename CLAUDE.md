@@ -126,7 +126,8 @@ cannot satisfy).
   set `max_runtime` near the expected duration so the timeout drives the retry.
 - GPUs: L40s:1 frequently at "max node group size"; A10G jobs can queue >1 h
   behind other projects; T4:1 (g4dn.xlarge, request <= 3 CPU / 13Gi) admits
-  quickly. `torch.cuda.is_bf16_supported()` says True on a T4 (it counts
+  quickly, but only on demand: there is no spot T4 pool, so a T4 task marked
+  `interruptible=True` never schedules. `torch.cuda.is_bf16_supported()` says True on a T4 (it counts
   emulation) -- check `get_device_capability()[0] >= 8`, else fp16 + GradScaler.
 - Read action failure/scheduling reasons from `Action.details()` ->
   `pb2.attempts[-1].clusterEvents`; the laptop has no data-plane S3 credentials,
