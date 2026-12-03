@@ -314,13 +314,15 @@ def calibrate_fold(rows_by_id: dict[str, dict], run_ids: list[str], lgs: list[np
 # ── environments ────────────────────────────────────────────────────────
 
 _ENV = {**cluster_env_vars(), "TOKENIZERS_PARALLELISM": "false", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
-#: T4 (fp16 + GradScaler: ``llm_arms._amp_dtype`` checks the device capability), on spot.
+#: T4 (fp16 + GradScaler: ``llm_arms._amp_dtype`` checks the device capability). On demand: the
+#: demo cluster has no spot GPU nodepool (rt-g15-train-a: "infeasible ... among its spot
+#: nodepools"); the short resumable chunks are what limit a lost node's cost.
 g15_train_env = flyte.TaskEnvironment(
     name="rt-g15-train",
     image=bench_gpu_image,
     resources=flyte.Resources(cpu=3, memory="13Gi", gpu="T4:1", disk="80Gi", shm="auto"),
     env_vars=_ENV,
-    interruptible=True,
+    interruptible=False,
 )
 g15_env = flyte.TaskEnvironment(
     name="rt-g15",
