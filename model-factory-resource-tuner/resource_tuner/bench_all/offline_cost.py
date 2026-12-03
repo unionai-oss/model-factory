@@ -39,6 +39,7 @@ import flyte
 import flyte.io
 
 from ..bench.common import read_rows
+from ..bench.arms import DIST_QUANTILES, _gbt, quantiles_to_cell_probs
 from ..bench.grid import LABEL_HEADROOM
 from ..bench.scoring import cost_matrix as gibh_cost_matrix
 from ..bench_cpu import scoring as cpu_scoring
@@ -1231,7 +1232,6 @@ def selfhist_bundle(all_rows: list[dict], workers: int = 8, seed: int = 0, trees
 
 def _tree_decode(state: dict, X: np.ndarray, batch: list[dict]) -> dict:
     """``arms.predict_gbt_dist`` on a precomputed feature matrix."""
-    from ..bench.arms import quantiles_to_cell_probs
 
     levels = np.array(state["levels"])
     p_gpu = state["clf"].predict_proba(X)[:, 1]
@@ -1300,7 +1300,6 @@ def fit_trees(td: dict, val_rows: list[dict]) -> dict:
     and threshold tuning), so the refit equals the stations' trees."""
     from sklearn.ensemble import HistGradientBoostingClassifier
 
-    from ..bench.arms import DIST_QUANTILES, _gbt
 
     X, g = td["X:train"], td["is_gpu:train"].astype(bool)
     clf = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.06, random_state=0).fit(X, g)

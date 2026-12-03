@@ -631,6 +631,7 @@ async def validate_pods(mem: flyte.io.File, cpu: flyte.io.File, image: str, n_pe
 # ``prefix``, so a re-run with the same prefix resumes instead of re-measuring.
 
 from . import sim2real as s2r  # noqa: E402
+from .offline_sim import is_mmap  # noqa: E402
 
 #: The largest memory limit one job container is given. A request above it is run at it
 #: (``mem_run``) and priced at the request: rows are capped at ``max_need_mib`` (10 GiB),
@@ -778,8 +779,6 @@ async def k8sval3(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], mem: flyt
     boundary {label, -1, -2} x 3, ``c`` CPU limits {label, cheapest, one below, half the
     label} x 2. ``dry_run``: the plan and its size only, nothing launched."""
     import hashlib
-
-    from .offline_sim import is_mmap
 
     t_start = time.time()
     legs_set = set(legs.split(","))

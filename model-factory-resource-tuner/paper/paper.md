@@ -44,7 +44,8 @@ cheapest request on Job pods ({{mTestPoolDec|11.9}}%, against {{mTestSized|44.5}
 input size and reads the pod spec), but clustered by family they cannot be separated from two other trained
 approaches, and in total dollars the trees pooled with the RL model spend least (17.8% more than the cheapest
 requests). The RL stage's gain is an artifact of the read-out: decoded by expected cost, the supervised model
-alone reaches 9.0--10.1% on familiar programs, below RL read by argmax (13.1--13.6%). On held-out families the
+alone reaches 9.0--10.1% on familiar programs, below RL read by argmax (13.1--13.6%), and no fine-tuning toward
+the cost, sampled or exact, improves on it. On held-out families the
 ranking depends on the cost model. Holding out each of the 33 families in turn, the rule has a lower regret than
 the trees on 20 of them (48.6% against 83.6% on average). Against the language models, which only the seven
 held-out families can test, the rule and the best trained approach are within two points on average at the
@@ -117,7 +118,8 @@ The contributions are a benchmark and a first set of models trained on it (@fig:
    written in the prompt, trained with cross-entropy and then with reinforcement learning against the cost
    (@sec:methods). We compare them with static requests, two rules, a zero-shot 27B model, opinion
    pools and a novelty gate (@sec:results). Read out by expected cost, the supervised model does better than
-   the RL model, so RL is a baseline here, not an improvement (@sec:res-decode).
+   the RL model, and so does every cost-targeted fine-tuning we tried, so RL is a baseline here, not an
+   improvement (@sec:res-decode).
 5. **An open release.** The dataset, with prompts, features and every approach's requests, and the
    trained models, with standalone inference code, will be released on the Hugging Face Hub, and the benchmark
    itself is a Flyte factory that rebuilds only what changed (@sec:release).
@@ -1121,8 +1123,52 @@ points with task-clustered intervals that exclude zero, and below RL decoded the
 RL stage's gain over the supervised model on familiar code is therefore an artifact of the read-out: RL learned
 part of what a cost-aware read-out does, and the supervised model read that way does better. On held-out families
 the two are level (RL 0.3--2.1 points behind). We keep RL as a baseline; it is not an improvement in the model, and
-a model trained toward the cost itself, such as one trained on the cheapest request, is the comparison still to
-make.
+fine-tuning toward the cost does not help either. Starting from the same supervised model, with RL's prompts and
+steps, we trained two alternatives (@tab:costtrain). Cross-entropy to the cheapest request is worse at every
+read-out (27.3% by argmax, 16.8% by expected cost on familiar code). Minimizing the exact expected cost over the
+full request space, with no sampling, reproduces RL: by argmax it is 1.3--1.8 points behind RL, and decoded by
+expected cost it beats RL by 1.0--3.4. Capping the cost ratio at 20 makes no difference, and weighting rows by
+their dollar cost gives the steadiest expected-cost read-out. None of them beats the supervised model it started
+from once both are read by expected cost: on familiar code the order is the supervised model (9.0--10.1%), exact
+expected cost (10.2--12.2%), RL (12.3--13.8%) and the cheapest-request target (16.8%), on all three trainings, and
+on held-out families they are level. Sampled RL is therefore not part of the method; cost-sensitivity belongs in
+the read-out.
+
+The training-data comparison of @sec:res-training also depends on the read-out. A Job-only model trained on all
+18,053 training Job rows, matched in rows to the model trained on both pod types, is level with it on Job pods
+(test $-0.1$ / $+0.1$ / $-1.7$, held-out families $-3.8$ / $+0.5$ / $-1.1$ points; the family-clustered interval
+excludes zero on one training) and 3.5--4.8 points behind on Flyte pods. Read by expected cost, the 8--12-point
+held-out advantage of the model trained on both pod types becomes $-3.4$ / $+2.5$ / $+1.6$. The Flyte twin helps
+Flyte pods, not Jobs.
+
+::: table [tbp] {#tab:costtrain}
+```latex
+\centering\small
+```
+Fine-tuning the supervised decision model toward the cost (seed 1 / 2 / 3; the cheapest-request target seed 1
+only, not within 2 points of the leader). Job regret (%), six-attempt scorer; every model starts from the same
+supervised checkpoint and uses RL's 6,000 prompts and step count.
+```latex
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+training after the supervised stage & read-out & test & unseen \\
+\midrule
+none (supervised) & expected cost & \textbf{9.2 / 9.0 / 10.1} & 32.1 / 29.0 / 29.9 \\
+RL (sampled, K = 16) & argmax & 13.5 / 13.6 / 13.1 & 50.9 / 51.5 / 45.5 \\
+ & expected cost & 12.3 / 12.3 / 13.8 & 32.4 / 30.2 / 31.9 \\
+cross-entropy to the cheapest request & argmax & 27.3 & 66.4 \\
+ & expected cost & 16.8 & 36.2 \\
+exact expected cost, ratio capped at 20 & argmax & 14.8 / 15.2 / 14.9 & --- \\
+ & expected cost & 10.4 / 10.3 / 12.2 & 31.1 / 29.2 / 30.3 \\
+exact expected cost, uncapped & argmax & 14.7 / 15.4 / 14.9 & --- \\
+ & expected cost & 10.4 / 10.4 / 12.2 & 31.0 / 29.1 / 30.3 \\
+exact expected cost, dollar-weighted & argmax & 17.5 / 17.8 / 16.6 & --- \\
+ & expected cost & 10.2 / 10.2 / 10.4 & 30.7 / 31.1 / 30.0 \\
+\bottomrule
+\end{tabular}}
+```
+:::
 
 Two caveats limit the read-out. The first is how it prices outcomes. Pricing each label cell by a synthetic pod
 instead of the validation pods gives the decision model 14.5--15.6%, level with RL read by argmax or just above it,
@@ -1324,8 +1370,9 @@ unseen families the order reverses: the model trained on both pod types is ahead
 {{diffUnseenDecDecJobCI|[-10.5, -6.3]}}, and by 9.3 and 12.5 points on seeds 2 and 3. Both models saw the same
 workloads (@sec:methods), so this is not more distinct data: the comparison is a Flyte twin of each Job row against
 a second epoch of the same Job row. On familiar programs the twin adds nothing for Jobs; on new families it helps
-on every seed. A Job-only model trained on as many distinct Job rows as the both-pod-types model saw rows would
-separate workload diversity from the twin's information; we have not trained it.
+on every seed with the paper's read-out. Read by expected cost, the gap is $-3.4$ / $+2.5$ / $+1.6$ points, and a
+Job-only model trained on all training Jobs, matched in rows, is level with the model trained on both pod types on
+Job pods (@sec:res-decode): the twin helps Flyte pods, not Jobs.
 
 ::: table [tbp] {#tab:training}
 ```latex

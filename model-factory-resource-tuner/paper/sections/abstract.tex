@@ -19,7 +19,8 @@ cheapest request on Job pods (\mTestPoolDec\%, against \mTestSized\% for a rule 
 input size and reads the pod spec), but clustered by family they cannot be separated from two other trained
 approaches, and in total dollars the trees pooled with the RL model spend least (17.8\% more than the cheapest
 requests). The RL stage's gain is an artifact of the read-out: decoded by expected cost, the supervised model
-alone reaches 9.0--10.1\% on familiar programs, below RL read by argmax (13.1--13.6\%). On held-out families the
+alone reaches 9.0--10.1\% on familiar programs, below RL read by argmax (13.1--13.6\%), and no fine-tuning toward
+the cost, sampled or exact, improves on it. On held-out families the
 ranking depends on the cost model. Holding out each of the 33 families in turn, the rule has a lower regret than
 the trees on 20 of them (48.6\% against 83.6\% on average). Against the language models, which only the seven
 held-out families can test, the rule and the best trained approach are within two points on average at the

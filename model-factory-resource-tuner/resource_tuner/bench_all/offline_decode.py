@@ -45,7 +45,10 @@ from ..bench.scoring import default_cost_matrix as mem_gib_hour_matrix
 from ..bench_cpu import scoring as cpu_scoring
 from ..bench_gpu import grid as gpu_grid
 from ..bench_gpu import scoring as gpu_scoring
-from . import grid, scoring
+from ..bench.common import read_rows
+from . import arms, counterfactual, dataset, grid, k8s, scoring
+from .counterfactual import NEUTRAL, SEP, neutral
+from .paper import variant_threshold
 
 N_ACT = grid.N_MEM * grid.N_CPU * grid.N_GPU
 #: The no-GPU thresholds re-tuned on validation (the stations' grid went no lower than 0.3).
@@ -543,7 +546,6 @@ def analyze_seed(rows: list[dict], probs: dict[str, tuple[np.ndarray, np.ndarray
 
 
 def _meta_theta(variant: str, metas: dict) -> float:
-    from .paper import variant_threshold
 
     t = variant_threshold(variant, metas.get(variant, {}))
     return 0.5 if t is None else t
@@ -554,7 +556,6 @@ def _meta_theta(variant: str, metas: dict) -> float:
 
 def counterfactual_rows(rows: list[dict], n_per_split: int = 600) -> tuple[list[dict], list[dict]]:
     """The station's renditions and its name-test rows (named and neutral), rebuilt from the corpus."""
-    from . import counterfactual, dataset, k8s
 
     picked = counterfactual.sample_runs(rows, n_per_split)
     rends = counterfactual.renditions(rows, picked)
@@ -566,7 +567,6 @@ def counterfactual_rows(rows: list[dict], n_per_split: int = 600) -> tuple[list[
 def counterfactual_table(rends: list[dict], named: list[dict], picks: dict[str, dict[str, list[int]]]) -> dict:
     """Per rendition and named/neutral pod: its scoring identity and every variant's ratio
     against the cheapest request (``min_cost``) and against the label (``oracle_cost``)."""
-    from .counterfactual import NEUTRAL, SEP
 
     out_rows = []
     for r in rends:
@@ -685,8 +685,6 @@ async def o12_decode(corpus: flyte.io.File, probs: flyte.io.File, arm_dirs: list
 
     import pandas as pd
 
-    from ..bench.common import read_rows
-    from . import dataset
 
     rows = [r for r in await read_rows(corpus) if dataset.usable(r) and r["split"] in ("val", "test", "ood")]
     ids = {r["run_id"]: i for i, r in enumerate(rows)}
@@ -723,9 +721,6 @@ async def o12_counterfactual(corpus: flyte.io.File, cf: flyte.io.File, arm_dirs:
     release's fitted knobs), each scored against the cheapest request and the label."""
     import asyncio
 
-    from ..bench.common import read_rows
-    from . import arms
-    from .counterfactual import NEUTRAL, neutral
 
     rows = await read_rows(corpus)
     rends, named = counterfactual_rows(rows)

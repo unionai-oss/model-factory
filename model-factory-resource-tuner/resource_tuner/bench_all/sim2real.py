@@ -32,6 +32,7 @@ from collections import defaultdict
 import numpy as np
 
 from ..bench.grid import dollars_per_hr
+from ..bench_cpu.grid import peak_window
 from . import grid, k8s, scoring
 
 # ── what is replayed ────────────────────────────────────────────────────
@@ -315,7 +316,6 @@ def fit_throttle(pred: np.ndarray, meas: np.ndarray, below: np.ndarray) -> dict:
 def cpu_label_from_series(series: list[float], source: str, wall_s: float, cpu_s: float) -> float:
     """A replicate's CPU need, as the corpus labels it: the busiest 15 s window of the 1 s
     series (RightSizeCPU) or the mean cores (RightSizeMem)."""
-    from ..bench_cpu.grid import peak_window
 
     if source == "cpu" and series:
         return float(peak_window(series))

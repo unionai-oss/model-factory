@@ -59,7 +59,8 @@ The contributions are a benchmark and a first set of models trained on it (\cref
   written in the prompt, trained with cross-entropy and then with reinforcement learning against the cost
   (\cref{sec:methods}). We compare them with static requests, two rules, a zero-shot 27B model, opinion
   pools and a novelty gate (\cref{sec:results}). Read out by expected cost, the supervised model does better than
-  the RL model, so RL is a baseline here, not an improvement (\cref{sec:res-decode}).
+  the RL model, and so does every cost-targeted fine-tuning we tried, so RL is a baseline here, not an
+  improvement (\cref{sec:res-decode}).
   \item \textbf{An open release.} The dataset, with prompts, features and every approach's requests, and the
   trained models, with standalone inference code, will be released on the Hugging Face Hub, and the benchmark
   itself is a Flyte factory that rebuilds only what changed (\cref{sec:release}).
