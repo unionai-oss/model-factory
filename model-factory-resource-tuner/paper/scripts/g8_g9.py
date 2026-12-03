@@ -1,6 +1,7 @@
 """Round 25, G-8 / G-9: launch the runs, fetch their outputs, tabulate.
 
     uv run python paper/scripts/g8_g9.py arm <seed>               # rt-g8-numeric-s<seed>: train (L4) + read (T4)
+    uv run python paper/scripts/g8_g9.py predict <seed>           # rt-g8-predict-s<seed>: re-read a trained arm (T4)
     uv run python paper/scripts/g8_g9.py trees                    # rt-g9-trees: G-9 trees, LOFO kappa, novelty
     uv run python paper/scripts/g8_g9.py score <seed> <raw dir>   # rt-g8-eval-s<seed>: every read-out, both cost models
     uv run python paper/scripts/g8_g9.py analyze <raw dir> <out dir>
@@ -50,8 +51,37 @@ def launch_trees(sfx: str = ""):
     print("trees", r.url, flush=True)
 
 
+#: Seeds whose numeric output comes from a separate read-out run (the arm's read-out failed after training).
+NUMERIC_RUN: dict[int, str] = {
+    1: "rt-g8-predict-s1",  # rt-g8-numeric-s1 trained, then its T4 read-out was INFEASIBLE as interruptible
+}
+
+
 def output(run: str):
     return gtr.output(run)
+
+
+def train_output(run: str):
+    """The model directory of a run's (succeeded) g89_train action."""
+    from flyte.remote import Action
+
+    for a in gtr.sync(Action.listall(for_run_name=run)):
+        if a.task_name.endswith("g89_train") and "SUCCEEDED" in str(a.phase).upper():
+            d = gtr.sync(gtr.sync(Action.get(run_name=run, name=a.name)).details())
+            o = gtr.sync(d.outputs())
+            return o[0] if isinstance(o, (list, tuple)) else o
+    raise SystemExit(f"no succeeded g89_train in {run}")
+
+
+def launch_predict(seed: int):
+    import flyte
+
+    corpus, _ = gtr.inputs(RUNS[seed])
+    model_dir = train_output(name(f"rt-g8-numeric-s{seed}"))
+    print("model_dir", model_dir, flush=True)
+    task = gg.g89_predict.override(interruptible=False, retries=2)
+    r = flyte.with_runcontext(name=f"rt-g8-predict-s{seed}").run(task, corpus=corpus, model_dir=model_dir)
+    print("predict", seed, r.url, flush=True)
 
 
 def launch_eval(seed: int, raw: str, with_numeric: bool = True, sfx: str = ""):
@@ -59,7 +89,7 @@ def launch_eval(seed: int, raw: str, with_numeric: bool = True, sfx: str = ""):
 
     corpus, dirs = gtr.inputs(RUNS[seed])
     trees = output(name("rt-g9-trees"))
-    numeric = output(name(f"rt-g8-numeric-s{seed}")) if with_numeric else None
+    numeric = output(NUMERIC_RUN.get(seed, name(f"rt-g8-numeric-s{seed}"))) if with_numeric else None
     task = gg.g89_eval.override(resources=flyte.Resources(cpu=4, memory="24Gi"), interruptible=True, retries=2,
                                 timeout=flyte.Timeout(max_runtime=4 * 3600))
     run = f"rt-g8-eval-s{seed}{sfx}"
@@ -84,6 +114,8 @@ if __name__ == "__main__":
     gtr.init()
     if cmd == "arm":
         launch_arm(int(sys.argv[2]))
+    elif cmd == "predict":
+        launch_predict(int(sys.argv[2]))
     elif cmd == "trees":
         launch_trees(os.environ.get("G_SFX", ""))
     elif cmd == "score":

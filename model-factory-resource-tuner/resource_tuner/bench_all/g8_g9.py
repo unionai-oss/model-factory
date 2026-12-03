@@ -402,7 +402,8 @@ async def g89_arm(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], seed: int
     # the trainer is not checkpointed: on-demand (a spot reclaim at hour 7 would cost the whole run)
     trainer = g89_train.override(resources=L4_POD, interruptible=False) if l4 else g89_train.override(interruptible=False)
     model_dir = await trainer(corpus=corpus, arm_dirs=arm_dirs, seed=seed)
-    return await g89_predict.override(interruptible=True, retries=2)(corpus=corpus, model_dir=model_dir)
+    # T4 is on-demand only: an interruptible T4 pod is INFEASIBLE (no spot T4 nodepool; rt-g8-numeric-s1)
+    return await g89_predict.override(interruptible=False, retries=2)(corpus=corpus, model_dir=model_dir)
 
 
 # ── G-9 trees: the rule's residual, kappa on leave-one-training-family-out folds ──
