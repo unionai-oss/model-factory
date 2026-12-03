@@ -118,7 +118,7 @@ def launch_score(dst: str, name: str, cal: str, runs: list[str]) -> None:
         assert len(out) == len(ks), (rn, len(out), ks)
         folds += ks
         dirs += list(out)
-    task = g15.g15_score.override(resources=_f.Resources(cpu=8, memory="32Gi"), interruptible=True, retries=4,
+    task = g15.g15_score.override(resources=_f.Resources(cpu=8, memory="24Gi"), interruptible=True, retries=4,
                                   timeout=_f.Timeout(max_runtime=4 * 3600))
     r = flyte.with_runcontext(name=f"rt-g15-{name}").run(task, corpus=corpus, k2_probs=k2, fold_dirs=dirs, folds=folds,
                                                          calibration=cal)
