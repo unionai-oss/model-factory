@@ -21,7 +21,9 @@ import g_track as gtr  # noqa: E402
 RUNS = gtr.RUNS
 URL = gtr.URL
 #: Relaunches (a run name cannot be reused): name -> the suffix of the run that counts.
-RELAUNCH: dict[str, str] = {}
+RELAUNCH: dict[str, str] = {
+    "rt-g9-trees": "-2",  # the first launch's kappa objective held only novel pods (aborted)
+}
 
 
 def name(base: str) -> str:

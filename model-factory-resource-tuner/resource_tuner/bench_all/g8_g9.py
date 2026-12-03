@@ -515,6 +515,21 @@ def knn(X: np.ndarray, index: np.ndarray, query: np.ndarray) -> np.ndarray:
 
 
 KAPPA_KEYS = (*KAPPAS, "rule")
+#: The novelty scale: this quantile of the reference (val) rows' kNN distance (novelty 0 at or below it).
+REF_QS = (0.5, 0.9)
+#: Familiar rows per fold (the other families' val rows) in the kappa objective.
+FAMILIAR_N = 3000
+
+
+def combine(tables: dict) -> dict:
+    """The kappa objective: the mean ratio of the held-out families' pods (novel) and of the other
+    families' val pods (familiar), half each, as (value, 1)."""
+    out = {}
+    for k in tables["novel"]:
+        if k in tables["familiar"]:
+            (a, na), (b, nb) = tables["novel"][k], tables["familiar"][k]
+            out[k] = (0.5 * a / max(na, 1) + 0.5 * b / max(nb, 1), 1)
+    return out
 
 
 def _s(nov: np.ndarray, kappa) -> np.ndarray:
@@ -567,51 +582,70 @@ def g9_trees_run(rows: list[dict], knobs: dict, workers: int = 8, log=_log, max_
     is_gpu = np.array([r["source"] == "gpu" for r in rows])
     tc_syn, tg_syn = od.synthetic_tables()
     pool = offline_lofo.make_pool(workers)
-    table: dict = {}
+    tables: dict = {"novel": {}, "familiar": {}}
     per_family: dict = {}
     folds = kappa_folds(fam, split)
     if max_folds:
         folds = folds[:max_folds]
-    for h, fit, ref, ev in folds:
-        fi, ri, ei = (np.flatnonzero(x) for x in (fit, ref, ev))
-        st = fit_residual(X, res, is_gpu, fi, pool)
-        Q, pg = predict_residual(st, X[ei])
-        d = knn(X, fi, np.concatenate([ei, ri]))
-        nov = novelty(d[: len(ei)], float(np.median(d[len(ei):])))
-        tc, tg, _ = od.empirical_tables(T, rows, list(ri), tc_syn, tg_syn)
-        sc = score_fold(T, ei, rule[ei], rule_l2[ei], rule_gpu[ei], Q, pg, nov, (tc, tg), levels)
+
+    def add(part, sc):
         for k, (s_, n_) in sc.items():
-            a = table.setdefault(k, [0.0, 0])
+            a = tables[part].setdefault(k, [0.0, 0])
             a[0] += s_
             a[1] += n_
-        per_family[h] = {str(k): s_ / max(n_, 1) - 1 for k, (s_, n_) in sc.items()
-                         if k[0] == "bayes" or k[2:] in ((0.8, 0.8), (0.9, 0.9))}
-        per_family[h]["_n"] = len(ei)
-        per_family[h]["_novel_share"] = float((nov > 0).mean())
-        log(f"fold {h}: n={len(ei)} novel={np.mean(nov > 0):.2f} "
-            f"rule={sc[('point', 'rule', 0.5, 0.5)][0] / len(ei) - 1:.3f} "
-            f"bayes@0={sc[('bayes', 0.0)][0] / len(ei) - 1:.3f} {time.time() - t0:.0f}s")
-    point_keys = [k for k in table if k[0] == "point"]
-    bayes_keys = [k for k in table if k[0] == "bayes"]
-    sel_point = select(table, point_keys)
-    sel_bayes = select(table, bayes_keys)
+
+    for fold_i, (h, fit, ref, ev) in enumerate(folds):
+        fi, ri, ei = (np.flatnonzero(x) for x in (fit, ref, ev))
+        # the familiar half: the other families' val rows (seen families, new tasks), a seeded sample
+        fa = np.sort(np.random.default_rng(fold_i).choice(ri, min(FAMILIAR_N, len(ri)), replace=False))
+        st = fit_residual(X, res, is_gpu, fi, pool)
+        tc, tg, _ = od.empirical_tables(T, rows, list(np.setdiff1d(ri, fa)), tc_syn, tg_syn)
+        d = knn(X, fi, np.concatenate([ei, fa, ri]))
+        d_ev, d_fa, d_ref = d[: len(ei)], d[len(ei): len(ei) + len(fa)], d[len(ei) + len(fa):]
+        line = []
+        for part, idx, dd in (("novel", ei, d_ev), ("familiar", fa, d_fa)):
+            Q, pg = predict_residual(st, X[idx])
+            sc = {}
+            for q in REF_QS:
+                nov = novelty(dd, float(np.quantile(d_ref, q)))
+                for k, v in score_fold(T, idx, rule[idx], rule_l2[idx], rule_gpu[idx], Q, pg, nov, (tc, tg),
+                                       levels).items():
+                    sc[(k[0], q, *k[1:])] = v
+                line.append(f"{part} novel@{q}={np.mean(nov > 0):.2f}")
+            add(part, sc)
+            if part == "novel":
+                per_family[h] = {json.dumps(list(k)): s_ / max(n_, 1) - 1 for k, (s_, n_) in sc.items()
+                                 if k[0] == "bayes" or k[3:] in ((0.8, 0.8), (0.9, 0.9))}
+                per_family[h]["_n"] = len(ei)
+                r0 = sc[("point", 0.5, "rule", 0.5, 0.5)][0] / len(ei) - 1
+                b0 = sc[("bayes", 0.5, 0.0)][0] / len(ei) - 1
+                line.append(f"rule={r0:.3f} bayes@k0={b0:.3f}")
+        log(f"fold {h}: n={len(ei)} familiar={len(fa)} " + " ".join(line) + f" {time.time() - t0:.0f}s")
+    table = combine(tables)
+    sel_point = select(table, [k for k in table if k[0] == "point"])
+    sel_bayes = select(table, [k for k in table if k[0] == "bayes"])
     log(f"selected point {sel_point}, bayes {sel_bayes}")
-    # the final model: every training row; novelty against the train index, scaled by val
+    # the final model: every training row; novelty against the train index, scaled by the val rows
     tr, va = np.flatnonzero(split == "train"), np.flatnonzero(split == "val")
     evi = np.flatnonzero(np.isin(split, EVAL))
     st = fit_residual(X, res, is_gpu, tr, pool)
     Q, pg = predict_residual(st, X[evi])
     d = knn(X, tr, np.concatenate([evi, va]))
-    nov = novelty(d[: len(evi)], float(np.median(d[len(evi):])))
+    d_ev, d_va = d[: len(evi)], d[len(evi):]
     pool.shutdown()
-    return {"run_id": np.array([rows[i]["run_id"] for i in evi]), "rule": rule[evi], "rule_gpu": rule_gpu[evi],
-            "rule_l2": rule_l2[evi], "res": res[evi], "Q0": Q[0], "Q1": Q[1], "Q2": Q[2], "p_gpu": pg,
-            "novelty": nov, "knn": d[: len(evi)], "levels": levels,
-            "info": json.dumps({"select_point": [list(sel_point[0]), sel_point[1] - 1],
-                                "select_bayes": [list(sel_bayes[0]), sel_bayes[1] - 1],
-                                "table": {json.dumps(list(k)): [v[0], v[1]] for k, v in table.items()},
-                                "per_family": per_family, "folds": [h for h, *_ in folds],
-                                "s": time.time() - t0}, default=float)}
+    out = {"run_id": np.array([rows[i]["run_id"] for i in evi]), "rule": rule[evi], "rule_gpu": rule_gpu[evi],
+           "rule_l2": rule_l2[evi], "res": res[evi], "Q0": Q[0], "Q1": Q[1], "Q2": Q[2], "p_gpu": pg,
+           "knn": d_ev, "levels": levels,
+           "info": json.dumps({"select_point": [list(sel_point[0]), sel_point[1]],
+                               "select_bayes": [list(sel_bayes[0]), sel_bayes[1]],
+                               "tables": {part: {json.dumps(list(k)): v for k, v in t.items()}
+                                          for part, t in tables.items()},
+                               "per_family": per_family, "folds": [h for h, *_ in folds],
+                               "ref": {str(q): float(np.quantile(d_va, q)) for q in REF_QS},
+                               "s": time.time() - t0}, default=float)}
+    for q in REF_QS:
+        out[f"novelty_q{q}"] = novelty(d_ev, float(np.quantile(d_va, q)))
+    return out
 
 
 @g89_env.task(report=False)
@@ -690,23 +724,26 @@ STORED = ("jev-pointer", "rl-pointer-argmax", "rules-sized", "pool-jev-pointer",
 
 def build_variants(rows: list[dict], num: dict | None, trees: dict, sel_point, sel_bayes) -> tuple[dict, dict, dict]:
     """(probs, picks, continuous PITs) of every G-8 / G-9 variant, aligned to ``rows``.
-    ``sel_point`` = (kappa, tau_mem, tau_cpu), ``sel_bayes`` = kappa, both from the trees' folds."""
+    ``sel_point`` = (ref quantile, kappa, tau_mem, tau_cpu), ``sel_bayes`` = (ref quantile, kappa),
+    both chosen on the trees' kappa folds; the pointer's residual head uses the same choices."""
     n = len(rows)
     ids = [r["run_id"] for r in rows]
     ti = {rid: i for i, rid in enumerate(trees["run_id"])}
     tix = np.array([ti[r] for r in ids])
     rule, rule_gpu, rule_l2 = trees["rule"][tix], trees["rule_gpu"][tix], trees["rule_l2"][tix]
     Q = [trees[f"Q{a}"][tix] for a in range(3)]
-    pg, nov = trees["p_gpu"][tix], trees["novelty"][tix]
+    pg = trees["p_gpu"][tix]
+    qp, kp, tm, tcpu = sel_point
+    qb, kb = sel_bayes
+    nov_p, nov_b = trees[f"novelty_q{qp}"][tix], trees[f"novelty_q{qb}"][tix]
     levels = trees["levels"]
     need = np.array([policy.need_targets(r) for r in rows])
     res = need - rule_l2
-    kp, tm, tcpu = sel_point
     probs, picks, cont = {}, {}, {}
-    for tag, kappa in (("", sel_bayes), ("@k0", 0.0), ("@rule", "rule")):
-        probs[f"g9-trees{tag}"] = trees_probs(rule_l2, rule_gpu, Q, pg, _s(nov, kappa), levels)
+    for tag, kappa in (("", kb), ("@k0", 0.0), ("@rule", "rule")):
+        probs[f"g9-trees{tag}"] = trees_probs(rule_l2, rule_gpu, Q, pg, _s(nov_b, kappa), levels)
     for tag, (kappa, a, b) in (("", (kp, tm, tcpu)), ("@k0", (0.0, tm, tcpu)), ("@rule", ("rule", tm, tcpu))):
-        s = _s(nov, kappa)
+        s = _s(nov_p, kappa)
         cells = point_cells(rule, [quantile_at(Q[0], levels, a), quantile_at(Q[1], levels, b),
                                    quantile_at(Q[2], levels, a)], s)
         picks[f"g9-trees-point{tag}"] = np.stack([cells[0], cells[1],
@@ -725,14 +762,14 @@ def build_variants(rows: list[dict], num: dict | None, trees: dict, sel_point, s
         probs["g8-ce"] = tuple(P)
         probs["g8-density"] = mixture_probs(dens, p_none)
         p_gpu_model = 1 - p_none
-        for tag, kappa in (("", sel_bayes), ("@k0", 0.0), ("@rule", "rule")):
-            s = _s(nov, kappa)
+        for tag, kappa in (("", kb), ("@k0", 0.0), ("@rule", "rule")):
+            s = _s(nov_b, kappa)
             pn = s * p_none + (1 - s) * (1 - rule_gpu)  # the GPU decision shrinks to the rule's too
             probs[f"g9-ptr{tag}"] = mixture_probs(resid, pn, shift=rule_l2, s=s)
         qr = [mixture_quantile(mix_weights(resid[a][0]), resid[a][1], resid[a][2], t)
               for a, t in ((0, tm), (1, tcpu), (2, tm))]
         for tag, kappa in (("", kp), ("@k0", 0.0)):
-            s = _s(nov, kappa)
+            s = _s(nov_p, kappa)
             cells = point_cells(rule, qr, s)
             picks[f"g9-ptr-point{tag}"] = np.stack(
                 [cells[0], cells[1], np.where(gpu_decision(p_gpu_model, rule_gpu, s), cells[2], grid.NO_GPU)], 1)
@@ -745,6 +782,16 @@ def build_variants(rows: list[dict], num: dict | None, trees: dict, sel_point, s
                 cont[k][a][np.isnan(need[:, a])] = np.nan
     assert all(len(p) == n for v in probs.values() for p in v)
     return probs, picks, cont
+
+
+def _kappa(x):
+    return x if x == "rule" else float(x)
+
+
+def parse_select(info: dict) -> tuple[tuple, tuple]:
+    """(ref quantile, kappa, tau_mem, tau_cpu) and (ref quantile, kappa) from ``g9_trees_run``'s info."""
+    p, b = info["select_point"][0], info["select_bayes"][0]
+    return (float(p[1]), _kappa(p[2]), float(p[3]), float(p[4])), (float(b[1]), _kappa(b[2]))
 
 
 def eval_run(rows: list[dict], probs: dict, picks: dict, metas: dict, R: dict[str, np.ndarray], variants: list[str],
@@ -777,10 +824,7 @@ async def g89_eval(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], trees: f
     tz = np.load(await trees.download())
     tr = {k: tz[k] for k in tz.files}
     info = json.loads(str(tr["info"]))
-    sp = info["select_point"][0]
-    sel_point = (sp[1] if sp[1] == "rule" else float(sp[1]), float(sp[2]), float(sp[3]))
-    sb = info["select_bayes"][0][1]
-    sel_bayes = sb if sb == "rule" else float(sb)
+    sel_point, sel_bayes = parse_select(info)
     num, nmeta = None, {}
     if numeric is not None:
         num = load_outputs(await od._arm_file(numeric, "numeric.npz"))
@@ -819,14 +863,20 @@ async def g89_eval(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], trees: f
     cells = {k: probs[k] for k in ("jev-pointer", "gbt-dist", "g8-density", "g8-ce", "g9-ptr@k0", "g9-trees@k0")
              if k in probs}
     out["calibration"] = calibration_table(rows, cont, cells)
-    out["select"] = {"point": list(sel_point), "bayes": sel_bayes}
+    out["select"] = {"point": list(sel_point), "bayes": list(sel_bayes)}
     out["trees_info"] = info
     out["numeric_meta"] = {k: nmeta.get(k) for k in ("temperatures", "n_train", "train_s", "predict_s", "gpu",
                                                      "loss", "ce_weight", "rules_sized_knobs")}
     split = np.array([r["split"] for r in rows])
-    tix = np.array([{rid: i for i, rid in enumerate(tr["run_id"])}[r["run_id"]] for r in rows])
-    nov = tr["novelty"][tix]
-    out["novelty"] = {s: {"share_novel": float((nov[split == s] > 0).mean()), "median": float(np.median(nov[split == s])),
-                          "mean_s_bayes": float(_s(nov[split == s], sel_bayes).mean())} for s in EVAL}
+    ti = {rid: i for i, rid in enumerate(tr["run_id"])}
+    tix = np.array([ti[r["run_id"]] for r in rows])
+    out["novelty"] = {}
+    for q in REF_QS:
+        nov = tr[f"novelty_q{q}"][tix]
+        out["novelty"][str(q)] = {sp: {"share_novel": float((nov[split == sp] > 0).mean()),
+                                       "median": float(np.median(nov[split == sp])),
+                                       "mean_s_bayes": float(_s(nov[split == sp], sel_bayes[1]).mean()),
+                                       "mean_s_point": float(_s(nov[split == sp], sel_point[1]).mean())}
+                                  for sp in EVAL}
     return od.encode(out)
 

@@ -282,9 +282,9 @@ def test_trees_run_and_eval_call_shape(all_rows, tmp_path):
     assert len(info["folds"]) == 2 and fams[0] not in info["folds"]
     evr = [r for r in rows if r["split"] in g.EVAL]
     assert list(out["run_id"]) == [r["run_id"] for r in evr]
-    sp = info["select_point"][0]
-    sel_point = (sp[1] if sp[1] == "rule" else float(sp[1]), sp[2], sp[3])
-    sb = info["select_bayes"][0][1]
+    sel_point, sel_bayes = g.parse_select(info)
+    assert sel_point[0] in g.REF_QS and sel_bayes[1] in g.KAPPA_KEYS
+    assert set(info["tables"]) == {"novel", "familiar"}
     # a fake numeric model's outputs, in g89_predict's file format
     n = len(evr)
     rng = np.random.default_rng(0)
@@ -295,7 +295,7 @@ def test_trees_run_and_eval_call_shape(all_rows, tmp_path):
     path = str(tmp_path / "numeric.npz")
     g.save_outputs(path, evr, outs, [1.0, 1.0, 1.0])
     num = g.load_outputs(path)
-    probs, picks, cont = g.build_variants(evr, num, dict(out), sel_point, sb if sb == "rule" else float(sb))
+    probs, picks, cont = g.build_variants(evr, num, dict(out), sel_point, sel_bayes)
     assert {"g8-density", "g8-ce", "g9-ptr", "g9-trees", "g9-trees@rule"} <= set(probs)
     # at the rule, the point read-out is rules-sized
     assert [tuple(p) for p in picks["g9-trees-point@rule"].tolist()] == [g.rule_cells(r, KNOBS) for r in evr]
