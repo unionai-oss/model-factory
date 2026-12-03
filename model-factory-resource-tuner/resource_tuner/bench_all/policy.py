@@ -138,25 +138,30 @@ def build(cfg: TrainConfig):
     return tok, model, head
 
 
-def train_supervised(train: list[dict], cfg: TrainConfig, log=print):
+def train_supervised(train: list[dict], cfg: TrainConfig, log=print, passes: list[list[int]] | None = None):
+    """``passes``: the row indices of each pass (default: every row, ``cfg.epochs`` times).
+    Round 25's G-12 trains on a sample-matched draw, a full pass and a partial one
+    (``g_track.sample_matched``), so no row meets its own copy in a length-sorted batch."""
     import torch
 
     torch.manual_seed(cfg.seed)
     tok, model, head = build(cfg)
     ids = _ids(tok, train, cfg)
     items = [(ids[i], *labels(r)) for i, r in enumerate(train)]
+    passes = passes if passes is not None else [list(range(len(items)))] * cfg.epochs
     params = [{"params": [p for p in model.parameters() if p.requires_grad], "lr": cfg.lr_lora},
               {"params": head.parameters(), "lr": cfg.lr_head}]
     opt = torch.optim.AdamW(params, weight_decay=0.0)
-    steps = math.ceil(len(items) / cfg.batch_size / cfg.grad_accum) * cfg.epochs
+    steps = sum(math.ceil(len(p) / cfg.batch_size / cfg.grad_accum) for p in passes)
     sched = _schedule(opt, steps, cfg.warmup_frac)
     rng = np.random.default_rng(cfg.seed)
     scaler = _scaler()
     history, step = [], 0
     model.train()
-    for epoch in range(cfg.epochs):
+    for epoch, idx in enumerate(passes):
         running = []
-        for i, batch in enumerate(_batches(items, cfg.batch_size, key=lambda k: len(items[k][0]), shuffle_rng=rng)):
+        sub = [items[k] for k in idx]
+        for i, batch in enumerate(_batches(sub, cfg.batch_size, key=lambda k: len(sub[k][0]), shuffle_rng=rng)):
             x, mask = _pad([b[0] for b in batch], tok.pad_token_id)
             with _autocast():
                 H, last = _answer_states(model, x.to(_device()), mask.to(_device()))
@@ -261,6 +266,130 @@ def train_rl(tok, model, head, train: list[dict], cfg: TrainConfig, rl: RLConfig
                     log(f"[rl] step {step}/{steps} reward {entry['mean_reward']:.3f} kl {entry['kl']:.4f}")
     model.eval()
     return log_rows
+
+
+# ── round 25, G-1 and G-2: cost-sensitive fine-tuning from the supervised model ──
+
+
+def rl_prompt_rows(train: list[dict], rl: RLConfig) -> tuple[list[dict], np.random.Generator]:
+    """The rows ``train_rl`` trains on, and its generator as it leaves the draw (the
+    batch order continues from it): the same prompts and order for G-1/G-2 as for RL."""
+    rng = np.random.default_rng(rl.seed)
+    rows = list(train)
+    rng.shuffle(rows)
+    return (rows[: rl.prompts] if rl.prompts else rows), rng
+
+
+def costsens_target(row: dict) -> tuple[int, int, int]:
+    """G-1's target: the cheapest request (``scoring.cheapest_action``, ties to the smaller),
+    with ``labels``' mask: -1 on a GPU task's memory and CPU (they come with the instance)."""
+    m, c, g = scoring.cheapest_action(row)
+    if row["source"] == "gpu":
+        return -1, -1, int(g)
+    return int(m), int(c), int(g)
+
+
+def expected_cost(logps, R, cap: float | None = None):
+    """G-2: E_p[min(ratio, cap)] per row under the per-axis product distribution,
+    sum_{m,c,g} p(m) p(c) p(g) R[m, c, g], with R the ``scoring.reward_tensor`` [B, 17, 16, 18].
+    A GPU task's R is constant over memory and CPU, so those heads get no gradient from it."""
+    import torch
+
+    pm, pc, pg = (lp.exp() for lp in logps)
+    Rc = R if cap is None else torch.clamp(R, max=cap)
+    return torch.einsum("bm,bc,bg,bmcg->b", pm, pc, pg, Rc)
+
+
+def _finetune(tok, model, head, train: list[dict], cfg: TrainConfig, rl: RLConfig, batch_loss, kl_beta: float,
+              tag: str, log=print) -> list[dict]:
+    """``train_rl``'s loop (prompts, batches, optimizer, schedule, KL to the supervised policy)
+    with an exact loss instead of sampled actions: ``batch_loss(rows, logps) -> (loss, stats)``."""
+    import torch
+
+    torch.manual_seed(rl.seed)
+    rows, rng = rl_prompt_rows(train, rl)
+    model.eval()
+    ref = ([torch.tensor(softmax(z), dtype=torch.float32) for z in logits(tok, model, head, rows, cfg)]
+           if kl_beta > 0 else None)
+    ids = _ids(tok, rows, cfg)
+    items = list(range(len(rows)))
+    params = [{"params": [p for p in model.parameters() if p.requires_grad], "lr": rl.lr_lora},
+              {"params": head.parameters(), "lr": rl.lr_head}]
+    opt = torch.optim.AdamW(params, weight_decay=0.0)
+    steps = math.ceil(len(items) / rl.batch_size / rl.grad_accum) * rl.epochs
+    sched = _schedule(opt, steps, 0.05)
+    scaler = _scaler()
+    model.train()
+    log_rows, step, window = [], 0, []
+    for epoch in range(rl.epochs):
+        for i, batch in enumerate(_batches(items, rl.batch_size, key=lambda k: len(ids[k]), shuffle_rng=rng)):
+            x, mask = _pad([ids[k] for k in batch], tok.pad_token_id)
+            with _autocast():
+                H, last = _answer_states(model, x.to(_device()), mask.to(_device()))
+            logps = [torch.log_softmax(lg.float(), -1) for lg in head(H, last)]
+            loss, stat = batch_loss([rows[k] for k in batch], logps)
+            kl = torch.zeros((), device=_device())
+            if ref is not None:
+                gpu_task = torch.tensor([rows[k]["source"] == "gpu" for k in batch], device=_device())
+                klb = torch.zeros(len(batch), device=_device())
+                for a, lp in enumerate(logps):
+                    keep = torch.ones_like(gpu_task, dtype=torch.float32) if a == 2 else (~gpu_task).float()
+                    p_ref = ref[a][batch].to(_device())
+                    klb = klb + keep * (lp.exp() * (lp - torch.log(p_ref.clamp_min(1e-8)))).sum(-1)
+                kl = klb.mean()
+                loss = loss + kl_beta * kl
+            scaler.scale(loss / rl.grad_accum).backward()
+            window.append((float(stat), float(kl.detach())))
+            if (i + 1) % rl.grad_accum == 0:
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_([p for g in params for p in g["params"]], 1.0)
+                scaler.step(opt), scaler.update(), sched.step(), opt.zero_grad(set_to_none=True)
+                step += 1
+                if step % 10 == 0:
+                    w = np.array(window[-20:])
+                    entry = {"step": step, "objective": float(w[:, 0].mean()), "kl": float(w[:, 1].mean())}
+                    log_rows.append(entry)
+                    log(f"[{tag}] step {step}/{steps} objective {entry['objective']:.4f} kl {entry['kl']:.4f}")
+    model.eval()
+    return log_rows
+
+
+def train_costsens(tok, model, head, train: list[dict], cfg: TrainConfig, rl: RLConfig,
+                   targets: dict[str, tuple[int, int, int]] | None = None, log=print) -> list[dict]:
+    """G-1: cross-entropy to the cheapest request (``costsens_target``) instead of the label
+    cell, from the supervised model, on RL's prompts, steps and learning rates. No KL term:
+    it is supervision. ``targets`` (run_id -> cells) can be precomputed; else computed here."""
+    import torch
+
+    def batch_loss(rows, logps):
+        tg = [targets[r["run_id"]] if targets is not None else costsens_target(r) for r in rows]
+        loss = torch.zeros((), device=_device())
+        for a, lp in enumerate(logps):
+            y = torch.tensor([t[a] for t in tg], device=_device())
+            if (y >= 0).any():
+                loss = loss + torch.nn.functional.nll_loss(lp, y, ignore_index=-1)
+        return loss, loss.detach()
+
+    return _finetune(tok, model, head, train, cfg, rl, batch_loss, 0.0, "costsens", log)
+
+
+def train_expected_cost(tok, model, head, train: list[dict], cfg: TrainConfig, rl: RLConfig,
+                        R: dict[str, np.ndarray], cap: float | None = scoring.REWARD_CAP,
+                        weights: dict[str, float] | None = None, log=print) -> list[dict]:
+    """G-2: minimize the exact expected cost ratio E_p[min(ratio, cap)] (``expected_cost``)
+    with RL's KL to the supervised policy (``rl.kl_beta``), on RL's prompts and steps. ``R``:
+    run_id -> ``scoring.reward_tensor`` (precomputed); ``weights``: run_id -> row weight
+    (the dollar-weighted variant: the cheapest request's cost, normalized to mean 1)."""
+    import torch
+
+    def batch_loss(rows, logps):
+        Rt = torch.tensor(np.stack([R[r["run_id"]] for r in rows]), dtype=torch.float32, device=_device())
+        e = expected_cost(logps, Rt, cap)
+        w = (torch.tensor([weights[r["run_id"]] for r in rows], dtype=torch.float32, device=_device())
+             if weights is not None else torch.ones_like(e))
+        return (w * e).mean(), e.detach().mean()
+
+    return _finetune(tok, model, head, train, cfg, rl, batch_loss, rl.kl_beta, "expcost", log)
 
 
 def calibrate(val_logits: list[np.ndarray], val_rows: list[dict]) -> list[float]:
