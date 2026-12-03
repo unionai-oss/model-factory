@@ -404,3 +404,182 @@ def calibrate(val_logits: list[np.ndarray], val_rows: list[dict]) -> list[float]
 
 def probs(lgs: list[np.ndarray], temps: list[float]) -> list[np.ndarray]:
     return [softmax(z / t) for z, t in zip(lgs, temps)]
+
+
+# ── round 25, G-8 and G-9: numeric heads (a mixture density over log2 need) ──
+
+#: G-8: components per axis of the log-normal mixture (a Gaussian mixture over log2 need).
+MIX_K = 4
+#: Where each axis's log2 need lives (memory MiB, cores, GPU GiB): the mixture means are
+#: ``loc + scale * raw``, so the head starts in range on every axis.
+NUM_LOC = (11.0, 0.0, 3.0)
+NUM_SCALE = (3.0, 2.0, 2.0)
+#: G-9: the residual head's ``loc``/``scale`` (log2 need - log2 rule: near 0).
+RES_LOC = (0.0, 0.0, 0.0)
+RES_SCALE = (1.0, 1.0, 1.0)
+#: The smallest component sigma, in doublings (memory cells are half a doubling apart).
+SIGMA_MIN = 0.02
+NUMERIC_HEADS = ("density", "residual")
+
+
+def numeric_head_module(hidden: int, k: int = MIX_K, d: int = 256, loc=NUM_LOC, scale=NUM_SCALE):
+    """G-8's ``NumericHead``: on the last-token state (the answer slot ``head_module`` reads), a
+    ``k``-component Gaussian mixture over log2 need for each axis: [(weight logits, means, sigmas)],
+    each [B, k]. With ``loc=RES_LOC, scale=RES_SCALE`` it is G-9's residual head (log2 need minus
+    log2 of the rule's request)."""
+    import torch
+
+    class NumericHead(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.norm = torch.nn.LayerNorm(hidden)
+            self.body = torch.nn.Sequential(torch.nn.Linear(hidden, d), torch.nn.GELU())
+            self.out = torch.nn.ModuleList([torch.nn.Linear(d, 3 * k) for _ in loc])
+            self.register_buffer("loc", torch.tensor(loc, dtype=torch.float32))
+            self.register_buffer("scale", torch.tensor(scale, dtype=torch.float32))
+            with torch.no_grad():  # components start spread over +-1 scale, not on top of each other
+                for lin in self.out:
+                    lin.bias.zero_()
+                    lin.bias[k : 2 * k] = torch.linspace(-1.0, 1.0, k)
+
+        def forward(self, H, last):
+            b = torch.arange(H.size(0), device=H.device)
+            a = self.body(self.norm(H[b, last].float()))
+            out = []
+            for i, lin in enumerate(self.out):
+                z = lin(a).view(-1, 3, k)
+                mu = self.loc[i] + self.scale[i] * z[:, 1]
+                sigma = torch.nn.functional.softplus(z[:, 2]) + SIGMA_MIN
+                out.append((z[:, 0], mu, sigma))
+            return out
+
+    return NumericHead()
+
+
+def mixture_nll(w_logits, mu, sigma, y):
+    """Mean negative log-likelihood of ``y`` [B] (log2 need; NaN = not measured, left out) under
+    the mixture [B, k]; 0 when no row of the batch is measured on this axis."""
+    import torch
+
+    keep = ~torch.isnan(y)
+    if not bool(keep.any()):
+        return torch.zeros((), device=y.device)
+    yy = y[keep][:, None]
+    lw = torch.log_softmax(w_logits[keep].float(), -1)
+    s = sigma[keep].float()
+    logn = -0.5 * ((yy - mu[keep].float()) / s) ** 2 - torch.log(s) - 0.5 * math.log(2 * math.pi)
+    return -torch.logsumexp(lw + logn, -1).mean()
+
+
+def need_targets(row: dict) -> tuple[float, float, float]:
+    """log2 need per axis, NaN where the axis is not measured: a CPU task's memory (``need_mib``,
+    the label's quantity) and CPU (``need_cores``, floored at 0.05 as the trees floor it), a GPU
+    task's GPU memory peak (floored at 0.1 GiB)."""
+    if row["source"] == "gpu":
+        return float("nan"), float("nan"), math.log2(max(float(row["peak_gpu_gib"]), 0.1))
+    return math.log2(float(row["need_mib"])), math.log2(max(float(row["need_cores"]), 0.05)), float("nan")
+
+
+def build_numeric(cfg: TrainConfig):
+    """``build`` plus the two numeric heads (``density``: G-8; ``residual``: G-9)."""
+    tok, model, head = build(cfg)
+    return tok, model, head, numeric_heads(model.config.hidden_size).to(_device())
+
+
+def numeric_heads(hidden: int):
+    import torch
+
+    return torch.nn.ModuleDict({"density": numeric_head_module(hidden),
+                                "residual": numeric_head_module(hidden, loc=RES_LOC, scale=RES_SCALE)})
+
+
+def train_numeric(train: list[dict], cfg: TrainConfig, rule_log2: dict[str, tuple[float, float, float]],
+                  ce_weight: float = 0.5, log=print):
+    """G-8 and G-9 on one torso (``train_supervised``'s recipe, batches and schedule): the loss is
+    the density head's NLL of log2 need + the residual head's NLL of (log2 need - ``rule_log2``)
+    + ``ce_weight`` x the pointer head's cell cross-entropy (the auxiliary loss; its calibrated
+    P(no GPU) is the read-out's GPU decision). ``rule_log2``: run_id -> log2 of the rule's
+    request per axis (``g8_g9.rule_log2``)."""
+    import torch
+
+    torch.manual_seed(cfg.seed)
+    tok, model, head, heads = build_numeric(cfg)
+    ids = _ids(tok, train, cfg)
+    items = []
+    for i, r in enumerate(train):
+        y = need_targets(r)
+        base = rule_log2[r["run_id"]]
+        items.append((ids[i], *labels(r), y, tuple(a - b for a, b in zip(y, base))))
+    passes = [list(range(len(items)))] * cfg.epochs
+    params = [{"params": [p for p in model.parameters() if p.requires_grad], "lr": cfg.lr_lora},
+              {"params": [*head.parameters(), *heads.parameters()], "lr": cfg.lr_head}]
+    opt = torch.optim.AdamW(params, weight_decay=0.0)
+    steps = sum(math.ceil(len(p) / cfg.batch_size / cfg.grad_accum) for p in passes)
+    sched = _schedule(opt, steps, cfg.warmup_frac)
+    rng = np.random.default_rng(cfg.seed)
+    scaler = _scaler()
+    history, step = [], 0
+    model.train()
+    for epoch, idx in enumerate(passes):
+        running = []
+        sub = [items[k] for k in idx]
+        for i, batch in enumerate(_batches(sub, cfg.batch_size, key=lambda k: len(sub[k][0]), shuffle_rng=rng)):
+            x, mask = _pad([b[0] for b in batch], tok.pad_token_id)
+            with _autocast():
+                H, last = _answer_states(model, x.to(_device()), mask.to(_device()))
+            ce = torch.zeros((), device=_device())
+            for a, lg in enumerate(head(H, last)):
+                y = torch.tensor([b[1 + a] for b in batch], device=_device())
+                if (y >= 0).any():
+                    ce = ce + torch.nn.functional.cross_entropy(lg, y, ignore_index=-1)
+            parts = {"ce": ce}
+            for name, col in (("density", 4), ("residual", 5)):
+                nll = torch.zeros((), device=_device())
+                for a, (wl, mu, sg) in enumerate(heads[name](H, last)):
+                    y = torch.tensor([b[col][a] for b in batch], dtype=torch.float32, device=_device())
+                    nll = nll + mixture_nll(wl, mu, sg, y)
+                parts[name] = nll
+            loss = parts["density"] + parts["residual"] + ce_weight * ce
+            scaler.scale(loss / cfg.grad_accum).backward()
+            running.append([float(loss.detach()), *(float(parts[k].detach()) for k in ("density", "residual", "ce"))])
+            if (i + 1) % cfg.grad_accum == 0:
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_([p for g in params for p in g["params"]], 1.0)
+                scaler.step(opt), scaler.update(), sched.step(), opt.zero_grad(set_to_none=True)
+                step += 1
+                if step % 20 == 0:
+                    m = np.mean(running[-40:], axis=0)
+                    log(f"[numeric] epoch {epoch} step {step}/{steps} loss {m[0]:.4f} density {m[1]:.4f} "
+                        f"residual {m[2]:.4f} ce {m[3]:.4f}")
+                    history.append({"step": step, "loss": float(m[0]), "density": float(m[1]),
+                                    "residual": float(m[2]), "ce": float(m[3])})
+        history.append({"epoch": epoch, "loss": float(np.mean([r[0] for r in running]))})
+    model.eval()
+    return tok, model, head, heads, history
+
+
+def numeric_outputs(tok, model, head, heads, rows: list[dict], cfg: TrainConfig, batch_size: int = 16) -> dict:
+    """One forward pass per row: the pointer head's logits (``logits``' layout) and each numeric
+    head's mixture per axis, as numpy: {"logits": [3 x [n, size]], "<head>": [3 x (w, mu, sigma)],
+    each [n, k]}."""
+    import torch
+
+    ids = _ids(tok, rows, cfg)
+    n = len(rows)
+    out: dict = {"logits": [np.zeros((n, s), dtype=np.float32) for s in SIZES]}
+    for name in heads:
+        out[name] = [tuple(np.zeros((n, MIX_K), dtype=np.float32) for _ in range(3)) for _ in AXES]
+    order = sorted(range(n), key=lambda k: len(ids[k]))
+    with torch.no_grad():
+        for s in range(0, n, batch_size):
+            idx = order[s : s + batch_size]
+            x, mask = _pad([ids[k] for k in idx], tok.pad_token_id)
+            with _autocast():
+                H, last = _answer_states(model, x.to(_device()), mask.to(_device()))
+            for a, lg in enumerate(head(H, last)):
+                out["logits"][a][idx] = lg.float().cpu().numpy()
+            for name in heads:
+                for a, trio in enumerate(heads[name](H, last)):
+                    for j, t in enumerate(trio):
+                        out[name][a][j][idx] = t.float().cpu().numpy()
+    return out
