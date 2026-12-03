@@ -716,5 +716,55 @@ async def g15_score(corpus: flyte.io.File, k2_probs: flyte.io.File, fold_dirs: l
     return base64.b64encode(gzip.compress(json.dumps(out, default=float).encode())).decode()
 
 
-__all__ = ["g15_chunk", "g15_logits", "g15_finalize", "g15_train", "g15_score", "make_folds", "fold_plan",
+def _b64(out: dict) -> str:
+    return base64.b64encode(gzip.compress(json.dumps(out, default=float).encode())).decode()
+
+
+def _unb64(s: str) -> dict:
+    return json.loads(gzip.decompress(base64.b64decode(s)))
+
+
+def merge_scores(parts: list[dict]) -> dict:
+    """One `score_world` output from per-model ones (same calibration and plan)."""
+    out = {"calibration": parts[0]["calibration"], "plan": parts[0]["plan"], "models": {}}
+    for p in parts:
+        assert p["calibration"] == out["calibration"]
+        out["models"].update(p["models"])
+    return out
+
+
+#: Spot CPU (on-demand CPU pools sit at their limits). Reclaims killed every attempt of the
+#: monolithic g15_score (rt-g15-score-k8s-2, ~15 min); one cached task per model loses ~4 min.
+SCORE_RES = flyte.Resources(cpu=8, memory="24Gi")
+
+
+@g15_env.task(report=False, retries=6, cache=G15_CACHE, timeout=flyte.Timeout(max_runtime=3600))
+async def g15_score_model(corpus: flyte.io.File, probs: flyte.io.File | None, model_dir: flyte.io.Dir | None,
+                          model: int, calibration: str = "k8s-2") -> str:
+    """`g15_score` for one model: `probs` (the k8s-2 parquet) for model 0, else the fold's `model_dir`."""
+    rows = await read_rows(corpus)
+    if model == K2:
+        loaded = read_k2_probs(await probs.download())
+    else:
+        local = await model_dir.download()
+        with open(os.path.join(local, "meta.json")) as f:
+            meta = json.load(f)
+        loaded = (read_fold_probs(os.path.join(local, "probs.npz"))[0], float(meta["gpu_threshold"]))
+    out = await asyncio.to_thread(score_world, rows, {int(model): loaded}, calibration)
+    return _b64(out)
+
+
+@g15_env.task(report=False, retries=1)
+async def g15_score_split(corpus: flyte.io.File, k2_probs: flyte.io.File, fold_dirs: list[flyte.io.Dir],
+                          folds: list[int], calibration: str = "k8s-2") -> str:
+    """`g15_score` fanned out over models (one spot task each, cached), merged."""
+    task = g15_score_model.override(resources=SCORE_RES, interruptible=True)
+    calls = [task(corpus, k2_probs, None, K2, calibration)]
+    calls += [task(corpus, None, d, int(k), calibration) for k, d in zip(folds, fold_dirs)]
+    parts = await asyncio.gather(*calls)
+    return _b64(merge_scores([_unb64(p) for p in parts]))
+
+
+__all__ = ["g15_chunk", "g15_logits", "g15_finalize", "g15_train", "g15_score", "g15_score_model",
+           "g15_score_split", "merge_scores", "make_folds", "fold_plan",
            "selection_set", "eval_rows", "fold_train_rows", "train_chunk"]

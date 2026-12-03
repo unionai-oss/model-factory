@@ -254,3 +254,21 @@ def test_score_world_call_shape_and_out_of_family_only(corpus, plan, monkeypatch
     assert len(fit_seen) == 2
     assert not fit_seen[0] & set(plan["unseen"])
     assert not fit_seen[1] & (set(plan["held"][2]) | set(plan["unseen"]))
+
+
+def test_per_model_scoring_merges_to_the_joint_output(corpus):
+    """g15_score_split scores each model in its own task: per-model outputs merge to the joint one."""
+    rng = np.random.default_rng(3)
+    probs = {r["run_id"]: tuple(rng.dirichlet(np.ones(k) * 0.4) for k in policy.SIZES) for r in corpus}
+    models = {0: (probs, 0.5), 2: (probs, 0.7)}
+    kw = dict(calibration="k8s-2", workers=2, log=lambda *_: None)
+    joint = json.loads(json.dumps(g15.score_world(corpus, models, **kw), default=float))
+    parts = [g15._unb64(g15._b64(g15.score_world(corpus, {m: v}, **kw))) for m, v in models.items()]
+    merged = g15.merge_scores(parts)
+    assert merged["plan"] == joint["plan"]
+    for m in ("0", "2"):
+        a, b = merged["models"][m]["families"], joint["models"][m]["families"]
+        assert set(a) == set(b)
+        for f in a:
+            for key in ("rules-sized", "dec|joint-emp", "trees"):
+                assert np.allclose(a[f]["configs"][key]["all"], b[f]["configs"][key]["all"])

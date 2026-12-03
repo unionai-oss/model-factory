@@ -106,7 +106,6 @@ def _save(dst: str, name: str, r, sync) -> None:
 
 
 def launch_score(dst: str, name: str, cal: str, runs: list[str]) -> None:
-    import flyte as _f
 
     flyte, corpus, k2, sync = _cluster()
     folds, dirs = [], []
@@ -118,8 +117,8 @@ def launch_score(dst: str, name: str, cal: str, runs: list[str]) -> None:
         assert len(out) == len(ks), (rn, len(out), ks)
         folds += ks
         dirs += list(out)
-    task = g15.g15_score.override(resources=_f.Resources(cpu=8, memory="24Gi"), interruptible=True, retries=4,
-                                  timeout=_f.Timeout(max_runtime=4 * 3600))
+    # one cached spot task per model (g15_score_split): reclaims killed every attempt of the monolithic g15_score
+    task = g15.g15_score_split
     r = flyte.with_runcontext(name=f"rt-g15-{name}").run(task, corpus=corpus, k2_probs=k2, fold_dirs=dirs, folds=folds,
                                                          calibration=cal)
     print(f"rt-g15-{name}", r.url, cal, folds, plan["folds"], flush=True)
