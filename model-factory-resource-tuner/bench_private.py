@@ -6,6 +6,8 @@
         # the sealed scorer on n k8s-2 test runs (+ twins), with reproduction checks; not private
     uv run python bench_private.py look <run name> <corpus run name>
         # THE look: the sealed scorer on the private corpus; publishes rt-private-score
+    uv run python bench_private.py report <score run name> <out dir>
+        # the look's aggregates (inline output, no per-pod row) -> <out dir>/h2-score.json, h2-score.md
 
 The tasks live in `resource_tuner/bench_private/`. The protocol is fixed by
 `research_log/2026-12-03-round-25-h2-preregistration.md`.
@@ -98,6 +100,19 @@ if __name__ == "__main__":
                       not (len(sys.argv) > 4 and sys.argv[4] == "nopublish"))
     elif cmd == "dry":
         launch_score(sys.argv[2], None, int(sys.argv[3]))
+    elif cmd == "report":
+        import json
+        import os
+
+        from resource_tuner.bench_private.report import markdown
+
+        agg = json.loads(_out(sys.argv[2]))
+        os.makedirs(sys.argv[3], exist_ok=True)
+        with open(os.path.join(sys.argv[3], "h2-score.json"), "w") as f:
+            json.dump(agg, f, indent=1, sort_keys=True)
+        with open(os.path.join(sys.argv[3], "h2-score.md"), "w") as f:
+            f.write(markdown(agg))
+        print(markdown(agg))
     elif cmd == "look":
         launch_score(sys.argv[2], private_corpus_file(sys.argv[3]), 0)
     else:

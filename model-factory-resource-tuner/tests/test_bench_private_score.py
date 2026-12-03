@@ -97,7 +97,8 @@ def test_parallel_gbt_dist_is_the_arm(k8s_rows, private_rows):
     fit, predict = arms.ARMS["gbt-dist"]
     ref = fit(splits["train"], splits["val"])
     mine = ss.fit_gbt_dist(splits["train"], ref["threshold"], 2)
-    a, b = predict(ref, private_rows), predict(mine, private_rows)
+    assert np.array_equal(ss.feature_matrix(private_rows, 2), arms._matrix(private_rows))
+    a, b = predict(ref, private_rows), ss.gbt_predict(mine, private_rows, ss.feature_matrix(private_rows, 1))
     for rid in a:
         assert [a[rid][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")] == [b[rid][k] for k in ("mem_idx", "cpu_idx", "gpu_idx")]
         for x, y in zip(a[rid]["probs"], b[rid]["probs"]):
@@ -159,3 +160,7 @@ def test_score_rows_call_shape_and_only_aggregates(k8s_rows, private_rows):
                 walk(v)
     walk(json.loads(text))
     assert not any(rid in text for rid in ids)
+    from resource_tuner.bench_private.report import markdown
+    md = markdown(json.loads(text))
+    assert "## Primary comparison" in md and "## Per-family regret, Job pods, k8s-2" in md
+    assert not any(rid in md for rid in ids)

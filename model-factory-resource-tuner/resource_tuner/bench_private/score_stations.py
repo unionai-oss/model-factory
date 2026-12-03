@@ -31,7 +31,7 @@ import flyte
 import flyte.io
 import numpy as np
 
-from ..bench.arms import DIST_QUANTILES
+from ..bench.arms import DIST_QUANTILES, quantiles_to_cell_probs
 from ..bench.common import read_rows
 from ..bench.envs import bench_gpu_image, bench_image
 from ..bench_all import arms as all_arms
@@ -142,11 +142,31 @@ async def private_lm(corpus: flyte.io.File, model_dir: flyte.io.Dir, lo: int, hi
                                                 P2=P[2].astype(np.float32), seconds=np.array(time.time() - t0)))
 
 
+def feature_matrix(rows: list[dict], workers: int) -> np.ndarray:
+    """``arms._matrix`` (which calls ``row_features`` once per feature: hours on k8s-2's train
+    rows), computed once per row in forked workers."""
+    return g8_g9.parallel(g8_g9._feat_chunk, rows, workers).astype(np.float32)
+
+
+def gbt_predict(state: dict, rows: list[dict], X: np.ndarray) -> dict[str, dict]:
+    """``arms.predict_gbt_dist`` with the rows' feature matrix given (``arms.distributions``' body)."""
+    levels = np.array(state["levels"])
+    p_gpu = state["clf"].predict_proba(X)[:, 1]
+    Q = {k: np.stack([m.predict(X) for m in state[k]], axis=1) for k in ("mem", "cpu", "gpu")}
+    probs = {}
+    for i, r in enumerate(rows):
+        pm = quantiles_to_cell_probs(Q["mem"][i], levels, all_arms._MEM_EDGES)
+        pc = quantiles_to_cell_probs(Q["cpu"][i], levels, all_arms._CPU_EDGES)
+        pg_cells = quantiles_to_cell_probs(Q["gpu"][i], levels, all_arms._GPU_EDGES)
+        probs[r["run_id"]] = (pm, pc, np.concatenate([[1.0 - p_gpu[i]], p_gpu[i] * pg_cells]))
+    return all_arms.decode_all(probs, state["threshold"])
+
+
 def fit_gbt_dist(train: list[dict], threshold: float, workers: int) -> dict:
     """``arms.fit_gbt_dist``'s state on ``train``, its 58 models fit in parallel worker processes
     (``offline_lofo._fit_job``: the same estimators, one OpenMP thread each), with the stored
     no-GPU threshold instead of re-tuning it on val (it is a frozen knob)."""
-    X = all_arms._matrix(train)
+    X = feature_matrix(train, workers)
     gpu = np.array([r["source"] == "gpu" for r in train])
     d = tempfile.mkdtemp(prefix="h2gbt-")
     p_all, p_cpu, p_gpu = (os.path.join(d, f"{k}.npz") for k in ("all", "cpu", "gpu"))
@@ -181,8 +201,9 @@ async def private_gbt(eval_corpus: flyte.io.File, k8s_corpus: flyte.io.File, arm
     metas = await _metas(arm_dirs)
     stored = metas["gbt-dist"][1].get("knobs", {})
     t0 = time.time()
-    state = await asyncio.to_thread(fit_gbt_dist, splits["train"], float(stored["threshold"]), os.cpu_count() or 2)
-    pred = all_arms.ARMS["gbt-dist"][1](state, ev)
+    workers = os.cpu_count() or 2
+    state = await asyncio.to_thread(fit_gbt_dist, splits["train"], float(stored["threshold"]), workers)
+    pred = gbt_predict(state, ev, await asyncio.to_thread(feature_matrix, ev, workers))
     check = {"stored_knobs": stored, "fit_s": time.time() - t0, "n_train": len(splits["train"])}
     _log(json.dumps(check, default=float))
     P = [np.stack([np.asarray(pred[r["run_id"]]["probs"][a], dtype=float) for r in ev]) for a in range(3)]
