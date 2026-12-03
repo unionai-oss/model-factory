@@ -38,10 +38,54 @@ def launch_arm(seed: int):
     print("arm", seed, r.url, flush=True)
 
 
+def launch_trees(sfx: str = ""):
+    import flyte
+
+    corpus, dirs = gtr.inputs(RUNS[1])  # the corpus and rules-sized's knobs are the same in every seed's release
+    task = gg.g9_trees.override(resources=flyte.Resources(cpu=8, memory="24Gi"), interruptible=True, retries=2,
+                                timeout=flyte.Timeout(max_runtime=6 * 3600))
+    r = flyte.with_runcontext(name=name(f"rt-g9-trees{sfx}")).run(task, corpus=corpus, arm_dirs=dirs)
+    print("trees", r.url, flush=True)
+
+
+def output(run: str):
+    return gtr.output(run)
+
+
+def launch_eval(seed: int, raw: str, with_numeric: bool = True, sfx: str = ""):
+    import flyte
+
+    corpus, dirs = gtr.inputs(RUNS[seed])
+    trees = output(name("rt-g9-trees"))
+    numeric = output(name(f"rt-g8-numeric-s{seed}")) if with_numeric else None
+    task = gg.g89_eval.override(resources=flyte.Resources(cpu=4, memory="24Gi"), interruptible=True, retries=2,
+                                timeout=flyte.Timeout(max_runtime=4 * 3600))
+    run = f"rt-g8-eval-s{seed}{sfx}"
+    r = flyte.with_runcontext(name=run).run(task, corpus=corpus, arm_dirs=dirs, trees=trees, numeric=numeric)
+    print("eval", seed, r.url, flush=True)
+    r.wait(quiet=True)
+    v = gtr.sync(r.outputs())
+    v = v[0] if isinstance(v, (list, tuple)) else v
+    os.makedirs(raw, exist_ok=True)
+    with open(os.path.join(raw, f"{run}.b64"), "w") as f:
+        f.write(v)
+    print("saved", run, len(v), flush=True)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
+    if cmd == "analyze":
+        import g8_g9_analyze
+
+        g8_g9_analyze.analyze(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     gtr.init()
     if cmd == "arm":
         launch_arm(int(sys.argv[2]))
+    elif cmd == "trees":
+        launch_trees(os.environ.get("G_SFX", ""))
+    elif cmd == "score":
+        launch_eval(int(sys.argv[2]), sys.argv[3], os.environ.get("G_NUMERIC", "1") == "1",
+                    os.environ.get("G_SFX", ""))
     else:
         raise SystemExit(__doc__)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import math
 from random import Random
 from types import SimpleNamespace
@@ -258,3 +259,51 @@ def test_train_numeric_and_outputs_call_shape(rows, monkeypatch, tmp_path):
     PM2, _, _ = g.mixture_probs(back["residual"], p_none, shift=shift, s=s)
     assert PM2[0].max() == pytest.approx(1.0)  # s = 0: all mass on the rule's cell
     assert PM2[0].argmax() == grid.mem_cell(2 ** shift[0][0])
+
+
+def test_cells_of_is_the_grid_s_cells():
+    rng = np.random.default_rng(0)
+    for a, fn, lo, hi in ((0, grid.mem_cell, 50, 2e5), (1, grid.cpu_cell, 0.01, 20), (2, grid.gpu_cell, 0.1, 200)):
+        v = np.exp(rng.uniform(np.log(lo), np.log(hi), 3000))
+        edges = [grid.MEMORY_GRID_MIB, grid.CPU_GRID, grid.GPU_MEM_GRID_GIB][a]
+        v = np.concatenate([v, np.array(edges, dtype=float)])
+        assert (g.cells_of(a, v) == [fn(x) for x in v]).all()
+
+
+def test_trees_run_and_eval_call_shape(all_rows, tmp_path):
+    """G-9 trees end to end on a toy corpus (two folds), then every variant built and scored under
+    both cost models, with the calibration table: the shapes the cluster tasks hand on."""
+    rows = [dict(r) for r in all_rows]
+    fams = sorted({f"{r['source']}:{r['family']}" for r in rows})
+    for i, r in enumerate(rows):  # every split present, an unseen family
+        r["split"] = ("ood" if f"{r['source']}:{r['family']}" == fams[0] else ["train", "train", "val", "test"][i % 4])
+    out = g.g9_trees_run(rows, KNOBS, workers=1, log=lambda *_: None, max_folds=2)
+    info = json.loads(str(out["info"]))
+    assert len(info["folds"]) == 2 and fams[0] not in info["folds"]
+    evr = [r for r in rows if r["split"] in g.EVAL]
+    assert list(out["run_id"]) == [r["run_id"] for r in evr]
+    sp = info["select_point"][0]
+    sel_point = (sp[1] if sp[1] == "rule" else float(sp[1]), sp[2], sp[3])
+    sb = info["select_bayes"][0][1]
+    # a fake numeric model's outputs, in g89_predict's file format
+    n = len(evr)
+    rng = np.random.default_rng(0)
+    outs = {"logits": [rng.normal(size=(n, s)).astype(np.float32) for s in policy.SIZES]}
+    for name, loc in (("density", policy.NUM_LOC), ("residual", policy.RES_LOC)):
+        outs[name] = [(rng.normal(size=(n, 4)), loc[a] + rng.normal(size=(n, 4)), rng.uniform(0.1, 1, (n, 4)))
+                      for a in range(3)]
+    path = str(tmp_path / "numeric.npz")
+    g.save_outputs(path, evr, outs, [1.0, 1.0, 1.0])
+    num = g.load_outputs(path)
+    probs, picks, cont = g.build_variants(evr, num, dict(out), sel_point, sb if sb == "rule" else float(sb))
+    assert {"g8-density", "g8-ce", "g9-ptr", "g9-trees", "g9-trees@rule"} <= set(probs)
+    # at the rule, the point read-out is rules-sized
+    assert [tuple(p) for p in picks["g9-trees-point@rule"].tolist()] == [g.rule_cells(r, KNOBS) for r in evr]
+    R = {"k8s-2": g.parallel(g._tensor_chunk_cal, evr, 1, 500, "k8s-2"),
+         "rt-k8sval-3": g.parallel(g._tensor_chunk_cal, evr, 1, 500, "rt-k8sval-3")}
+    metas = {v: {"arm": v} for v in [*probs, *picks]}
+    res = g.eval_run(evr, probs, picks, metas, R, list(probs), list(picks))
+    assert "g8-density|joint-emp" in res["combos"] and "g9-trees-point|stored" in res["rt-k8sval-3"]["vectors"]
+    cal = g.calibration_table(evr, cont, {k: probs[k] for k in ("g8-density", "g9-trees@k0")})
+    assert {"g8-density|continuous", "g8-density|cell", "g9-trees(residual)|continuous"} <= set(cal)
+    json.loads(json.dumps(res, default=float))
