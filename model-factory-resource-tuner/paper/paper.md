@@ -24,39 +24,20 @@ Line breaks are kept as they are, so a reflowed paragraph shows up as a diff in 
 
 <!-- file: sections/abstract.tex -->
 ::: abstract
-Before a batch pod runs on Kubernetes, someone has to decide how much memory and CPU it gets and whether
-it gets a GPU. Too little makes it fail or run slowly, and too much wastes the cluster. We present
-RightSize Bench, a benchmark that prices this decision: each request is replayed against a measured run,
-failed attempts and throttling included, and its simulated cost is compared with that of the cheapest request
-that would have run it. The benchmark has 32,082 measured runs of 33 families of generated Python tasks that
-use real libraries, from dataframes and SQL to PyTorch training and sharded language models. Every run appears
-twice, as a raw Kubernetes Job whose inputs are staged in one of four ways, and as a task submitted
-through Flyte, an orchestrator whose runtime we measure at about 70\,MiB per pod. We checked the derived labels
-in about 480 real pods, which found two errors in our first release, and replayed 300 runs at the approaches' own
-requests in about 1,300 more: 43% of pods one cell below their label ran, where the simulator fails them all, and
-throttling below a run's busiest window cost 10--15% more than the simulator charges.
-
-We will release the benchmark with a set of baseline models: gradient-boosted quantile trees, and a 1.7B
-decision model whose pointer heads score the request options written in its prompt, trained with
-cross-entropy and then with reinforcement learning against the cost. Averaged over three trainings, on familiar
-programs at new sizes the trees pooled with the decision model have the lowest mean per-pod regret against the
-cheapest request on Job pods ({{mTestPoolDec|11.9}}%, against {{mTestSized|44.5}}% for a rule that scales earlier runs by
-input size and reads the pod spec), but clustered by family they cannot be separated from two other trained
-approaches, and in total dollars the trees pooled with the RL model spend least (17.8% more than the cheapest
-requests). The RL stage's gain is an artifact of the read-out: decoded by expected cost, the supervised model
-alone reaches 9.0--10.1% on familiar programs, below RL read by argmax (13.1--13.6%), and no fine-tuning toward
-the cost, sampled or exact, improves on it. On held-out families the
-ranking depends on the cost model. Holding out each of the 33 families in turn, the rule has a lower regret than
-the trees on 20 of them (48.6% against 83.6% on average). Against the language models, which only the seven
-held-out families can test, the rule and the best trained approach are within two points on average at the
-default constants; the rule leads in 82% of a sampled space of cost constants and is level or ahead when the
-requests are replayed in real CPU-node pods, while the decision model decoded by expected cost, a read-out built
-after these families were seen, leads it by 11--15 points in simulation on them but is not reliably ahead when
-each of the other 26 families is held out in turn (9.5 points, interval including zero; 0.5 points under the
-recalibrated scorer). When only the volume medium in the
-manifest changes, models trained on Jobs move their memory request by exactly the label's change on about half of
-the first runs whose label moves. {{codeSeenShare|81}}% of the test pods share their exact code with a training task,
-so the held-out families are the benchmark's test of new code.
+Before a batch pod runs on Kubernetes, someone has to choose its memory, CPU and GPU. Too little makes it fail
+or run slowly, and too much wastes the cluster. We present RightSize Bench, which prices this choice: each request
+is replayed against a measured run, failed attempts and throttling included, and its simulated cost is compared
+with that of the cheapest request that would have run it. The benchmark has 32,082 measured runs of 33 families
+of generated Python tasks, from dataframes to sharded language models, each presented both as a raw Kubernetes Job
+and as a Flyte task. Checks in about 1,800 real pods found two label errors in our first release, and showed that
+the simulator fails memory too strictly and under-prices throttling. We compare static requests and rules with
+gradient-boosted quantile trees and a 1.7B decision model trained with cross-entropy and then with reinforcement
+learning (RL) against the cost. On familiar programs at new sizes, the trained models cut mean
+per-pod regret from 44.6% for a rule that scales earlier runs by input size to 6.7--12.8% when their distributions
+are decoded by expected cost. Decoded this way, the supervised model beats RL: cost-awareness belongs in the
+read-out, not in the training. On held-out families no trained approach reliably beats the rule. Holding out each
+family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over it is not
+significant. A model that predicts a correction to the rule is the most promising direction.
 :::
 
 <!-- file: sections/intro.tex -->
@@ -94,6 +75,21 @@ and let an orchestrator build the pod. We use Flyte~[@flyte] as the example of t
 turns a function into a pod and adds typed inputs and outputs, caching, retries and durable execution. In
 both cases the same user code runs in the same kind of pod. What differs is how inputs arrive, what else
 shares the container, and what the monitoring history reports.
+
+::: figure [t] {#fig:regret}
+```latex
+\centering
+\includegraphics[width=\linewidth]{figures/fig_regret.pdf}
+```
+Mean per-pod regret against the cheapest request for every approach, on familiar families at new sizes (left)
+and on the seven held-out families (right). Job pods, six-attempt scorer; points are means over three trainings
+and shaded bars the range across them. "Stored read-out" is the read-out each model was released with,
+"expected cost" decodes the same stored distributions by expected cost (@sec:res-decode), and "residual on the
+rule" predicts a correction to the rules-sized request (@sec:res-decode; $^*$one training). The dashed line is
+rules-sized. Bold: the lowest in each panel. Zero-shot is left out (scored on a sample; @sec:res-zs). Trained
+approaches cut regret on familiar code by a factor of three to seven; on new families the best of them are about
+13 points below the rule, a lead that does not hold up when each family is held out in turn (@sec:res-lofo).
+:::
 
 The contributions are a benchmark and a first set of models trained on it (@fig:overview).
 1. **RightSize Bench.** 32,082 measured runs of 33 families of generated Python tasks covering
@@ -133,7 +129,7 @@ the best of them have a mean per-pod regret of 12--15% against the cheapest requ
 spend 18--41% more than the cheapest requests in total dollars. On held-out families the comparison with a
 hand-written rule that scales earlier runs by input size and reads the manifest is not settled by the benchmark
 alone: it depends on the read-out, on the cost model's constants, and on whether cost is simulated or measured in
-real pods (@sec:res-lofo,sec:res-robust,sec:sim2real).
+real pods (@sec:res-lofo,sec:res-robust,sec:sim2real). @Fig:regret summarizes the comparison.
 
 <!-- file: sections/background.tex -->
 # Background: one pod, two ways to submit it {#sec:background}
