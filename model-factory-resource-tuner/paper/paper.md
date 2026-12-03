@@ -51,7 +51,9 @@ the trees on 20 of them (48.6% against 83.6% on average). Against the language m
 held-out families can test, the rule and the best trained approach are within two points on average at the
 default constants; the rule leads in 82% of a sampled space of cost constants and is level or ahead when the
 requests are replayed in real CPU-node pods, while the decision model decoded by expected cost, a read-out built
-after these families were seen, leads it by 11--15 points in simulation. When only the volume medium in the
+after these families were seen, leads it by 11--15 points in simulation on them but is not reliably ahead when
+each of the other 26 families is held out in turn (9.5 points, interval including zero; 0.5 points under the
+recalibrated scorer). When only the volume medium in the
 manifest changes, models trained on Jobs move their memory request by exactly the label's change on about half of
 the first runs whose label moves. {{codeSeenShare|81}}% of the test pods share their exact code with a training task,
 so the held-out families are the benchmark's test of new code.
@@ -1193,7 +1195,8 @@ and CPU. The second is when it was built: after the unseen results of every othe
 held-out families it puts the decision model at 29.0--32.1%, 11--15 points below rules-sized (the
 family-clustered interval excludes zero on two trainings and touches it on the third) and 10--13 points below the
 gate. That is the largest gain on new code in this paper, and the result most exposed to adaptive analysis
-(@sec:limitations); a private holdout is the place to confirm it.
+(@sec:limitations). Retraining the decision model with each of the other 26 families held out
+(@sec:res-lofo) does not confirm it: there the gain is 9.5 points, not significant.
 
 The calibration of the distributions behind these read-outs is in @tab:calib. On familiar code the decision
 model is calibrated (expected calibration error at most 3% on each axis); the RL model at its temperature bound is
@@ -1266,6 +1269,22 @@ history to rules-sized, both collapse onto rules-sized ($-0.4$ points [$-1.5$, +
 sends every pod of 27 of the 33 held-out families to the robust arm (@sec:res-gate). The decision models, pools and
 language-model gates could be held out only on the seven unseen families, since holding them out family by family
 needs a GPU training per fold.
+
+The language models can be put through the same test by retraining them. We trained the decision model five
+more times, each time without one fifth of the 26 training families, with the k8s-2 recipe and no RL; with the
+k8s-2 model holding out the seven unseen families, every one of the 33 families is held out exactly once, and every
+read-out, pool weight, gate and router is chosen by leave-family-out among the families left in training. Read by
+expected cost, the decision model averages 39.4% over the 33 families [20.5, 58.3] against 48.8% for rules-sized,
+$-9.4$ points [$-21.9$, $+3.1$] (sign-flip $p = 0.14$, ahead on 18 of 33). On the 26 families that the expected-cost
+read-out was not designed on, the difference is $-9.5$ [$-25.3$, $+6.3$] ($p = 0.25$, ahead on 13 of 26, median
+$-2.0$), and $-0.5$ [$-17.4$, $+16.5$] under the recalibrated scorer. Its lead comes from the memory corpus (all ten
+families, by about 26 points); on CPU families it loses the median family by 16.6 points, and it wins no GPU
+family; `cpu:io_bound` alone is 60% of the gap. Read the paper's way, the decision model is 20.4 points worse than
+rules-sized over the 33 families ($p = 0.017$), which the seven-family test understated. The pool, the gate and the
+history router, now with language-model members, average 40.8%, 41.7% and 41.6%; the pool alone is separable from
+rules-sized ($-8.0$, $p = 0.047$), and none of these gains survives the recalibrated scorer (best $-2.4$,
+$p = 0.65$). The kNN gate still separates held-out families almost perfectly (AUROC above 0.99), so on new code it
+always hands over to its outer member.
 
 ::: table [tbp] {#tab:lofo}
 ```latex
