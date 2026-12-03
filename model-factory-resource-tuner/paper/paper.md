@@ -1134,6 +1134,21 @@ expected cost (10.2--12.2%), RL (12.3--13.8%) and the cheapest-request target (1
 on held-out families they are level. Sampled RL is therefore not part of the method; cost-sensitivity belongs in
 the read-out.
 
+Two other heads test where the remaining gains are (seed 1, Job pods, six-attempt scorer). A mixture-density
+head, a four-component log-normal per axis decoded by exact expected cost, is the best calibrated of any model on
+held-out families (its central 80% interval covers the label for 51--77% of pods) but decodes to 34.2% on familiar
+code and 70.7% on held-out families: wide distributions cost money under an expected-cost read-out, so calibration
+alone is not enough, and one epoch left its loss still falling. A residual on the rule does better. The trees,
+fitted to the log-ratio of the need to the rules-sized request and shrunk toward the rule by the kNN novelty
+signal with a strength chosen on leave-family-out folds (never on the held-out families), reach 6.9% on familiar
+code, the lowest of any approach, and 32.2% on held-out families, level with the supervised model read by expected
+cost (32.1%) and 11.4 points below rules-sized; the family-clustered interval of that difference, $-24.0$ to
+$+2.9$, still includes zero, and under the recalibrated scorer it is 1.9 points behind the supervised model. The
+trees that predict the need directly and are read by expected cost reach 60.1% there, so predicting a correction to
+the size-scaled history peak, not the need, is what transfers. The same residual on the decision model is the only
+read-out whose family-clustered interval against rules-sized lies below zero ($-8.8$, [$-17.4$, $-0.1$]), at 15.6%
+on familiar code.
+
 The training-data comparison of @sec:res-training also depends on the read-out. A Job-only model trained on all
 18,053 training Job rows, matched in rows to the model trained on both pod types, is level with it on Job pods
 (test $-0.1$ / $+0.1$ / $-1.7$, held-out families $-3.8$ / $+0.5$ / $-1.1$ points; the family-clustered interval
