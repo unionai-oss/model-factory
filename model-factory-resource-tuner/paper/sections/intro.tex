@@ -36,14 +36,16 @@ shares the container, and what the monitoring history reports.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig_regret.pdf}
-\caption{Mean per-pod regret against the cheapest request for every approach, on familiar families at new sizes (left)
-and on the seven held-out families (right). Job pods, six-attempt scorer; points are means over three trainings
-and shaded bars the range across them. ``Stored read-out'' is the read-out each model was released with,
+\caption{Mean per-pod regret against the cheapest request for every approach, on familiar families at new sizes (left), on
+the seven reused held-out families (middle), and on seven new families kept private and scored once
+(right; \cref{sec:res-private}, seed 1). Job pods, six-attempt scorer; points are means over three trainings and shaded
+bars the range across them. ``Stored read-out'' is the read-out each model was released with,
 ``expected cost'' decodes the same stored distributions by expected cost (\cref{sec:res-decode}), and ``residual on the
 rule'' predicts a correction to the rules-sized request (\cref{sec:res-decode}; $^*$one training). The dashed line is
 rules-sized. Bold: the lowest in each panel. Zero-shot is left out (scored on a sample; \cref{sec:res-zs}). Trained
-approaches cut regret on familiar code by a factor of three to seven; on new families the best of them are about
-13 points below the rule, a lead that does not hold up when each family is held out in turn (\cref{sec:res-lofo}).}
+approaches cut regret on familiar code by a factor of three to seven. On the reused held-out families the best of
+them are about 13 points below the rule, a lead that does not hold up when each family is held out in turn
+(\cref{sec:res-lofo}); on the private families the residual on the rule is 12 points below it, on every family.}
 \label{fig:regret}
 \end{figure}
 
@@ -87,4 +89,6 @@ the best of them have a mean per-pod regret of 12--15\% against the cheapest req
 spend 18--41\% more than the cheapest requests in total dollars. On held-out families the comparison with a
 hand-written rule that scales earlier runs by input size and reads the manifest is not settled by the benchmark
 alone: it depends on the read-out, on the cost model's constants, and on whether cost is simulated or measured in
-real pods (\cref{sec:res-lofo,sec:res-robust,sec:sim2real}). \Cref{fig:regret} summarizes the comparison.
+real pods (\cref{sec:res-lofo,sec:res-robust,sec:sim2real}). On seven new families kept private and scored once under a
+pre-registered protocol, trees that predict a correction to that rule beat it on every family (\cref{sec:res-private}).
+\Cref{fig:regret} summarizes the comparison.

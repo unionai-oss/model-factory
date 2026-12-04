@@ -10,7 +10,9 @@ gradient-boosted quantile trees and a 1.7B decision model trained with cross-ent
 learning (RL) against the cost. On familiar programs at new sizes, the trained models cut mean
 per-pod regret from 44.6\% for a rule that scales earlier runs by input size to 6.7--12.8\% when their distributions
 are decoded by expected cost. Decoded this way, the supervised model beats RL: cost-awareness belongs in the
-read-out, not in the training. On held-out families no trained approach reliably beats the rule. Holding out each
-family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over it is not
-significant. A model that predicts a correction to the rule is the most promising direction.
+read-out, not in the training. On the reused held-out families no trained approach reliably beats the rule:
+holding out each family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over
+it is not significant. On seven new families, scored once under a pre-registered protocol, trees that predict a
+correction to the rule and are read out by expected cost beat it on every family (12.6\% against 24.6\%,
+$p = 0.016$); about half of the gain survives a simulator recalibrated in real pods.
 \end{abstract}

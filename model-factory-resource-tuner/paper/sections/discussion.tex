@@ -28,7 +28,8 @@ trained approach. Holding out each of the 33 families in turn, a rule that reads
 the trees on most of them, and selecting a learned approach on familiar families is what makes it lose. Against the
 language models, which only seven families can test, the answer turns on the read-out and on the cost model: with
 the read-outs validation chose the rule leads in most of the constant space and in real pods, and with a read-out by
-expected cost the decision model leads in simulation. Pooling the trees with a language model helps on familiar
+expected cost the decision model leads in simulation. On seven private families, scored once, tree distributions
+read by expected cost, and a residual on the rule read that way, beat the rule on every family. Pooling the trees with a language model helps on familiar
 code and hurts on new families, because the pool's weight is tuned on familiar families. A gate can recover the
 better approach on each split when its detector works, and on this benchmark the detector's job is easy: it detects
 each family's fingerprint. A benchmark with held-out families built only from familiar code tokens would test it
@@ -87,8 +88,10 @@ language models and on 33 for the trees and rules, so family-clustered intervals
 unseen split is also a reused holdout: it has been scored in every round since the first RightSize Bench release, and
 several design choices were made after its results were seen, namely the gate's members and its distance signal,
 reading the gate's outer member by decoding, the rules-sized baseline, scoring against the cheapest request rather
-than the label, the history router, and the expected-cost read-out. No interval accounts for that adaptive analysis,
-and only a private holdout can. The RL model's calibration temperature sits at its search bound, and validation
+than the label, the history router, and the expected-cost read-out. No interval accounts for that adaptive analysis.
+The private holdout (\cref{sec:res-private}) does for one comparison, but it has seven families, all on CPU nodes, written
+by the same people as the training families, and one look; its result is about half as large under the recalibrated
+scorer. The RL model's calibration temperature sits at its search bound, and validation
 regret would choose a different one. We trained three times, enough to show that rankings on new code within about
 ten points are not stable and not enough to bound that variation; intervals on three-training means do not include
 training variance. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.
@@ -109,7 +112,10 @@ the trees. Whether it is ahead of the language models depends on the read-out, o
 leads in 82\% of the space we sampled with the read-outs validation chose, and 64\% with the expected-cost read-out)
 and on whether cost is simulated or measured, where real pods favour the rule. Re-priced without re-tuning, the rule
 has the lowest regret on held-out families when retries cost 5 to 20 times more, clustered by task but not by
-family, and when a failed Job is resubmitted by a person instead of retried with doubled memory. The open problems
-are new programs and new families, a benchmark whose held-out code does not announce itself through new tokens, a
-private holdout for the choices made after seeing this one, and a simulator calibrated in real pods. The factory
+family, and when a failed Job is resubmitted by a person instead of retried with doubled memory. On seven new
+families kept private and scored once under a pre-registered protocol, trees that predict a correction to the rule
+and are read out by expected cost beat it on every family, by 12 points in simulation and about 7 under the
+recalibrated scorer. The open problems are GPU families and families written by other people for a private holdout,
+a benchmark whose held-out code does not announce itself through new tokens, and a simulator calibrated in real
+pods. The factory
 that builds the benchmark is public, and the dataset and the models will be released with it.

@@ -35,7 +35,8 @@ tested on production workloads.
 
 \paragraph{Contamination.}
 The test and unseen labels will be public. A model trained on them, or on this paper's
-predictions, is no longer evaluated on new tasks; this release has no private held-out set.
+predictions, is no longer evaluated on new tasks. The seven private families of \cref{sec:res-private} will not be
+released; their scorer returns only aggregates.
 
 \paragraph{Maintenance.}
 Every release will be a tagged revision of each repository (this one \code{k8s-2}), and

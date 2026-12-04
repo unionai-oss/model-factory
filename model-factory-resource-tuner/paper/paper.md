@@ -35,9 +35,11 @@ gradient-boosted quantile trees and a 1.7B decision model trained with cross-ent
 learning (RL) against the cost. On familiar programs at new sizes, the trained models cut mean
 per-pod regret from 44.6% for a rule that scales earlier runs by input size to 6.7--12.8% when their distributions
 are decoded by expected cost. Decoded this way, the supervised model beats RL: cost-awareness belongs in the
-read-out, not in the training. On held-out families no trained approach reliably beats the rule. Holding out each
-family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over it is not
-significant. A model that predicts a correction to the rule is the most promising direction.
+read-out, not in the training. On the reused held-out families no trained approach reliably beats the rule:
+holding out each family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over
+it is not significant. On seven new families, scored once under a pre-registered protocol, trees that predict a
+correction to the rule and are read out by expected cost beat it on every family (12.6% against 24.6%,
+$p = 0.016$); about half of the gain survives a simulator recalibrated in real pods.
 :::
 
 <!-- file: sections/intro.tex -->
@@ -81,14 +83,16 @@ shares the container, and what the monitoring history reports.
 \centering
 \includegraphics[width=\linewidth]{figures/fig_regret.pdf}
 ```
-Mean per-pod regret against the cheapest request for every approach, on familiar families at new sizes (left)
-and on the seven held-out families (right). Job pods, six-attempt scorer; points are means over three trainings
-and shaded bars the range across them. "Stored read-out" is the read-out each model was released with,
+Mean per-pod regret against the cheapest request for every approach, on familiar families at new sizes (left), on
+the seven reused held-out families (middle), and on seven new families kept private and scored once
+(right; @sec:res-private, seed 1). Job pods, six-attempt scorer; points are means over three trainings and shaded
+bars the range across them. "Stored read-out" is the read-out each model was released with,
 "expected cost" decodes the same stored distributions by expected cost (@sec:res-decode), and "residual on the
 rule" predicts a correction to the rules-sized request (@sec:res-decode; $^*$one training). The dashed line is
 rules-sized. Bold: the lowest in each panel. Zero-shot is left out (scored on a sample; @sec:res-zs). Trained
-approaches cut regret on familiar code by a factor of three to seven; on new families the best of them are about
-13 points below the rule, a lead that does not hold up when each family is held out in turn (@sec:res-lofo).
+approaches cut regret on familiar code by a factor of three to seven. On the reused held-out families the best of
+them are about 13 points below the rule, a lead that does not hold up when each family is held out in turn
+(@sec:res-lofo); on the private families the residual on the rule is 12 points below it, on every family.
 :::
 
 The contributions are a benchmark and a first set of models trained on it (@fig:overview).
@@ -129,7 +133,9 @@ the best of them have a mean per-pod regret of 12--15% against the cheapest requ
 spend 18--41% more than the cheapest requests in total dollars. On held-out families the comparison with a
 hand-written rule that scales earlier runs by input size and reads the manifest is not settled by the benchmark
 alone: it depends on the read-out, on the cost model's constants, and on whether cost is simulated or measured in
-real pods (@sec:res-lofo,sec:res-robust,sec:sim2real). @Fig:regret summarizes the comparison.
+real pods (@sec:res-lofo,sec:res-robust,sec:sim2real). On seven new families kept private and scored once under a
+pre-registered protocol, trees that predict a correction to that rule beat it on every family (@sec:res-private).
+@Fig:regret summarizes the comparison.
 
 <!-- file: sections/background.tex -->
 # Background: one pod, two ways to submit it {#sec:background}
@@ -1311,6 +1317,77 @@ rules-sized $-$ trees, paired & $-35.0$\,{\scriptsize[$-64.0$, $-5.9$]} & \multi
 ```
 :::
 
+## A private holdout {#sec:res-private}
+
+The unseen split has been scored since the first release, and the gate, the expected-cost read-out, the residual on
+the rule and rules-sized itself were all designed after its results were seen. To test them on code nothing in the
+project had seen, we wrote a pre-registration before generating any data: the question, the approaches (frozen),
+the metric, the tests and the decision rules, with a single look. The primary question was whether the residual
+trees of @sec:res-decode (novelty quantile 0.9, shrinkage 0.3, as fixed on leave-family-out folds) beat rules-sized;
+they win only if the family-clustered 95% interval of the paired difference lies below zero and an exact sign-flip
+test across families gives $p < 0.05$.
+
+We then wrote generators for seven new CPU-node families and committed them before measuring anything. Each uses
+libraries and identifiers that training already contains (pyarrow, polars, sqlite3, SciPy sparse matrices,
+`multiprocessing`, zlib and bz2, NumPy and SciPy FFTs), but its memory or CPU is set by a mechanism no training
+family has: filter and projection pushdown in a dataset scan, the build side of a join, where a SQLite database is
+stored, the fill-in of a sparse Gram matrix, shared memory against pickled chunks in a process pool, backpressure
+in a compression pipeline, and FFT padding. Each family has 250 tasks run at two input sizes, with RightSizeCPU's
+harness and k8s-2's labels, stagings and histories: 3,462 runs measured (38 SQLite runs failed and are dropped, as in
+k8s-2), 6,924 pods. The rows were published only to private artifacts, and a sealed in-cluster scorer returned
+aggregates; no per-pod row left the cluster. The frozen trees were refitted from the same data and code, which
+reproduces the stored picks exactly on k8s-2 test pods, and the language models were re-run from their weights, with
+argmax agreeing with the stored distributions on 98.5--99.3% of pods. Seeds 2 and 3 were not scored.
+
+The residual trees beat rules-sized on all seven families (@tab:private): 12.6% against 24.6% on Job pods, a
+difference of $-11.9$ points [$-15.6$, $-8.1$] (sign-flip $p = 2/128 = 0.016$), so the pre-registered rule for a win
+fired. The difference holds on Flyte pods ($-9.5$, $p = 0.016$) and on first runs ($-15.3$, $p = 0.016$), and in total
+dollars (13.4% against 21.8%), with first attempts failing on 0.03% of Job pods against 1.3%. Under the scorer
+recalibrated in real pods (@sec:sim2real) it is about half as large, $-6.6$ [$-11.1$, $-1.6$] ($p = 0.047$), and one
+family, `stream_compress`, reverses.
+
+Two secondary results qualify it. First, the trees that predict the need directly, read by expected cost, are level
+with the residual trees here ($+0.2$ [$-2.5$, $+3.0$]), and the pool of the trees with the decision model read the
+same way is close behind (14.3%); on the reused unseen families the same direct trees were 28 points worse
+(@sec:res-decode). What transfers to these families is the expected-cost read-out of a tree distribution; the
+residual is what makes it robust across both sets. The new families are also kinder to the rules than the reused
+ones (rules-sized 24.6% against 43.5%). Second, every read-out that validation chose before the expected-cost
+read-out existed is far behind: RL read by argmax (82.6%), the gate (68.4%), which sends every private pod to RL
+because its detector flags all of them as new, and the trees' stored read-out (79.3%) fail the first attempt on
+22--27% of Job pods. The decision model read by expected cost is level with the rule (24.5%, $p = 1.0$).
+
+::: table [tbp] {#tab:private}
+```latex
+\centering\small
+```
+The private holdout: seven new families, 3,462 Job pods, one look, six-attempt scorer. Regret (%) under the default
+and the recalibrated scorer, dollar regret and first-attempt failures on Job pods, and the paired difference from
+rules-sized with its family-clustered 95% interval and exact sign-flip $p$ (two-sided, seven families). All
+approaches frozen; language models seed 1.
+```latex
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+approach & regret & recalibrated & \$ regret & 1st fail (\%) & vs rules-sized \\
+\midrule
+residual on the rule (trees) & \textbf{12.6} & 16.8 & \textbf{13.4} & 0.0 & $-11.9$\,{\scriptsize[$-15.6$, $-8.1$]}, $p = 0.016$ \\
+trees, expected cost & 12.9 & \textbf{16.3} & 14.9 & 0.0 & $-11.7$\,{\scriptsize[$-16.3$, $-5.9$]}, $p = 0.031$ \\
+pool $\times$ decision, expected cost & 14.3 & 18.4 & 14.5 & 0.0 & $-10.3$\,{\scriptsize[$-16.1$, $-3.0$]}, $p = 0.062$ \\
+rules & 22.9 & 22.2 & 21.0 & 0.8 & $-1.7$\,{\scriptsize[$-4.6$, $+0.6$]}, $p = 0.34$ \\
+decision, expected cost & 24.5 & 28.6 & 20.4 & 0.2 & $-0.0$\,{\scriptsize[$-13.6$, $+22.7$]}, $p = 1.0$ \\
+rules-sized & 24.6 & 23.4 & 21.8 & 1.3 & --- \\
+gate & 68.4 & 71.9 & 52.1 & 22.5 & $+43.9$\,{\scriptsize[$+6.7$, $+101.7$]}, $p = 0.13$ \\
+static & 77.7 & 127.6 & 128.3 & 0.8 & $+53.1$\,{\scriptsize[$+25.0$, $+82.3$]}, $p = 0.016$ \\
+trees (stored read-out) & 79.3 & 76.2 & 62.8 & 26.8 & $+54.8$\,{\scriptsize[$+16.9$, $+101.1$]}, $p = 0.031$ \\
+RL, argmax & 82.6 & 78.6 & 59.0 & 27.3 & $+58.0$\,{\scriptsize[$+8.8$, $+131.8$]}, $p = 0.13$ \\
+\midrule
+\multicolumn{6}{@{}l}{per family, residual / rules-sized: \code{arrow\_scan} 22.9 / 40.3, \code{fft\_filter} 0.0 / 10.2, \code{polars\_join} 9.4 / 16.1, \code{shm\_reduce} 16.3 / 27.8,} \\
+\multicolumn{6}{@{}l}{\code{sparse\_cooccur} 3.4 / 21.1, \code{sqlite\_query} 13.3 / 30.0, \code{stream\_compress} 23.1 / 26.9} \\
+\bottomrule
+\end{tabular}}
+```
+:::
+
 ## Seen code, new programs and new families {#sec:res-code}
 
 Most familiar-family test tasks are programs the models have seen. {{codeSeenShare|81}}% of test Job pods run code
@@ -2153,7 +2230,8 @@ tested on production workloads.
 
 #### Contamination.
 The test and unseen labels will be public. A model trained on them, or on this paper's
-predictions, is no longer evaluated on new tasks; this release has no private held-out set.
+predictions, is no longer evaluated on new tasks. The seven private families of @sec:res-private will not be
+released; their scorer returns only aggregates.
 
 #### Maintenance.
 Every release will be a tagged revision of each repository (this one `k8s-2`), and
@@ -2195,7 +2273,8 @@ trained approach. Holding out each of the 33 families in turn, a rule that reads
 the trees on most of them, and selecting a learned approach on familiar families is what makes it lose. Against the
 language models, which only seven families can test, the answer turns on the read-out and on the cost model: with
 the read-outs validation chose the rule leads in most of the constant space and in real pods, and with a read-out by
-expected cost the decision model leads in simulation. Pooling the trees with a language model helps on familiar
+expected cost the decision model leads in simulation. On seven private families, scored once, tree distributions
+read by expected cost, and a residual on the rule read that way, beat the rule on every family. Pooling the trees with a language model helps on familiar
 code and hurts on new families, because the pool's weight is tuned on familiar families. A gate can recover the
 better approach on each split when its detector works, and on this benchmark the detector's job is easy: it detects
 each family's fingerprint. A benchmark with held-out families built only from familiar code tokens would test it
@@ -2253,8 +2332,10 @@ language models and on 33 for the trees and rules, so family-clustered intervals
 unseen split is also a reused holdout: it has been scored in every round since the first RightSize Bench release, and
 several design choices were made after its results were seen, namely the gate's members and its distance signal,
 reading the gate's outer member by decoding, the rules-sized baseline, scoring against the cheapest request rather
-than the label, the history router, and the expected-cost read-out. No interval accounts for that adaptive analysis,
-and only a private holdout can. The RL model's calibration temperature sits at its search bound, and validation
+than the label, the history router, and the expected-cost read-out. No interval accounts for that adaptive analysis.
+The private holdout (@sec:res-private) does for one comparison, but it has seven families, all on CPU nodes, written
+by the same people as the training families, and one look; its result is about half as large under the recalibrated
+scorer. The RL model's calibration temperature sits at its search bound, and validation
 regret would choose a different one. We trained three times, enough to show that rankings on new code within about
 ten points are not stable and not enough to bound that variation; intervals on three-training means do not include
 training variance. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.
@@ -2274,9 +2355,12 @@ the trees. Whether it is ahead of the language models depends on the read-out, o
 leads in 82% of the space we sampled with the read-outs validation chose, and 64% with the expected-cost read-out)
 and on whether cost is simulated or measured, where real pods favour the rule. Re-priced without re-tuning, the rule
 has the lowest regret on held-out families when retries cost 5 to 20 times more, clustered by task but not by
-family, and when a failed Job is resubmitted by a person instead of retried with doubled memory. The open problems
-are new programs and new families, a benchmark whose held-out code does not announce itself through new tokens, a
-private holdout for the choices made after seeing this one, and a simulator calibrated in real pods. The factory
+family, and when a failed Job is resubmitted by a person instead of retried with doubled memory. On seven new
+families kept private and scored once under a pre-registered protocol, trees that predict a correction to the rule
+and are read out by expected cost beat it on every family, by 12 points in simulation and about 7 under the
+recalibrated scorer. The open problems are GPU families and families written by other people for a private holdout,
+a benchmark whose held-out code does not announce itself through new tokens, and a simulator calibrated in real
+pods. The factory
 that builds the benchmark is public, and the dataset and the models will be released with it.
 
 <!-- file: sections/appendix.tex -->
