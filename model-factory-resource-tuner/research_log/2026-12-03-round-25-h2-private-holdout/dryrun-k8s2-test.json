@@ -1,0 +1,5602 @@
+{
+ "counts": {
+  "by_family_platform": {
+   "cpu:io_bound/flyte": 24,
+   "cpu:io_bound/k8s": 24,
+   "cpu:mixed_phases/flyte": 14,
+   "cpu:mixed_phases/k8s": 14,
+   "cpu:numpy_blas/flyte": 14,
+   "cpu:numpy_blas/k8s": 14,
+   "cpu:pandas_serial/flyte": 25,
+   "cpu:pandas_serial/k8s": 25,
+   "cpu:polars_groupby/flyte": 24,
+   "cpu:polars_groupby/k8s": 24,
+   "cpu:process_pool/flyte": 28,
+   "cpu:process_pool/k8s": 28,
+   "cpu:python_threadpool/flyte": 24,
+   "cpu:python_threadpool/k8s": 24,
+   "cpu:sklearn_ensemble/flyte": 19,
+   "cpu:sklearn_ensemble/k8s": 19,
+   "cpu:torch_cpu/flyte": 28,
+   "cpu:torch_cpu/k8s": 28
+  },
+  "families": [
+   "cpu:io_bound",
+   "cpu:mixed_phases",
+   "cpu:numpy_blas",
+   "cpu:pandas_serial",
+   "cpu:polars_groupby",
+   "cpu:process_pool",
+   "cpu:python_threadpool",
+   "cpu:sklearn_ensemble",
+   "cpu:torch_cpu"
+  ],
+  "rows": 400
+ },
+ "dry_run": 200,
+ "frozen": {
+  "g9_ref_recomputed": 2.6020452992445615,
+  "g9_ref_stored": 2.6020452992445615,
+  "g9_selection_stored": [
+   0.9,
+   0.3
+  ],
+  "gbt_check": {
+   "fit_s": 435.75771021842957,
+   "n_train": 36106,
+   "stored_knobs": {
+    "levels": [
+     0.05,
+     0.1,
+     0.15,
+     0.2,
+     0.25,
+     0.3,
+     0.35,
+     0.4,
+     0.45,
+     0.5,
+     0.55,
+     0.6,
+     0.65,
+     0.7,
+     0.75,
+     0.8,
+     0.85,
+     0.9,
+     0.95
+    ],
+    "threshold": 0.3
+   }
+  }
+ },
+ "g9_mean_shrinkage": 0.9995504284205069,
+ "g9_share_novel": 0.0175,
+ "gate_share_novel": 0.0025,
+ "k8s-2": {
+  "all": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.03567122608410256,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.33076766381661105,
+      "cpu:mixed_phases": 0.08293889250074105,
+      "cpu:numpy_blas": 0.00787342446190964,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.06458031634489703,
+      "cpu:process_pool": 0.011550569108554232,
+      "cpu:python_threadpool": 0.04404446482658386,
+      "cpu:sklearn_ensemble": 0.022033725914202273,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.06279423922300342
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.09190394134444357,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.1825787673393886,
+      "cpu:mixed_phases": 0.08066941159112107,
+      "cpu:numpy_blas": 0.05964616366795128,
+      "cpu:pandas_serial": 0.060939321517944345,
+      "cpu:polars_groupby": 0.21753696600596117,
+      "cpu:process_pool": 0.09505397719996322,
+      "cpu:python_threadpool": 0.05824759354193998,
+      "cpu:sklearn_ensemble": 0.04158641476380187,
+      "cpu:torch_cpu": 0.07916409841605598
+     },
+     "first_attempt_fail": 0.01749999999999996,
+     "n": 400,
+     "regret": 0.10078434467315667
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.10423995369892514,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.591721845169862,
+      "cpu:mixed_phases": 0.0898062033312661,
+      "cpu:numpy_blas": 0.0726400656359536,
+      "cpu:pandas_serial": 0.09475476026535024,
+      "cpu:polars_groupby": 0.1414260516564052,
+      "cpu:process_pool": 0.09621997390474601,
+      "cpu:python_threadpool": 0.09860623627901077,
+      "cpu:sklearn_ensemble": 0.07082116917559977,
+      "cpu:torch_cpu": 0.037731375013078994
+     },
+     "first_attempt_fail": 0.007499999999999951,
+     "n": 400,
+     "regret": 0.14850727975368505
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.05580090448781383,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.3232924168308575,
+      "cpu:mixed_phases": 0.07918436186654221,
+      "cpu:numpy_blas": 0.05231186321803505,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.09018251548210787,
+      "cpu:process_pool": 0.025362981217248004,
+      "cpu:python_threadpool": 0.014191319545109993,
+      "cpu:sklearn_ensemble": 0.029835424925151566,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.06690986871719362
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.020891261496556846,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.039862602949142456,
+      "cpu:mixed_phases": 0.035138347319194185,
+      "cpu:numpy_blas": 0.02914978350911812,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.04352297385533643,
+      "cpu:process_pool": 0.012350022792816162,
+      "cpu:python_threadpool": 0.006342475612958198,
+      "cpu:sklearn_ensemble": 0.0296376378912675,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.019812114238739076
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.024032950598984026,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.025961043934027428,
+      "cpu:mixed_phases": 0.04860831158501755,
+      "cpu:numpy_blas": 0.02162031190735947,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.058639566103617424,
+      "cpu:process_pool": 0.010015398263931274,
+      "cpu:python_threadpool": 0.006342475612958198,
+      "cpu:sklearn_ensemble": 0.02743119315097209,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.019837293028831526
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.05924152064499899,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.18823818117380142,
+      "cpu:mixed_phases": 0.02457406691142494,
+      "cpu:numpy_blas": 0.02705247487340645,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.16667643934488297,
+      "cpu:process_pool": 0.09151670336723328,
+      "cpu:python_threadpool": 0.01513998955488205,
+      "cpu:sklearn_ensemble": 0.026432608303270877,
+      "cpu:torch_cpu": 0.031390377453395235
+     },
+     "first_attempt_fail": 0.020000000000000018,
+     "n": 400,
+     "regret": 0.06773850023746486
+    },
+    "rules": {
+     "dollar_regret": 0.25456885177543453,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.54564447204272,
+      "cpu:mixed_phases": 0.27015267951147903,
+      "cpu:numpy_blas": 0.01707852312496727,
+      "cpu:pandas_serial": 0.0502946209907531,
+      "cpu:polars_groupby": 0.10377514610687899,
+      "cpu:process_pool": 0.23001933097839355,
+      "cpu:python_threadpool": 0.6568912739555042,
+      "cpu:sklearn_ensemble": 0.07783801304666627,
+      "cpu:torch_cpu": 0.011807465127536165
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.8244006815552711
+    },
+    "rules-sized": {
+     "dollar_regret": 0.2476681470682831,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.038777818282445,
+      "cpu:mixed_phases": 0.27015267951147903,
+      "cpu:numpy_blas": 0.01707852312496727,
+      "cpu:pandas_serial": 0.0502946209907531,
+      "cpu:polars_groupby": 0.10377514610687899,
+      "cpu:process_pool": 0.23001933097839355,
+      "cpu:python_threadpool": 0.6568912739555042,
+      "cpu:sklearn_ensemble": 0.07783801304666627,
+      "cpu:torch_cpu": 0.011807465127536165
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.7635766831040383
+    },
+    "static": {
+     "dollar_regret": 1.736499569963974,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 2.4149308279156685,
+      "cpu:mixed_phases": 0.5156377128192358,
+      "cpu:numpy_blas": 1.7625849587576732,
+      "cpu:pandas_serial": 0.23786285161972054,
+      "cpu:polars_groupby": 1.396559881667296,
+      "cpu:process_pool": 1.1306308529206683,
+      "cpu:python_threadpool": 1.3471655075748763,
+      "cpu:sklearn_ensemble": 0.9373187987427962,
+      "cpu:torch_cpu": 1.714194412742342
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 1.2955680125951767
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -1.8320570150200202,
+      -0.06093431114420853
+     ],
+     "diff": -0.7007824438810348,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.708010154465835,
+      "cpu:mixed_phases": -0.18721378701073782,
+      "cpu:numpy_blas": -0.0092050986630576,
+      "cpu:pandas_serial": -0.05029462099075317,
+      "cpu:polars_groupby": -0.039194829761981964,
+      "cpu:process_pool": -0.21846876186983927,
+      "cpu:python_threadpool": -0.6128468091289202,
+      "cpu:sklearn_ensemble": -0.05580428713246396,
+      "cpu:torch_cpu": -0.01180746512753623
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.021108895832417058,
+      0.08457007946087679
+     ],
+     "diff": 0.03799010545015335,
+     "families_below_zero": 2,
+     "family_diffs": {
+      "cpu:io_bound": -0.14818889647722244,
+      "cpu:mixed_phases": -0.0022694809096200125,
+      "cpu:numpy_blas": 0.051772739206041606,
+      "cpu:pandas_serial": 0.06093932151794434,
+      "cpu:polars_groupby": 0.15295664966106415,
+      "cpu:process_pool": 0.08350340809140887,
+      "cpu:python_threadpool": 0.014203128715356192,
+      "cpu:sklearn_ensemble": 0.019552688849599736,
+      "cpu:torch_cpu": 0.07916409841605596
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.23828125
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -1.8488356580293936,
+      0.012253109051774378
+     ],
+     "diff": -0.6627923384308815,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -4.856199050943057,
+      "cpu:mixed_phases": -0.18948326792035783,
+      "cpu:numpy_blas": 0.04256764054298401,
+      "cpu:pandas_serial": 0.010644700527191162,
+      "cpu:polars_groupby": 0.11376181989908218,
+      "cpu:process_pool": -0.13496535377843039,
+      "cpu:python_threadpool": -0.5986436804135641,
+      "cpu:sklearn_ensemble": -0.03625159828286422,
+      "cpu:torch_cpu": 0.06735663328851972
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.171875
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.048908220583218046,
+      0.13636443494957504
+     ],
+     "diff": 0.08571304053068161,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.26095418135325116,
+      "cpu:mixed_phases": 0.00686731083052499,
+      "cpu:numpy_blas": 0.06476664117404393,
+      "cpu:pandas_serial": 0.09475476026535035,
+      "cpu:polars_groupby": 0.07684573531150818,
+      "cpu:process_pool": 0.08466940479619163,
+      "cpu:python_threadpool": 0.05456177145242691,
+      "cpu:sklearn_ensemble": 0.048787443261397515,
+      "cpu:torch_cpu": 0.03773137501307896
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -1.70051202232498,
+      0.0009367433617766256
+     ],
+     "diff": -0.6150694033503532,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -4.447055973112583,
+      "cpu:mixed_phases": -0.18034647618021285,
+      "cpu:numpy_blas": 0.05556154251098633,
+      "cpu:pandas_serial": 0.04446013927459717,
+      "cpu:polars_groupby": 0.037650905549526215,
+      "cpu:process_pool": -0.13379935707364762,
+      "cpu:python_threadpool": -0.5582850376764933,
+      "cpu:sklearn_ensemble": -0.007016843871066445,
+      "cpu:torch_cpu": 0.025923909885542735
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.1328125
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.007789850620343764,
+      0.01609971326306076
+     ],
+     "diff": 0.004115629494190216,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.007475246985753377,
+      "cpu:mixed_phases": -0.00375453063419887,
+      "cpu:numpy_blas": 0.04443843875612531,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.025602199137210846,
+      "cpu:process_pool": 0.013812412108693804,
+      "cpu:python_threadpool": -0.029853145281473797,
+      "cpu:sklearn_ensemble": 0.007801699010949386,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.453125
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -1.8308974034122882,
+      -0.04981895662999544
+     ],
+     "diff": -0.6966668143868446,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -4.715485401451588,
+      "cpu:mixed_phases": -0.19096831764493669,
+      "cpu:numpy_blas": 0.035233340093067715,
+      "cpu:pandas_serial": -0.05029462099075317,
+      "cpu:polars_groupby": -0.013592630624771118,
+      "cpu:process_pool": -0.20465634976114547,
+      "cpu:python_threadpool": -0.6426999544103941,
+      "cpu:sklearn_ensemble": -0.04800258812151457,
+      "cpu:torch_cpu": -0.01180746512753623
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.01953125
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.1131166871121017,
+      -0.00018157558010383065
+     ],
+     "diff": -0.042982124984264375,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.29090506086746853,
+      "cpu:mixed_phases": -0.047800545181546895,
+      "cpu:numpy_blas": 0.021276359047208513,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.021057342489560444,
+      "cpu:process_pool": 0.000799453684261867,
+      "cpu:python_threadpool": -0.03770198921362559,
+      "cpu:sklearn_ensemble": 0.0076039119770652365,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.1875
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.9446941395195163,
+      -0.06450028146677349
+     ],
+     "diff": -0.7437645688652992,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -4.9989152153333025,
+      "cpu:mixed_phases": -0.2350143321922847,
+      "cpu:numpy_blas": 0.012071260384150915,
+      "cpu:pandas_serial": -0.05029462099075317,
+      "cpu:polars_groupby": -0.06025217225154241,
+      "cpu:process_pool": -0.2176693081855774,
+      "cpu:python_threadpool": -0.6505487983425459,
+      "cpu:sklearn_ensemble": -0.04820037515539872,
+      "cpu:torch_cpu": -0.01180746512753623
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.01171875
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.11697480442694255,
+      -0.00016424081371263293
+     ],
+     "diff": -0.042956946194171904,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.3048066198825836,
+      "cpu:mixed_phases": -0.03433058091572353,
+      "cpu:numpy_blas": 0.013746887445449829,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.005940750241279602,
+      "cpu:process_pool": -0.0015351708446230208,
+      "cpu:python_threadpool": -0.03770198921362559,
+      "cpu:sklearn_ensemble": 0.005397467236769826,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.171875
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.949590403814705,
+      -0.06197314030672375
+     ],
+     "diff": -0.7437393900752067,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -5.012816774348418,
+      "cpu:mixed_phases": -0.22154436792646134,
+      "cpu:numpy_blas": 0.00454178878239223,
+      "cpu:pandas_serial": -0.05029462099075317,
+      "cpu:polars_groupby": -0.045135580003261566,
+      "cpu:process_pool": -0.22000393271446228,
+      "cpu:python_threadpool": -0.6505487983425459,
+      "cpu:sklearn_ensemble": -0.05040681989569413,
+      "cpu:torch_cpu": -0.01180746512753623
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.0078125
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.046044977958463955,
+      0.04789808896094706
+     ],
+     "diff": 0.004944261014461517,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.14252948264280954,
+      "cpu:mixed_phases": -0.05836482558931623,
+      "cpu:numpy_blas": 0.019179050411496843,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.10209612299998601,
+      "cpu:process_pool": 0.07996613425867898,
+      "cpu:python_threadpool": -0.028904475271701813,
+      "cpu:sklearn_ensemble": 0.0043988823890686035,
+      "cpu:torch_cpu": 0.0313903774533953
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.9765625
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -1.870581933002376,
+      -0.026933264394750592
+     ],
+     "diff": -0.6958381828665733,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.8505396371086436,
+      "cpu:mixed_phases": -0.24557861260005406,
+      "cpu:numpy_blas": 0.009973951748439245,
+      "cpu:pandas_serial": -0.05029462099075317,
+      "cpu:polars_groupby": 0.06290129323800404,
+      "cpu:process_pool": -0.13850262761116028,
+      "cpu:python_threadpool": -0.641751284400622,
+      "cpu:sklearn_ensemble": -0.051405404743395354,
+      "cpu:torch_cpu": 0.01958291232585907
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.0625
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.06093431114420845,
+      2.0166366212276063
+     ],
+     "diff": 0.7616064423322677,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 5.2148768082261086,
+      "cpu:mixed_phases": 0.18721378701073782,
+      "cpu:numpy_blas": 0.0092050986630576,
+      "cpu:pandas_serial": 0.05029462099075317,
+      "cpu:polars_groupby": 0.039194829761981964,
+      "cpu:process_pool": 0.21846876186983927,
+      "cpu:python_threadpool": 0.6128468091289202,
+      "cpu:sklearn_ensemble": 0.05580428713246396,
+      "cpu:torch_cpu": 0.01180746512753623
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.1861959136262232
+     ],
+     "diff": 0.06082399845123291,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.5068666537602743,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.06093431114420845,
+      1.8320570150200202
+     ],
+     "diff": 0.7007824438810348,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.708010154465835,
+      "cpu:mixed_phases": 0.18721378701073782,
+      "cpu:numpy_blas": 0.0092050986630576,
+      "cpu:pandas_serial": 0.05029462099075317,
+      "cpu:polars_groupby": 0.039194829761981964,
+      "cpu:process_pool": 0.21846876186983927,
+      "cpu:python_threadpool": 0.6128468091289202,
+      "cpu:sklearn_ensemble": 0.05580428713246396,
+      "cpu:torch_cpu": 0.01180746512753623
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - g9-trees": {
+     "ci": [
+      0.8448580818325309,
+      1.5934976235139302
+     ],
+     "diff": 1.2327737733721733,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 2.0841631640990577,
+      "cpu:mixed_phases": 0.43269882031849455,
+      "cpu:numpy_blas": 1.7547115342957633,
+      "cpu:pandas_serial": 0.23786285161972046,
+      "cpu:polars_groupby": 1.3319795653223991,
+      "cpu:process_pool": 1.119080283812114,
+      "cpu:python_threadpool": 1.3031210427482922,
+      "cpu:sklearn_ensemble": 0.9152850728285941,
+      "cpu:torch_cpu": 1.7141944127423423
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      -0.4143136589294017,
+      1.2275409171882186
+     ],
+     "diff": 0.5319913294911385,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -2.623846990366777,
+      "cpu:mixed_phases": 0.2454850333077567,
+      "cpu:numpy_blas": 1.7455064356327057,
+      "cpu:pandas_serial": 0.1875682306289673,
+      "cpu:polars_groupby": 1.2927847355604172,
+      "cpu:process_pool": 0.9006115219422749,
+      "cpu:python_threadpool": 0.690274233619372,
+      "cpu:sklearn_ensemble": 0.8594807856961301,
+      "cpu:torch_cpu": 1.7023869476148061
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.234375
+    }
+   }
+  },
+  "flyte": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.03658326244028287,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.36257563531398773,
+      "cpu:mixed_phases": 0.08496668509074623,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.06989678740501404,
+      "cpu:process_pool": 0.011691629886627197,
+      "cpu:python_threadpool": 0.04541781047979998,
+      "cpu:sklearn_ensemble": 0.026714902175100308,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.06746923983097086
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.10386537345370983,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.22414225339889526,
+      "cpu:mixed_phases": 0.07878168140138908,
+      "cpu:numpy_blas": 0.05705394063677116,
+      "cpu:pandas_serial": 0.028790640830993697,
+      "cpu:polars_groupby": 0.22098153829574585,
+      "cpu:process_pool": 0.08533800074032372,
+      "cpu:python_threadpool": 0.05947592854499817,
+      "cpu:sklearn_ensemble": 0.038554153944316605,
+      "cpu:torch_cpu": 0.09827024596078049
+     },
+     "first_attempt_fail": 0.020000000000000018,
+     "n": 200,
+     "regret": 0.10302708923816684
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.10939624092994471,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.6683551271756489,
+      "cpu:mixed_phases": 0.09240294354302536,
+      "cpu:numpy_blas": 0.04908129998615807,
+      "cpu:pandas_serial": 0.04792806625366208,
+      "cpu:polars_groupby": 0.15845765670140577,
+      "cpu:process_pool": 0.06991882409368233,
+      "cpu:python_threadpool": 0.10641415913899732,
+      "cpu:sklearn_ensemble": 0.0876697050897699,
+      "cpu:torch_cpu": 0.025605461427143705
+     },
+     "first_attempt_fail": 0.0050000000000000044,
+     "n": 200,
+     "regret": 0.14958416044712064
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.057041668190073835,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.3307263950506847,
+      "cpu:mixed_phases": 0.08046287298202515,
+      "cpu:numpy_blas": 0.05248386519295822,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.09215058883031202,
+      "cpu:process_pool": 0.024332744734627765,
+      "cpu:python_threadpool": 0.017159218589464897,
+      "cpu:sklearn_ensemble": 0.03448781214262309,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.06879354238510138
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.01745018675143739,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.052759622534116035,
+      "cpu:mixed_phases": 0.0375058650970459,
+      "cpu:numpy_blas": 0.0157468489238195,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.03620131313800812,
+      "cpu:process_pool": 0.012660814183098834,
+      "cpu:python_threadpool": 0.006894851724306816,
+      "cpu:sklearn_ensemble": 0.03218257427215576,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.020060243010521006
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.02569011453553882,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.021813149253527397,
+      "cpu:mixed_phases": 0.050816927637372666,
+      "cpu:numpy_blas": 0.0157468489238195,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.06243370970090223,
+      "cpu:process_pool": 0.010326189654213946,
+      "cpu:python_threadpool": 0.006894851724306816,
+      "cpu:sklearn_ensemble": 0.030663051103290817,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.019955126047134453
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.06536568879463034,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.23042340079943346,
+      "cpu:mixed_phases": 0.025732661996568984,
+      "cpu:numpy_blas": 0.01209092991692673,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.1274177978436153,
+      "cpu:process_pool": 0.11720418930053711,
+      "cpu:python_threadpool": 0.002071748177210564,
+      "cpu:sklearn_ensemble": 0.01991128294091471,
+      "cpu:torch_cpu": 0.06278075490679069
+     },
+     "first_attempt_fail": 0.025000000000000022,
+     "n": 200,
+     "regret": 0.0729266691207886
+    },
+    "rules": {
+     "dollar_regret": 0.2502263538264615,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.729892462491989,
+      "cpu:mixed_phases": 0.2662334527288164,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.03909791946411123,
+      "cpu:polars_groupby": 0.10430155197779345,
+      "cpu:process_pool": 0.22984015515872414,
+      "cpu:python_threadpool": 0.6643086820840836,
+      "cpu:sklearn_ensemble": 0.07127915558062092,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.8422930467128753
+    },
+    "rules-sized": {
+     "dollar_regret": 0.24345661285569387,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.212649409969647,
+      "cpu:mixed_phases": 0.2662334527288164,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.03909791946411123,
+      "cpu:polars_groupby": 0.10430155197779345,
+      "cpu:process_pool": 0.22984015515872414,
+      "cpu:python_threadpool": 0.6643086820840836,
+      "cpu:sklearn_ensemble": 0.07127915558062092,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.7802238804101944
+    },
+    "static": {
+     "dollar_regret": 1.7539606774462229,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 2.569311166803042,
+      "cpu:mixed_phases": 0.5220686623028346,
+      "cpu:numpy_blas": 1.7723193509238109,
+      "cpu:pandas_serial": 0.24558764457702642,
+      "cpu:polars_groupby": 1.4198917200167975,
+      "cpu:process_pool": 1.1351524804319655,
+      "cpu:python_threadpool": 1.3589942653973899,
+      "cpu:sklearn_ensemble": 0.9442440522344488,
+      "cpu:torch_cpu": 1.7213790885039737
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 1.3227068793773653
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -1.8796969196017907,
+      -0.05246989805619795
+     ],
+     "diff": -0.7127546405792237,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.85007377465566,
+      "cpu:mixed_phases": -0.18126676763807023,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": -0.03909791946411133,
+      "cpu:polars_groupby": -0.034404764572779335,
+      "cpu:process_pool": -0.2181485252720969,
+      "cpu:python_threadpool": -0.6188908716042837,
+      "cpu:sklearn_ensemble": -0.04456425340552079,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.020933541794316935,
+      0.08232875140835927
+     ],
+     "diff": 0.03555784940719604,
+     "families_below_zero": 2,
+     "family_diffs": {
+      "cpu:io_bound": -0.13843338191509247,
+      "cpu:mixed_phases": -0.0061850036893572125,
+      "cpu:numpy_blas": 0.057053940636771064,
+      "cpu:pandas_serial": 0.02879064083099365,
+      "cpu:polars_groupby": 0.1510847508907318,
+      "cpu:process_pool": 0.07364637085369655,
+      "cpu:python_threadpool": 0.014058118065198263,
+      "cpu:sklearn_ensemble": 0.011839251769216437,
+      "cpu:torch_cpu": 0.09827024596078056
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.25390625
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -1.896691347157156,
+      0.01856066640264265
+     ],
+     "diff": -0.6771967911720276,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.988507156570752,
+      "cpu:mixed_phases": -0.18745177132742746,
+      "cpu:numpy_blas": 0.057053940636771064,
+      "cpu:pandas_serial": -0.010307278633117676,
+      "cpu:polars_groupby": 0.11667998631795247,
+      "cpu:process_pool": -0.14450215441840036,
+      "cpu:python_threadpool": -0.6048327535390854,
+      "cpu:sklearn_ensemble": -0.03272500163630435,
+      "cpu:torch_cpu": 0.09827024596078056
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.18359375
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.040852137159017345,
+      0.14649948671460145
+     ],
+     "diff": 0.0821149206161499,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.30577949186166126,
+      "cpu:mixed_phases": 0.007436258452279227,
+      "cpu:numpy_blas": 0.0490812999861581,
+      "cpu:pandas_serial": 0.04792806625366211,
+      "cpu:polars_groupby": 0.0885608692963918,
+      "cpu:process_pool": 0.05822719420705523,
+      "cpu:python_threadpool": 0.06099634865919749,
+      "cpu:sklearn_ensemble": 0.06095480291466964,
+      "cpu:torch_cpu": 0.025605461427143643
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -1.7366860227489915,
+      -0.001690762271359291
+     ],
+     "diff": -0.6306397199630738,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -4.544294282793999,
+      "cpu:mixed_phases": -0.17383050918579102,
+      "cpu:numpy_blas": 0.0490812999861581,
+      "cpu:pandas_serial": 0.008830146789550781,
+      "cpu:polars_groupby": 0.054156104723612465,
+      "cpu:process_pool": -0.15992133106504167,
+      "cpu:python_threadpool": -0.5578945229450861,
+      "cpu:sklearn_ensemble": 0.01639054950914885,
+      "cpu:torch_cpu": 0.025605461427143643
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.125
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.012388247092750585,
+      0.015840608462410883
+     ],
+     "diff": 0.0013243025541305542,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.03184924026330312,
+      "cpu:mixed_phases": -0.0045038121087210515,
+      "cpu:numpy_blas": 0.052483865192958286,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.022253801425298054,
+      "cpu:process_pool": 0.012641114848000663,
+      "cpu:python_threadpool": -0.028258591890335083,
+      "cpu:sklearn_ensemble": 0.007772909967522872,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.703125
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -1.8893082669834185,
+      -0.041102400191853364
+     ],
+     "diff": -0.711430338025093,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.881923014918963,
+      "cpu:mixed_phases": -0.1857705797467913,
+      "cpu:numpy_blas": 0.052483865192958286,
+      "cpu:pandas_serial": -0.03909791946411133,
+      "cpu:polars_groupby": -0.012150963147481283,
+      "cpu:process_pool": -0.20550741042409623,
+      "cpu:python_threadpool": -0.6471494634946188,
+      "cpu:sklearn_ensemble": -0.03679134343799792,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.0546875
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.12198355027381014,
+      -0.0018395465992006464
+     ],
+     "diff": -0.04740899682044983,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.30981601277987164,
+      "cpu:mixed_phases": -0.0474608199937003,
+      "cpu:numpy_blas": 0.015746848923819407,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.03369547426700592,
+      "cpu:process_pool": 0.000969184296471732,
+      "cpu:python_threadpool": -0.038522958755493164,
+      "cpu:sklearn_ensemble": 0.005467672097055535,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.125
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.9999592346804482,
+      -0.0588053213922601
+     ],
+     "diff": -0.7601636373996734,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -5.159889787435532,
+      "cpu:mixed_phases": -0.22872758763177053,
+      "cpu:numpy_blas": 0.015746848923819407,
+      "cpu:pandas_serial": -0.03909791946411133,
+      "cpu:polars_groupby": -0.06810023883978526,
+      "cpu:process_pool": -0.21717934097562516,
+      "cpu:python_threadpool": -0.6574138303597769,
+      "cpu:sklearn_ensemble": -0.03909658130846525,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.13021997630017476,
+      -0.00019805140266514895
+     ],
+     "diff": -0.04751411378383637,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.3407624860604604,
+      "cpu:mixed_phases": -0.0341497574533735,
+      "cpu:numpy_blas": 0.015746848923819407,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.007463077704111735,
+      "cpu:process_pool": -0.0013654402324131557,
+      "cpu:python_threadpool": -0.038522958755493164,
+      "cpu:sklearn_ensemble": 0.0039481489281905325,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.171875
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -2.0105238374398677,
+      -0.05316533421981707
+     ],
+     "diff": -0.76026875436306,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -5.190836260716121,
+      "cpu:mixed_phases": -0.21541652509144374,
+      "cpu:numpy_blas": 0.015746848923819407,
+      "cpu:pandas_serial": -0.03909791946411133,
+      "cpu:polars_groupby": -0.041867842276891075,
+      "cpu:process_pool": -0.21951396550451005,
+      "cpu:python_threadpool": -0.6574138303597769,
+      "cpu:sklearn_ensemble": -0.04061610447733026,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.04560618744390767,
+      0.05023149440961853
+     ],
+     "diff": 0.00545742928981781,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.13215223451455435,
+      "cpu:mixed_phases": -0.059234023094177246,
+      "cpu:numpy_blas": 0.012090929916926793,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.057521010438601174,
+      "cpu:process_pool": 0.10551255941390991,
+      "cpu:python_threadpool": -0.043346062302589417,
+      "cpu:sklearn_ensemble": -0.00680361923418547,
+      "cpu:torch_cpu": 0.0627807549067906
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.984375
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -1.9153218220269443,
+      -0.020111463711449992
+     ],
+     "diff": -0.7072972112894058,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.982226009170215,
+      "cpu:mixed_phases": -0.24050079073224748,
+      "cpu:numpy_blas": 0.012090929916926793,
+      "cpu:pandas_serial": -0.03909791946411133,
+      "cpu:polars_groupby": 0.02311624586582184,
+      "cpu:process_pool": -0.112635965858187,
+      "cpu:python_threadpool": -0.6622369339068731,
+      "cpu:sklearn_ensemble": -0.05136787263970626,
+      "cpu:torch_cpu": 0.0627807549067906
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.06640625
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.05246989805619795,
+      2.0684623444019525
+     ],
+     "diff": 0.7748238068819046,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 5.367316827178001,
+      "cpu:mixed_phases": 0.18126676763807023,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.03909791946411133,
+      "cpu:polars_groupby": 0.034404764572779335,
+      "cpu:process_pool": 0.2181485252720969,
+      "cpu:python_threadpool": 0.6188908716042837,
+      "cpu:sklearn_ensemble": 0.04456425340552079,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.19000765194698255
+     ],
+     "diff": 0.06206916630268097,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.5172430525223414,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.05246989805619795,
+      1.8796969196017907
+     ],
+     "diff": 0.7127546405792237,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.85007377465566,
+      "cpu:mixed_phases": 0.18126676763807023,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.03909791946411133,
+      "cpu:polars_groupby": 0.034404764572779335,
+      "cpu:process_pool": 0.2181485252720969,
+      "cpu:python_threadpool": 0.6188908716042837,
+      "cpu:sklearn_ensemble": 0.04456425340552079,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "static - g9-trees": {
+     "ci": [
+      0.8552839455131057,
+      1.6367343147275395
+     ],
+     "diff": 1.2552376395463944,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 2.206735531489054,
+      "cpu:mixed_phases": 0.43710197721208843,
+      "cpu:numpy_blas": 1.7723193509238107,
+      "cpu:pandas_serial": 0.24558764457702636,
+      "cpu:polars_groupby": 1.3499949326117833,
+      "cpu:process_pool": 1.1234608505453383,
+      "cpu:python_threadpool": 1.31357645491759,
+      "cpu:sklearn_ensemble": 0.9175291500593487,
+      "cpu:torch_cpu": 1.721379088503974
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      -0.41121961767526316,
+      1.2431986795336682
+     ],
+     "diff": 0.5424829989671707,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -2.6433382431666055,
+      "cpu:mixed_phases": 0.25583520957401823,
+      "cpu:numpy_blas": 1.7723193509238107,
+      "cpu:pandas_serial": 0.20648972511291505,
+      "cpu:polars_groupby": 1.315590168039004,
+      "cpu:process_pool": 0.9053123252732413,
+      "cpu:python_threadpool": 0.6946855833133062,
+      "cpu:sklearn_ensemble": 0.8729648966538278,
+      "cpu:torch_cpu": 1.721379088503974
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.22265625
+    }
+   }
+  },
+  "job": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.03476256349102225,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.29895969231923414,
+      "cpu:mixed_phases": 0.08091109991073608,
+      "cpu:numpy_blas": 0.0157468489238195,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.05926384528477979,
+      "cpu:process_pool": 0.011409508330481488,
+      "cpu:python_threadpool": 0.042671119173367744,
+      "cpu:sklearn_ensemble": 0.01735254965330424,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.058119238615035984
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.07998675641677244,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.14101528127988172,
+      "cpu:mixed_phases": 0.08255714178085327,
+      "cpu:numpy_blas": 0.06223838669913162,
+      "cpu:pandas_serial": 0.09308800220489499,
+      "cpu:polars_groupby": 0.21409239371617628,
+      "cpu:process_pool": 0.10476995365960251,
+      "cpu:python_threadpool": 0.05701925853888201,
+      "cpu:sklearn_ensemble": 0.04461867558328736,
+      "cpu:torch_cpu": 0.060057950871331256
+     },
+     "first_attempt_fail": 0.015000000000000013,
+     "n": 200,
+     "regret": 0.09854160010814672
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.09910274036937361,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.5150885631640751,
+      "cpu:mixed_phases": 0.08720946311950684,
+      "cpu:numpy_blas": 0.09619883128574913,
+      "cpu:pandas_serial": 0.1415814542770386,
+      "cpu:polars_groupby": 0.12439444661140442,
+      "cpu:process_pool": 0.12252112371580948,
+      "cpu:python_threadpool": 0.09079831341902422,
+      "cpu:sklearn_ensemble": 0.05397263326142965,
+      "cpu:torch_cpu": 0.04985728859901428
+     },
+     "first_attempt_fail": 0.010000000000000009,
+     "n": 200,
+     "regret": 0.14743039906024924
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.054564730561790675,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.3158584386110306,
+      "cpu:mixed_phases": 0.07790585075105949,
+      "cpu:numpy_blas": 0.05213986124311165,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0882144421339035,
+      "cpu:process_pool": 0.026393217699868243,
+      "cpu:python_threadpool": 0.01122342050075531,
+      "cpu:sklearn_ensemble": 0.025183037707680045,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.06502619504928586
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.02431960717564685,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.026965583364168877,
+      "cpu:mixed_phases": 0.032770829541342694,
+      "cpu:numpy_blas": 0.042552718094416964,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.05084463457266497,
+      "cpu:process_pool": 0.01203923140253349,
+      "cpu:python_threadpool": 0.005790099501609802,
+      "cpu:sklearn_ensemble": 0.027092701510379236,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.019563985466957146
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.022381916767333587,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.03010893861452746,
+      "cpu:mixed_phases": 0.04639969553266243,
+      "cpu:numpy_blas": 0.027493774890899658,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0548454225063324,
+      "cpu:process_pool": 0.009704606873648602,
+      "cpu:python_threadpool": 0.005790099501609802,
+      "cpu:sklearn_ensemble": 0.02419933519865336,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.0197194600105286
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.05314000673758246,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.14605296154816938,
+      "cpu:mixed_phases": 0.023415471826280898,
+      "cpu:numpy_blas": 0.042014019829886395,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.20593508084615064,
+      "cpu:process_pool": 0.06582921743392944,
+      "cpu:python_threadpool": 0.028208230932553535,
+      "cpu:sklearn_ensemble": 0.03295393366562682,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.015000000000000013,
+     "n": 200,
+     "regret": 0.06255033135414134
+    },
+    "rules": {
+     "dollar_regret": 0.2588952861549647,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.36139648159345,
+      "cpu:mixed_phases": 0.27407190629414147,
+      "cpu:numpy_blas": 0.03415704624993454,
+      "cpu:pandas_serial": 0.061491322517394975,
+      "cpu:polars_groupby": 0.10324874023596453,
+      "cpu:process_pool": 0.23019850679806297,
+      "cpu:python_threadpool": 0.6494738658269246,
+      "cpu:sklearn_ensemble": 0.08439687051271139,
+      "cpu:torch_cpu": 0.023614930255072553
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.806508316397667
+    },
+    "rules-sized": {
+     "dollar_regret": 0.2518641021664825,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 4.8649062265952425,
+      "cpu:mixed_phases": 0.27407190629414147,
+      "cpu:numpy_blas": 0.03415704624993454,
+      "cpu:pandas_serial": 0.061491322517394975,
+      "cpu:polars_groupby": 0.10324874023596453,
+      "cpu:process_pool": 0.23019850679806297,
+      "cpu:python_threadpool": 0.6494738658269246,
+      "cpu:sklearn_ensemble": 0.08439687051271139,
+      "cpu:torch_cpu": 0.023614930255072553
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.7469294857978821
+    },
+    "static": {
+     "dollar_regret": 1.719103053810469,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 2.260550489028295,
+      "cpu:mixed_phases": 0.5092067633356367,
+      "cpu:numpy_blas": 1.7528505665915355,
+      "cpu:pandas_serial": 0.23013805866241466,
+      "cpu:polars_groupby": 1.3732280433177948,
+      "cpu:process_pool": 1.1261092254093716,
+      "cpu:python_threadpool": 1.3353367497523627,
+      "cpu:sklearn_ensemble": 0.9303935452511436,
+      "cpu:torch_cpu": 1.707009736980711
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 1.2684291458129882
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -1.784180024503285,
+      -0.06922566881658986
+     ],
+     "diff": -0.6888102471828461,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.565946534276009,
+      "cpu:mixed_phases": -0.1931608063834054,
+      "cpu:numpy_blas": -0.0184101973261152,
+      "cpu:pandas_serial": -0.06149132251739502,
+      "cpu:polars_groupby": -0.04398489495118459,
+      "cpu:process_pool": -0.21878899846758162,
+      "cpu:python_threadpool": -0.6068027466535568,
+      "cpu:sklearn_ensemble": -0.06704432085940712,
+      "cpu:torch_cpu": -0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.0223021632989951,
+      0.08874144887038486
+     ],
+     "diff": 0.04042236149311065,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -0.15794441103935242,
+      "cpu:mixed_phases": 0.0016460418701171875,
+      "cpu:numpy_blas": 0.046491537775312154,
+      "cpu:pandas_serial": 0.09308800220489502,
+      "cpu:polars_groupby": 0.15482854843139648,
+      "cpu:process_pool": 0.09336044532912117,
+      "cpu:python_threadpool": 0.01434813936551412,
+      "cpu:sklearn_ensemble": 0.027266125929983037,
+      "cpu:torch_cpu": 0.06005795087133135
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.24609375
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -1.8037708963985646,
+      0.007859327111925397
+     ],
+     "diff": -0.6483878856897354,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -4.723890945315361,
+      "cpu:mixed_phases": -0.19151476451328822,
+      "cpu:numpy_blas": 0.02808134044919695,
+      "cpu:pandas_serial": 0.0315966796875,
+      "cpu:polars_groupby": 0.1108436534802119,
+      "cpu:process_pool": -0.12542855313846044,
+      "cpu:python_threadpool": -0.5924546072880427,
+      "cpu:sklearn_ensemble": -0.03977819492942408,
+      "cpu:torch_cpu": 0.03644302061625889
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.15625
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.052052723036872015,
+      0.1301444062806178
+     ],
+     "diff": 0.08931116044521331,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.216128870844841,
+      "cpu:mixed_phases": 0.006298363208770752,
+      "cpu:numpy_blas": 0.08045198236192976,
+      "cpu:pandas_serial": 0.14158145427703858,
+      "cpu:polars_groupby": 0.06513060132662456,
+      "cpu:process_pool": 0.11111161538532802,
+      "cpu:python_threadpool": 0.048127194245656334,
+      "cpu:sklearn_ensemble": 0.03662008360812539,
+      "cpu:torch_cpu": 0.04985728859901428
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -1.6626108804097395,
+      0.005867412795665184
+     ],
+     "diff": -0.5994990867376327,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -4.349817663431168,
+      "cpu:mixed_phases": -0.18686244317463466,
+      "cpu:numpy_blas": 0.062041785035814555,
+      "cpu:pandas_serial": 0.08009013175964355,
+      "cpu:polars_groupby": 0.02114570637543996,
+      "cpu:process_pool": -0.1076773830822536,
+      "cpu:python_threadpool": -0.5586755524079005,
+      "cpu:sklearn_ensemble": -0.03042423725128174,
+      "cpu:torch_cpu": 0.026242358343941823
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.15625
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.005809712676271316,
+      0.01816954770943754
+     ],
+     "diff": 0.006906956434249878,
+     "families_below_zero": 2,
+     "family_diffs": {
+      "cpu:io_bound": 0.016898746291796368,
+      "cpu:mixed_phases": -0.003005249159676688,
+      "cpu:numpy_blas": 0.03639301231929234,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.028950596849123638,
+      "cpu:process_pool": 0.014983709369386946,
+      "cpu:python_threadpool": -0.03144769867261251,
+      "cpu:sklearn_ensemble": 0.0078304880543759,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.265625
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -1.7744410466400413,
+      -0.0587257866607313
+     ],
+     "diff": -0.6819032907485962,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -4.549047787984212,
+      "cpu:mixed_phases": -0.1961660555430821,
+      "cpu:numpy_blas": 0.01798281499317714,
+      "cpu:pandas_serial": -0.06149132251739502,
+      "cpu:polars_groupby": -0.015034298102060953,
+      "cpu:process_pool": -0.20380528909819468,
+      "cpu:python_threadpool": -0.6382504453261694,
+      "cpu:sklearn_ensemble": -0.05921383280503122,
+      "cpu:torch_cpu": -0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.01171875
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.10462190161522276,
+      0.0017767018477352998
+     ],
+     "diff": -0.03855525314807892,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.27199410895506543,
+      "cpu:mixed_phases": -0.04814027036939349,
+      "cpu:numpy_blas": 0.026805869170597622,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.00841921071211497,
+      "cpu:process_pool": 0.000629723072052002,
+      "cpu:python_threadpool": -0.03688101967175802,
+      "cpu:sklearn_ensemble": 0.009740151857074938,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.234375
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.887796484120633,
+      -0.06999741674988595
+     ],
+     "diff": -0.727365500330925,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -4.837940643231074,
+      "cpu:mixed_phases": -0.2413010767527989,
+      "cpu:numpy_blas": 0.008395671844482422,
+      "cpu:pandas_serial": -0.06149132251739502,
+      "cpu:polars_groupby": -0.05240410566329956,
+      "cpu:process_pool": -0.21815927539552962,
+      "cpu:python_threadpool": -0.6436837663253149,
+      "cpu:sklearn_ensemble": -0.057304169002332185,
+      "cpu:torch_cpu": -0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.0078125
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.10361047003423826,
+      -5.533073113827577e-05
+     ],
+     "diff": -0.03839977860450745,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.26885075370470685,
+      "cpu:mixed_phases": -0.034511404378073554,
+      "cpu:numpy_blas": 0.011746925967080253,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.004418422778447469,
+      "cpu:process_pool": -0.0017049014568328857,
+      "cpu:python_threadpool": -0.03688101967175802,
+      "cpu:sklearn_ensemble": 0.006846785545349121,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.203125
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.8886569701895422,
+      -0.06996833961727274
+     ],
+     "diff": -0.7272100257873535,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.834797287980716,
+      "cpu:mixed_phases": -0.22767221076147898,
+      "cpu:numpy_blas": -0.006663271359034947,
+      "cpu:pandas_serial": -0.06149132251739502,
+      "cpu:polars_groupby": -0.04840331772963206,
+      "cpu:process_pool": -0.2204938999244145,
+      "cpu:python_threadpool": -0.6436837663253149,
+      "cpu:sklearn_ensemble": -0.060197535314058005,
+      "cpu:torch_cpu": -0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.04840133637289972,
+      0.05424540760565775
+     ],
+     "diff": 0.004431092739105224,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.15290673077106476,
+      "cpu:mixed_phases": -0.05749562808445522,
+      "cpu:numpy_blas": 0.026267170906066895,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.14667123556137085,
+      "cpu:process_pool": 0.05441970910344805,
+      "cpu:python_threadpool": -0.014462888240814209,
+      "cpu:sklearn_ensemble": 0.015601384012322677,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.921875
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -1.8247538832813195,
+      -0.035655812464882204
+     ],
+     "diff": -0.6843791544437409,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.718853265047073,
+      "cpu:mixed_phases": -0.2506564344678606,
+      "cpu:numpy_blas": 0.007856973579951696,
+      "cpu:pandas_serial": -0.06149132251739502,
+      "cpu:polars_groupby": 0.10268634061018626,
+      "cpu:process_pool": -0.16436928936413356,
+      "cpu:python_threadpool": -0.621265634894371,
+      "cpu:sklearn_ensemble": -0.051442936847084446,
+      "cpu:torch_cpu": -0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.0546875
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.06922566881658984,
+      1.9647945466664787
+     ],
+     "diff": 0.748389077782631,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 5.062436789274216,
+      "cpu:mixed_phases": 0.1931608063834054,
+      "cpu:numpy_blas": 0.0184101973261152,
+      "cpu:pandas_serial": 0.06149132251739502,
+      "cpu:polars_groupby": 0.04398489495118459,
+      "cpu:process_pool": 0.21878899846758162,
+      "cpu:python_threadpool": 0.6068027466535568,
+      "cpu:sklearn_ensemble": 0.06704432085940712,
+      "cpu:torch_cpu": 0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.18238417530546383
+     ],
+     "diff": 0.05957883059978485,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.4964902549982071,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.06922566881658984,
+      1.784180024503285
+     ],
+     "diff": 0.6888102471828461,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.565946534276009,
+      "cpu:mixed_phases": 0.1931608063834054,
+      "cpu:numpy_blas": 0.0184101973261152,
+      "cpu:pandas_serial": 0.06149132251739502,
+      "cpu:polars_groupby": 0.04398489495118459,
+      "cpu:process_pool": 0.21878899846758162,
+      "cpu:python_threadpool": 0.6068027466535568,
+      "cpu:sklearn_ensemble": 0.06704432085940712,
+      "cpu:torch_cpu": 0.02361493025507246
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - g9-trees": {
+     "ci": [
+      0.8330715253268401,
+      1.553078084319771
+     ],
+     "diff": 1.2103099071979522,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 1.9615907967090607,
+      "cpu:mixed_phases": 0.4282956634249006,
+      "cpu:numpy_blas": 1.737103717667716,
+      "cpu:pandas_serial": 0.23013805866241455,
+      "cpu:polars_groupby": 1.313964198033015,
+      "cpu:process_pool": 1.1146997170788902,
+      "cpu:python_threadpool": 1.2926656305789948,
+      "cpu:sklearn_ensemble": 0.9130409955978394,
+      "cpu:torch_cpu": 1.7070097369807107
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      -0.41728879567739124,
+      1.2111955880145484
+     ],
+     "diff": 0.5214996600151062,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -2.604355737566948,
+      "cpu:mixed_phases": 0.2351348570414952,
+      "cpu:numpy_blas": 1.7186935203416007,
+      "cpu:pandas_serial": 0.16864673614501954,
+      "cpu:polars_groupby": 1.2699793030818303,
+      "cpu:process_pool": 0.8959107186113086,
+      "cpu:python_threadpool": 0.6858628839254379,
+      "cpu:sklearn_ensemble": 0.8459966747384322,
+      "cpu:torch_cpu": 1.6833948067256383
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.2421875
+    }
+   }
+  },
+  "job-first": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.049813076636939124,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.44088301807641983,
+      "cpu:mixed_phases": 0.15424385070800772,
+      "cpu:numpy_blas": 0.024495098325941322,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.036500169680668826,
+      "cpu:process_pool": 0.016713450352350945,
+      "cpu:python_threadpool": 0.06990655830928261,
+      "cpu:sklearn_ensemble": 0.018424403667449907,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.0978594345621544
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.08284658921385724,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.1960548534989357,
+      "cpu:mixed_phases": 0.1588527679443359,
+      "cpu:numpy_blas": 0.07128487692938901,
+      "cpu:pandas_serial": 0.1261723995208741,
+      "cpu:polars_groupby": 0.15839813305781436,
+      "cpu:process_pool": 0.07172871629397082,
+      "cpu:python_threadpool": 0.097747300352369,
+      "cpu:sklearn_ensemble": 0.07352267503738408,
+      "cpu:torch_cpu": 0.057321349779764885
+     },
+     "first_attempt_fail": 0.00990099009900991,
+     "n": 101,
+     "regret": 0.11431579070516151
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.1342977133599368,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.7726328447461128,
+      "cpu:mixed_phases": 0.12214844226837163,
+      "cpu:numpy_blas": 0.12411223517523862,
+      "cpu:pandas_serial": 0.15082600116729727,
+      "cpu:polars_groupby": 0.16525004460261417,
+      "cpu:process_pool": 0.08587040503819776,
+      "cpu:python_threadpool": 0.10999448810304924,
+      "cpu:sklearn_ensemble": 0.04758262634277344,
+      "cpu:torch_cpu": 0.07349085807800293
+     },
+     "first_attempt_fail": 0.00990099009900991,
+     "n": 101,
+     "regret": 0.21459873950127317
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.08996319054893243,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.4583195894956589,
+      "cpu:mixed_phases": 0.14582915306091304,
+      "cpu:numpy_blas": 0.08110645082261825,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.10356802206773019,
+      "cpu:process_pool": 0.0523868203163147,
+      "cpu:python_threadpool": 0.015996217727661133,
+      "cpu:sklearn_ensemble": 0.025126445293426558,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.1113114345191728
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.031543383562931515,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.032891854643821716,
+      "cpu:mixed_phases": 0.01945109367370601,
+      "cpu:numpy_blas": 0.06619311703575992,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.045811964915349,
+      "cpu:process_pool": 0.013708452383677239,
+      "cpu:python_threadpool": 0.006681953157697373,
+      "cpu:sklearn_ensemble": 0.023257410526275724,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.022826154633323714
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.026992332070088665,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.03760688751935959,
+      "cpu:mixed_phases": 0.057611918449401944,
+      "cpu:numpy_blas": 0.042768094274732826,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.041963678139906646,
+      "cpu:process_pool": 0.011134088039398193,
+      "cpu:python_threadpool": 0.006681953157697373,
+      "cpu:sklearn_ensemble": 0.023257410526275724,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.0225736728989252
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.0576224147289508,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.1960548534989357,
+      "cpu:mixed_phases": 0.0044086217880248135,
+      "cpu:numpy_blas": 0.06535514195760084,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.14695328932542062,
+      "cpu:process_pool": 0.023648738861083984,
+      "cpu:python_threadpool": 0.04835696731294914,
+      "cpu:sklearn_ensemble": 0.05125715732574454,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.00990099009900991,
+     "n": 101,
+     "regret": 0.07060261174003668
+    },
+    "rules": {
+     "dollar_regret": 0.43061626507840844,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 7.281891271471977,
+      "cpu:mixed_phases": 0.6102504968643188,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.08367834641383243,
+      "cpu:process_pool": 0.4742412567138672,
+      "cpu:python_threadpool": 1.0632306252207075,
+      "cpu:sklearn_ensemble": 0.12449618577957144,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 1.4105981883436147
+    },
+    "rules-sized": {
+     "dollar_regret": 0.43061626507840844,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 7.281891271471977,
+      "cpu:mixed_phases": 0.6102504968643188,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.08367834641383243,
+      "cpu:process_pool": 0.4742412567138672,
+      "cpu:python_threadpool": 1.0632306252207075,
+      "cpu:sklearn_ensemble": 0.12449618577957144,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 1.4105981883436147
+    },
+    "static": {
+     "dollar_regret": 1.8379081404825892,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 1.9261423125863075,
+      "cpu:mixed_phases": 0.6305802583694458,
+      "cpu:numpy_blas": 2.078350689676073,
+      "cpu:pandas_serial": 0.2246712803840638,
+      "cpu:polars_groupby": 1.692421711408175,
+      "cpu:process_pool": 1.3283483982086182,
+      "cpu:python_threadpool": 1.1127725413867404,
+      "cpu:sklearn_ensemble": 1.27725670337677,
+      "cpu:torch_cpu": 1.3011883000532785
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 1.3547559657899462
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -3.1766571335281646,
+      -0.08384367061659627
+     ],
+     "diff": -1.3127387537814603,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -6.841008253395557,
+      "cpu:mixed_phases": -0.45600664615631104,
+      "cpu:numpy_blas": 0.024495098325941298,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.047178176733163685,
+      "cpu:process_pool": -0.4575278063615163,
+      "cpu:python_threadpool": -0.9933240669114249,
+      "cpu:sklearn_ensemble": -0.10607178211212158,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.07501129766481113,
+      0.08504449913631836
+     ],
+     "diff": 0.016456356143007184,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -0.24482816457748413,
+      "cpu:mixed_phases": 0.004608917236328125,
+      "cpu:numpy_blas": 0.04678977860344781,
+      "cpu:pandas_serial": 0.12617239952087403,
+      "cpu:polars_groupby": 0.12189796337714562,
+      "cpu:process_pool": 0.05501526594161987,
+      "cpu:python_threadpool": 0.02784074204308646,
+      "cpu:sklearn_ensemble": 0.05509827136993408,
+      "cpu:torch_cpu": 0.05732134977976481
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.5
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -3.2527199894701133,
+      -0.007785085131047981
+     ],
+     "diff": -1.2962823976384532,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -7.0858364179730415,
+      "cpu:mixed_phases": -0.4513977289199829,
+      "cpu:numpy_blas": 0.0712848769293891,
+      "cpu:pandas_serial": 0.12617239952087403,
+      "cpu:polars_groupby": 0.07471978664398193,
+      "cpu:process_pool": -0.4025125404198964,
+      "cpu:python_threadpool": -0.9654833248683384,
+      "cpu:sklearn_ensemble": -0.0509735107421875,
+      "cpu:torch_cpu": 0.05732134977976481
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.12109375
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.053400707024115104,
+      0.1932675155352455
+     ],
+     "diff": 0.11673930493911894,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 0.331749826669693,
+      "cpu:mixed_phases": -0.03209540843963623,
+      "cpu:numpy_blas": 0.09961713684929742,
+      "cpu:pandas_serial": 0.15082600116729736,
+      "cpu:polars_groupby": 0.12874987492194542,
+      "cpu:process_pool": 0.06915695468584697,
+      "cpu:python_threadpool": 0.04008792979376657,
+      "cpu:sklearn_ensemble": 0.029158222675323486,
+      "cpu:torch_cpu": 0.07349085807800293
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.01171875
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -2.991836251723258,
+      0.0053720618342305276
+     ],
+     "diff": -1.1959994488423413,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -6.509258426725864,
+      "cpu:mixed_phases": -0.48810205459594724,
+      "cpu:numpy_blas": 0.12411223517523871,
+      "cpu:pandas_serial": 0.15082600116729736,
+      "cpu:polars_groupby": 0.08157169818878174,
+      "cpu:process_pool": -0.38837085167566937,
+      "cpu:python_threadpool": -0.9532361371176583,
+      "cpu:sklearn_ensemble": -0.07691355943679809,
+      "cpu:torch_cpu": 0.07349085807800293
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.12109375
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.0123161327007205,
+      0.03680735868644965
+     ],
+     "diff": 0.013451999957018559,
+     "families_below_zero": 2,
+     "family_diffs": {
+      "cpu:io_bound": 0.017436571419239044,
+      "cpu:mixed_phases": -0.008414697647094727,
+      "cpu:numpy_blas": 0.056611352496676974,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.06706785238706149,
+      "cpu:process_pool": 0.03567336996396383,
+      "cpu:python_threadpool": -0.05391034058162144,
+      "cpu:sklearn_ensemble": 0.006702041625976563,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.296875
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -3.1698029564703463,
+      -0.05860206805959809
+     ],
+     "diff": -1.2992867538244417,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -6.823571681976318,
+      "cpu:mixed_phases": -0.4644213438034058,
+      "cpu:numpy_blas": 0.08110645082261828,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0198896756538978,
+      "cpu:process_pool": -0.4218544363975525,
+      "cpu:python_threadpool": -1.0472344074930464,
+      "cpu:sklearn_ensemble": -0.09936974048614503,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.078125
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.18920812651375743,
+      0.005209502787544167
+     ],
+     "diff": -0.07503327992883059,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.4079911634325981,
+      "cpu:mixed_phases": -0.13479275703430177,
+      "cpu:numpy_blas": 0.04169801870981852,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.009311795234680176,
+      "cpu:process_pool": -0.003004997968673706,
+      "cpu:python_threadpool": -0.06322460515158516,
+      "cpu:sklearn_ensemble": 0.004833006858825683,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.234375
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -3.367255347321117,
+      -0.08211372318536252
+     ],
+     "diff": -1.3877720337102908,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -7.2489994168281555,
+      "cpu:mixed_phases": -0.5907994031906127,
+      "cpu:numpy_blas": 0.06619311703575982,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.03786638149848351,
+      "cpu:process_pool": -0.46053280433019,
+      "cpu:python_threadpool": -1.0565486720630102,
+      "cpu:sklearn_ensemble": -0.1012387752532959,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.046875
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.18731991664783373,
+      0.0008476615472032589
+     ],
+     "diff": -0.07528576166322916,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.40327613055706024,
+      "cpu:mixed_phases": -0.09663193225860596,
+      "cpu:numpy_blas": 0.018272995948791504,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.005463508459237905,
+      "cpu:process_pool": -0.005579362312952678,
+      "cpu:python_threadpool": -0.06322460515158516,
+      "cpu:sklearn_ensemble": 0.004833006858825683,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.203125
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -3.3663446279246316,
+      -0.08440173869712801
+     ],
+     "diff": -1.3880245154446895,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -7.244284383952618,
+      "cpu:mixed_phases": -0.552638578414917,
+      "cpu:numpy_blas": 0.0427680942747328,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.04171466827392578,
+      "cpu:process_pool": -0.463107168674469,
+      "cpu:python_threadpool": -1.0565486720630102,
+      "cpu:sklearn_ensemble": -0.1012387752532959,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.046875
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.10867624703071627,
+      0.039247390087305246
+     ],
+     "diff": -0.02725682282211757,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.24482816457748413,
+      "cpu:mixed_phases": -0.1498352289199829,
+      "cpu:numpy_blas": 0.04086004363165961,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.11045311964475192,
+      "cpu:process_pool": 0.006935288508733113,
+      "cpu:python_threadpool": -0.02154959099633353,
+      "cpu:sklearn_ensemble": 0.032832753658294675,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.578125
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -3.2852321651920806,
+      -0.056886669248342514
+     ],
+     "diff": -1.3399955766035778,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -7.0858364179730415,
+      "cpu:mixed_phases": -0.605841875076294,
+      "cpu:numpy_blas": 0.0653551419576009,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.06327494291158822,
+      "cpu:process_pool": -0.4505925178527832,
+      "cpu:python_threadpool": -1.0148736579077584,
+      "cpu:sklearn_ensemble": -0.0732390284538269,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.078125
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.08384367061659621,
+      3.1766571335281637
+     ],
+     "diff": 1.3127387537814603,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 6.841008253395557,
+      "cpu:mixed_phases": 0.45600664615631104,
+      "cpu:numpy_blas": -0.024495098325941298,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.047178176733163685,
+      "cpu:process_pool": 0.4575278063615163,
+      "cpu:python_threadpool": 0.9933240669114249,
+      "cpu:sklearn_ensemble": 0.10607178211212158,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "diff": 0.0,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.0,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.08384367061659621,
+      3.1766571335281637
+     ],
+     "diff": 1.3127387537814603,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 6.841008253395557,
+      "cpu:mixed_phases": 0.45600664615631104,
+      "cpu:numpy_blas": -0.024495098325941298,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.047178176733163685,
+      "cpu:process_pool": 0.4575278063615163,
+      "cpu:python_threadpool": 0.9933240669114249,
+      "cpu:sklearn_ensemble": 0.10607178211212158,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "static - g9-trees": {
+     "ci": [
+      0.9277704241799145,
+      1.5220685923099517
+     ],
+     "diff": 1.2568965312277918,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 1.4852592945098877,
+      "cpu:mixed_phases": 0.476336407661438,
+      "cpu:numpy_blas": 2.0538555913501315,
+      "cpu:pandas_serial": 0.22467128038406373,
+      "cpu:polars_groupby": 1.6559215417275062,
+      "cpu:process_pool": 1.3116349478562672,
+      "cpu:python_threadpool": 1.042865983077458,
+      "cpu:sklearn_ensemble": 1.25883229970932,
+      "cpu:torch_cpu": 1.3011883000532787
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      -1.8932189094720306,
+      1.271724271797615
+     ],
+     "diff": -0.055842222553668636,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -5.35574895888567,
+      "cpu:mixed_phases": 0.020329761505126952,
+      "cpu:numpy_blas": 2.078350689676073,
+      "cpu:pandas_serial": 0.22467128038406373,
+      "cpu:polars_groupby": 1.6087433649943426,
+      "cpu:process_pool": 0.854107141494751,
+      "cpu:python_threadpool": 0.04954191616603306,
+      "cpu:sklearn_ensemble": 1.1527605175971984,
+      "cpu:torch_cpu": 1.3011883000532787
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.84765625
+    }
+   }
+  }
+ },
+ "knobs": {
+  "gate_tau": 3.496623559381432,
+  "thr_rl": 0.3,
+  "w_jev": 0.5,
+  "w_rl": 0.6
+ },
+ "primary": {
+  "ci": [
+   -1.784180024503285,
+   -0.06922566881658986
+  ],
+  "comparison": "g9-trees - rules-sized, Job pods, k8s-2",
+  "decision": "rule 1: the residual beats the rule on new code",
+  "diff": -0.6888102471828461,
+  "families_below_zero": 9,
+  "family_diffs": {
+   "cpu:io_bound": -4.565946534276009,
+   "cpu:mixed_phases": -0.1931608063834054,
+   "cpu:numpy_blas": -0.0184101973261152,
+   "cpu:pandas_serial": -0.06149132251739502,
+   "cpu:polars_groupby": -0.04398489495118459,
+   "cpu:process_pool": -0.21878899846758162,
+   "cpu:python_threadpool": -0.6068027466535568,
+   "cpu:sklearn_ensemble": -0.06704432085940712,
+   "cpu:torch_cpu": -0.02361493025507246
+  },
+  "n": 200,
+  "n_families": 9,
+  "p_signflip": 0.00390625,
+  "rt-k8sval-3": {
+   "ci": [
+    -1.6256515924797348,
+    -0.04974513886123168
+   ],
+   "diff": -0.6191946458816528,
+   "p_signflip": 0.00390625
+  },
+  "rule 4: rt-k8sval-3 flips the sign": false
+ },
+ "reproduction": {
+  "g9 Q0 max abs diff vs rt-g9-trees-2": 0.0,
+  "g9 Q1 max abs diff vs rt-g9-trees-2": 0.0,
+  "g9 Q2 max abs diff vs rt-g9-trees-2": 0.0,
+  "g9 knn max abs diff vs rt-g9-trees-2": 0.0,
+  "g9 p_gpu max abs diff vs rt-g9-trees-2": 0.0,
+  "g9 rows found in trees.npz": 400,
+  "g9 rule_l2 max abs diff vs rt-g9-trees-2": 0.0,
+  "g9-trees == from stored arrays": 1.0,
+  "gate-rl-pointer == stored": 0.995,
+  "gate-rl-pointer stored coverage": 1.0,
+  "gbt-dist == stored": 1.0,
+  "gbt-dist stored coverage": 1.0,
+  "jev-pointer argmax == stored-probs argmax": 0.9925,
+  "jev-pointer probs max abs diff vs stored": 0.052963657054901137,
+  "rl-pointer argmax == stored-probs argmax": 0.985,
+  "rl-pointer probs max abs diff vs stored": 0.1076992682743072,
+  "rl-pointer-argmax == stored": 0.985,
+  "rl-pointer-argmax stored coverage": 1.0,
+  "rules == stored": 1.0,
+  "rules stored coverage": 1.0,
+  "rules-sized == stored": 1.0,
+  "rules-sized stored coverage": 1.0,
+  "static == stored": 1.0,
+  "static stored coverage": 1.0
+ },
+ "rt-k8sval-3": {
+  "all": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.04756924733355006,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.38419239968061447,
+      "cpu:mixed_phases": 0.03385212165968765,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.10951857517162966,
+      "cpu:process_pool": 0.05226309810365959,
+      "cpu:python_threadpool": 0.05975533276796341,
+      "cpu:sklearn_ensemble": 0.04523865172737529,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.08040011107921607
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.07154911566563227,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.2788942481080692,
+      "cpu:mixed_phases": 0.03837897947856361,
+      "cpu:numpy_blas": 0.07221273439271103,
+      "cpu:pandas_serial": 0.056289076805114746,
+      "cpu:polars_groupby": 0.15716943641503645,
+      "cpu:process_pool": 0.03244705711092277,
+      "cpu:python_threadpool": 0.05269969006379438,
+      "cpu:sklearn_ensemble": 0.0353696346282959,
+      "cpu:torch_cpu": 0.04705301140035911
+     },
+     "first_attempt_fail": 0.0024999999999999467,
+     "n": 400,
+     "regret": 0.08791928440332408
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.15446907195185644,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 1.0044580176472664,
+      "cpu:mixed_phases": 0.10022581049374168,
+      "cpu:numpy_blas": 0.10166571395737778,
+      "cpu:pandas_serial": 0.08945940017700194,
+      "cpu:polars_groupby": 0.1639320676525433,
+      "cpu:process_pool": 0.10288306857858376,
+      "cpu:python_threadpool": 0.12753393749396014,
+      "cpu:sklearn_ensemble": 0.10111894733027404,
+      "cpu:torch_cpu": 0.0646781218903405
+     },
+     "first_attempt_fail": 0.0024999999999999467,
+     "n": 400,
+     "regret": 0.21389058113098147
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.07403279615615799,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.435619870821635,
+      "cpu:mixed_phases": 0.027040800877979887,
+      "cpu:numpy_blas": 0.031191893986293184,
+      "cpu:pandas_serial": 0.002853014469146764,
+      "cpu:polars_groupby": 0.18047407269477844,
+      "cpu:process_pool": 0.030337533780506742,
+      "cpu:python_threadpool": 0.02829664697249723,
+      "cpu:sklearn_ensemble": 0.036629344287671506,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.0894868287444115
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.028482482986441182,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.04516496757666277,
+      "cpu:mixed_phases": 0.01839006798607956,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0802117114265759,
+      "cpu:process_pool": 0.03386249073914116,
+      "cpu:python_threadpool": 0.019375202556451088,
+      "cpu:sklearn_ensemble": 0.0336213237360905,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.02659230500459664
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.03294516735204889,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.08831847459077835,
+      "cpu:mixed_phases": 0.015824432883943862,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.09197354813416792,
+      "cpu:process_pool": 0.039851192917142564,
+      "cpu:python_threadpool": 0.019375202556451088,
+      "cpu:sklearn_ensemble": 0.026508968127401333,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.03316529631614684
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.047394438284999785,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.23232798775037122,
+      "cpu:mixed_phases": 0.01648026704788208,
+      "cpu:numpy_blas": 0.04554318955966408,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.14475632955630613,
+      "cpu:process_pool": 0.03532430742468162,
+      "cpu:python_threadpool": 0.011647321283817291,
+      "cpu:sklearn_ensemble": 0.032390456450613,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0024999999999999467,
+     "n": 400,
+     "regret": 0.05901193499565127
+    },
+    "rules": {
+     "dollar_regret": 0.24442037671476302,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.2710193792978925,
+      "cpu:mixed_phases": 0.2014840500695365,
+      "cpu:numpy_blas": 0.016658689294542617,
+      "cpu:pandas_serial": 0.047825341224670304,
+      "cpu:polars_groupby": 0.12770745903253555,
+      "cpu:process_pool": 0.20796574652194977,
+      "cpu:python_threadpool": 0.6412393500407536,
+      "cpu:sklearn_ensemble": 0.06727938275588197,
+      "cpu:torch_cpu": 0.01175309504781441
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.7831962811946869
+    },
+    "rules-sized": {
+     "dollar_regret": 0.2374880904161969,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 4.777911484241486,
+      "cpu:mixed_phases": 0.2014840500695365,
+      "cpu:numpy_blas": 0.016658689294542617,
+      "cpu:pandas_serial": 0.047825341224670304,
+      "cpu:polars_groupby": 0.12770745903253555,
+      "cpu:process_pool": 0.20796574652194977,
+      "cpu:python_threadpool": 0.6412393500407536,
+      "cpu:sklearn_ensemble": 0.06727938275588197,
+      "cpu:torch_cpu": 0.01175309504781441
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 0.724023333787918
+    },
+    "static": {
+     "dollar_regret": 2.9235727147283836,
+     "family_n": {
+      "cpu:io_bound": 48,
+      "cpu:mixed_phases": 28,
+      "cpu:numpy_blas": 28,
+      "cpu:pandas_serial": 50,
+      "cpu:polars_groupby": 48,
+      "cpu:process_pool": 56,
+      "cpu:python_threadpool": 48,
+      "cpu:sklearn_ensemble": 38,
+      "cpu:torch_cpu": 56
+     },
+     "family_regret": {
+      "cpu:io_bound": 2.2409440179665885,
+      "cpu:mixed_phases": 1.0298506319522858,
+      "cpu:numpy_blas": 2.894768178462982,
+      "cpu:pandas_serial": 0.2315146231651306,
+      "cpu:polars_groupby": 2.425272762775421,
+      "cpu:process_pool": 1.9960932454892566,
+      "cpu:python_threadpool": 2.266292298833529,
+      "cpu:sklearn_ensemble": 1.647529893799832,
+      "cpu:torch_cpu": 2.9405175149440765
+     },
+     "first_attempt_fail": 0.0,
+     "n": 400,
+     "regret": 1.9832045805454253
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -1.7032497288044834,
+      -0.04532100682061132
+     ],
+     "diff": -0.6436232227087021,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.393719084560871,
+      "cpu:mixed_phases": -0.1676319284098489,
+      "cpu:numpy_blas": -0.016658689294542586,
+      "cpu:pandas_serial": -0.04782534122467041,
+      "cpu:polars_groupby": -0.018188883860905964,
+      "cpu:process_pool": -0.15570264841829026,
+      "cpu:python_threadpool": -0.5814840172727903,
+      "cpu:sklearn_ensemble": -0.022040731028506632,
+      "cpu:torch_cpu": -0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.028959314384802575,
+      0.039211529845515944
+     ],
+     "diff": 0.007519173324108124,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.10529815157254536,
+      "cpu:mixed_phases": 0.004526857818875994,
+      "cpu:numpy_blas": 0.0722127343927111,
+      "cpu:pandas_serial": 0.056289076805114746,
+      "cpu:polars_groupby": 0.04765086124340693,
+      "cpu:process_pool": -0.019816040992736816,
+      "cpu:python_threadpool": -0.007055642704168956,
+      "cpu:sklearn_ensemble": -0.009869017099079332,
+      "cpu:torch_cpu": 0.047053011400359016
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.640625
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -1.729107125919668,
+      -0.010730163134773346
+     ],
+     "diff": -0.636104049384594,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -4.499017236133416,
+      "cpu:mixed_phases": -0.1631050705909729,
+      "cpu:numpy_blas": 0.05555404509816851,
+      "cpu:pandas_serial": 0.008463735580444337,
+      "cpu:polars_groupby": 0.029461977382500965,
+      "cpu:process_pool": -0.17551868941102708,
+      "cpu:python_threadpool": -0.5885396599769592,
+      "cpu:sklearn_ensemble": -0.031909748127585964,
+      "cpu:torch_cpu": 0.035299916352544515
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.11328125
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.060372964743067,
+      0.270492778873189
+     ],
+     "diff": 0.13349047005176545,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.6202656179666519,
+      "cpu:mixed_phases": 0.06637368883405413,
+      "cpu:numpy_blas": 0.10166571395737785,
+      "cpu:pandas_serial": 0.08945940017700195,
+      "cpu:polars_groupby": 0.054413492480913796,
+      "cpu:process_pool": 0.05061997047492436,
+      "cpu:python_threadpool": 0.06777860472599666,
+      "cpu:sklearn_ensemble": 0.055880295602898845,
+      "cpu:torch_cpu": 0.06467812189034053
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -1.432475170897479,
+      0.023671291326069124
+     ],
+     "diff": -0.5101327526569367,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -3.773453466594219,
+      "cpu:mixed_phases": -0.10125823957579476,
+      "cpu:numpy_blas": 0.08500702466283526,
+      "cpu:pandas_serial": 0.04163405895233154,
+      "cpu:polars_groupby": 0.036224608620007835,
+      "cpu:process_pool": -0.10508267794336591,
+      "cpu:python_threadpool": -0.5137054125467936,
+      "cpu:sklearn_ensemble": 0.03383956457439222,
+      "cpu:torch_cpu": 0.05292502684252603
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.296875
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.01161978019410698,
+      0.03252226104055131
+     ],
+     "diff": 0.009086717665195466,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": 0.051427471141020455,
+      "cpu:mixed_phases": -0.006811320781707764,
+      "cpu:numpy_blas": 0.031191893986293247,
+      "cpu:pandas_serial": 0.0028530144691467285,
+      "cpu:polars_groupby": 0.07095549752314885,
+      "cpu:process_pool": -0.021925564323152815,
+      "cpu:python_threadpool": -0.0314586857954661,
+      "cpu:sklearn_ensemble": -0.00860930743970369,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.4296875
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -1.6829243656836057,
+      -0.03245771523070022
+     ],
+     "diff": -0.6345365050435067,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.34229161341985,
+      "cpu:mixed_phases": -0.17444324919155665,
+      "cpu:numpy_blas": 0.014533204691750663,
+      "cpu:pandas_serial": -0.04497232675552368,
+      "cpu:polars_groupby": 0.05276661366224289,
+      "cpu:process_pool": -0.17762821274144308,
+      "cpu:python_threadpool": -0.6129427030682564,
+      "cpu:sklearn_ensemble": -0.030650038468210322,
+      "cpu:torch_cpu": -0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.0546875
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.13459167007318476,
+      -0.007904858708176475
+     ],
+     "diff": -0.0538078060746193,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.33902743210395175,
+      "cpu:mixed_phases": -0.015462053673607963,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.029306863745053608,
+      "cpu:process_pool": -0.0184006073645183,
+      "cpu:python_threadpool": -0.040380130211512245,
+      "cpu:sklearn_ensemble": -0.011617327991284822,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.837192761960454,
+      -0.05527654813918456
+     ],
+     "diff": -0.6974310287833214,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.732746516664823,
+      "cpu:mixed_phases": -0.18309398208345687,
+      "cpu:numpy_blas": -0.016658689294542586,
+      "cpu:pandas_serial": -0.04782534122467041,
+      "cpu:polars_groupby": -0.04749574760595957,
+      "cpu:process_pool": -0.17410325578280858,
+      "cpu:python_threadpool": -0.6218641474843025,
+      "cpu:sklearn_ensemble": -0.03365805901979145,
+      "cpu:torch_cpu": -0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.11809517083097908,
+      -0.006958345649933199
+     ],
+     "diff": -0.04723481476306915,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.2958739250898361,
+      "cpu:mixed_phases": -0.018027688775743757,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.017545027037461598,
+      "cpu:process_pool": -0.012411905186516898,
+      "cpu:python_threadpool": -0.040380130211512245,
+      "cpu:sklearn_ensemble": -0.01872968359997398,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.8205514526275015,
+      -0.053936087353262246
+     ],
+     "diff": -0.6908580374717712,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.689593009650707,
+      "cpu:mixed_phases": -0.18565961718559265,
+      "cpu:numpy_blas": -0.016658689294542586,
+      "cpu:pandas_serial": -0.04782534122467041,
+      "cpu:polars_groupby": -0.03573391089836756,
+      "cpu:process_pool": -0.16811455360480718,
+      "cpu:python_threadpool": -0.6218641474843025,
+      "cpu:sklearn_ensemble": -0.04077041462848061,
+      "cpu:torch_cpu": -0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.05988643623533703,
+      0.009575814508797086
+     ],
+     "diff": -0.021388176083564758,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.15186441193024316,
+      "cpu:mixed_phases": -0.017371854611805508,
+      "cpu:numpy_blas": 0.04554318955966404,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.03523775438467661,
+      "cpu:process_pool": -0.016938790678977966,
+      "cpu:python_threadpool": -0.04810801148414612,
+      "cpu:sklearn_ensemble": -0.012848195276762309,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.453125
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -1.7613541090673572,
+      -0.03909154189817226
+     ],
+     "diff": -0.6650113987922669,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.545583496491115,
+      "cpu:mixed_phases": -0.1850037830216544,
+      "cpu:numpy_blas": 0.02888450026512146,
+      "cpu:pandas_serial": -0.04782534122467041,
+      "cpu:polars_groupby": 0.01704887052377065,
+      "cpu:process_pool": -0.17264143909726823,
+      "cpu:python_threadpool": -0.6295920287569364,
+      "cpu:sklearn_ensemble": -0.03488892630526894,
+      "cpu:torch_cpu": -0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.045321006820611305,
+      1.8839676176761646
+     ],
+     "diff": 0.7027961701154709,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.886826979617278,
+      "cpu:mixed_phases": 0.1676319284098489,
+      "cpu:numpy_blas": 0.016658689294542586,
+      "cpu:pandas_serial": 0.04782534122467041,
+      "cpu:polars_groupby": 0.018188883860905964,
+      "cpu:process_pool": 0.15570264841829026,
+      "cpu:python_threadpool": 0.5814840172727903,
+      "cpu:sklearn_ensemble": 0.022040731028506632,
+      "cpu:torch_cpu": 0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.18114167573500653
+     ],
+     "diff": 0.059172947406768796,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.4931078950564067,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.045321006820611305,
+      1.7032497288044834
+     ],
+     "diff": 0.6436232227087021,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.393719084560871,
+      "cpu:mixed_phases": 0.1676319284098489,
+      "cpu:numpy_blas": 0.016658689294542586,
+      "cpu:pandas_serial": 0.04782534122467041,
+      "cpu:polars_groupby": 0.018188883860905964,
+      "cpu:process_pool": 0.15570264841829026,
+      "cpu:python_threadpool": 0.5814840172727903,
+      "cpu:sklearn_ensemble": 0.022040731028506632,
+      "cpu:torch_cpu": 0.011753095047814506
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - g9-trees": {
+     "ci": [
+      1.3212959655744587,
+      2.4029933530714263
+     ],
+     "diff": 1.9028044694662094,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 1.8567516182859738,
+      "cpu:mixed_phases": 0.9959985102925982,
+      "cpu:numpy_blas": 2.894768178462982,
+      "cpu:pandas_serial": 0.2315146231651306,
+      "cpu:polars_groupby": 2.3157541876037917,
+      "cpu:process_pool": 1.9438301473855972,
+      "cpu:python_threadpool": 2.2065369660655656,
+      "cpu:sklearn_ensemble": 1.6022912420724567,
+      "cpu:torch_cpu": 2.9405175149440765
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      0.07722979155563547,
+      2.209450864946618
+     ],
+     "diff": 1.2591812467575074,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -2.536967466274897,
+      "cpu:mixed_phases": 0.8283665818827493,
+      "cpu:numpy_blas": 2.87810948916844,
+      "cpu:pandas_serial": 0.1836892819404602,
+      "cpu:polars_groupby": 2.2975653037428856,
+      "cpu:process_pool": 1.788127498967307,
+      "cpu:python_threadpool": 1.6250529487927754,
+      "cpu:sklearn_ensemble": 1.5802505110439502,
+      "cpu:torch_cpu": 2.928764419896262
+     },
+     "n": 400,
+     "n_families": 9,
+     "p_signflip": 0.05859375
+    }
+   }
+  },
+  "flyte": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.044113943488174545,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.3983687162399292,
+      "cpu:mixed_phases": 0.0339236855506897,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.09906355043252302,
+      "cpu:process_pool": 0.052688824278967816,
+      "cpu:python_threadpool": 0.05244005719820666,
+      "cpu:sklearn_ensemble": 0.04012550805744364,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.07954769551754004
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.08566736502631245,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.34259680906931567,
+      "cpu:mixed_phases": 0.03433351857321609,
+      "cpu:numpy_blas": 0.07229809250150399,
+      "cpu:pandas_serial": 0.028122158050537083,
+      "cpu:polars_groupby": 0.21523554126421618,
+      "cpu:process_pool": 0.02359947136470253,
+      "cpu:python_threadpool": 0.05462505916754412,
+      "cpu:sklearn_ensemble": 0.03614196024442973,
+      "cpu:torch_cpu": 0.03536387426512588
+     },
+     "first_attempt_fail": 0.0050000000000000044,
+     "n": 200,
+     "regret": 0.09616272628307332
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.1788296800460636,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 1.1329560677210488,
+      "cpu:mixed_phases": 0.10161584615707397,
+      "cpu:numpy_blas": 0.07982563120978226,
+      "cpu:pandas_serial": 0.04678342342376718,
+      "cpu:polars_groupby": 0.22994501888751984,
+      "cpu:process_pool": 0.10393305335726066,
+      "cpu:python_threadpool": 0.1426283369461696,
+      "cpu:sklearn_ensemble": 0.13288260133642904,
+      "cpu:torch_cpu": 0.0532357564994268
+     },
+     "first_attempt_fail": 0.0050000000000000044,
+     "n": 200,
+     "regret": 0.23383984267711644
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.07793287954322237,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.5631201714277267,
+      "cpu:mixed_phases": 0.02394356046404167,
+      "cpu:numpy_blas": 0.031191893986293184,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.17447481552759814,
+      "cpu:process_pool": 0.03372446979795174,
+      "cpu:python_threadpool": 0.03346888720989227,
+      "cpu:sklearn_ensemble": 0.03614638353648947,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.10454247891902924
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.027650119902669523,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.06660415232181549,
+      "cpu:mixed_phases": 0.02062302827835083,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.07244116067886353,
+      "cpu:process_pool": 0.034389691693442304,
+      "cpu:python_threadpool": 0.015625998377799988,
+      "cpu:sklearn_ensemble": 0.03360883185738017,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.028011565208434952
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.0292794942698289,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.11061265071233106,
+      "cpu:mixed_phases": 0.013745546340942383,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.07294161121050524,
+      "cpu:process_pool": 0.043591865471431124,
+      "cpu:python_threadpool": 0.015625998377799988,
+      "cpu:sklearn_ensemble": 0.026502697091353555,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.033484436869621215
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.04815894657127551,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.23448427518208814,
+      "cpu:mixed_phases": 0.015683123043605196,
+      "cpu:numpy_blas": 0.023830533027648926,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.17495103677113844,
+      "cpu:process_pool": 0.03439630780901237,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.026009666292290845,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0050000000000000044,
+     "n": 200,
+     "regret": 0.059184594750404385
+    },
+    "rules": {
+     "dollar_regret": 0.2408165455438962,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.511431152621905,
+      "cpu:mixed_phases": 0.19548574515751427,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.038596673011779714,
+      "cpu:polars_groupby": 0.1293029636144638,
+      "cpu:process_pool": 0.2078535343919481,
+      "cpu:python_threadpool": 0.6525343855222066,
+      "cpu:sklearn_ensemble": 0.0608414348803068,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.8085802376270295
+    },
+    "rules-sized": {
+     "dollar_regret": 0.23408541790267634,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.0032582978407545,
+      "cpu:mixed_phases": 0.19548574515751427,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.038596673011779714,
+      "cpu:polars_groupby": 0.1293029636144638,
+      "cpu:process_pool": 0.2078535343919481,
+      "cpu:python_threadpool": 0.6525343855222066,
+      "cpu:sklearn_ensemble": 0.0608414348803068,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.7475994950532914
+    },
+    "static": {
+     "dollar_regret": 2.953838602865168,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 2.4385658899943032,
+      "cpu:mixed_phases": 1.0373871326446533,
+      "cpu:numpy_blas": 2.9098454543522427,
+      "cpu:pandas_serial": 0.24313800334930424,
+      "cpu:polars_groupby": 2.4623648126920066,
+      "cpu:process_pool": 2.0032404959201813,
+      "cpu:python_threadpool": 2.284864659110705,
+      "cpu:sklearn_ensemble": 1.658474978647734,
+      "cpu:torch_cpu": 2.9516864120960236
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 2.020238865017891
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -1.779636924803569,
+      -0.041054732340771005
+     ],
+     "diff": -0.6680517995357513,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.604889581600825,
+      "cpu:mixed_phases": -0.1615620596068246,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": -0.038596673011779783,
+      "cpu:polars_groupby": -0.030239413181940716,
+      "cpu:process_pool": -0.15516471011298044,
+      "cpu:python_threadpool": -0.600094328324,
+      "cpu:sklearn_ensemble": -0.020715926822863127,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.014137097180183298,
+      0.05162574657842742
+     ],
+     "diff": 0.01661503076553345,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.05577190717061361,
+      "cpu:mixed_phases": 0.0004098330225263323,
+      "cpu:numpy_blas": 0.07229809250150408,
+      "cpu:pandas_serial": 0.02812215805053711,
+      "cpu:polars_groupby": 0.11617199083169301,
+      "cpu:process_pool": -0.029089352914265225,
+      "cpu:python_threadpool": 0.0021850019693374634,
+      "cpu:sklearn_ensemble": -0.00398354781301398,
+      "cpu:torch_cpu": 0.03536387426512582
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.32421875
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -1.7823208641715578,
+      -0.0024584324591910883
+     ],
+     "diff": -0.6514367687702179,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.660661488771439,
+      "cpu:mixed_phases": -0.16115222658429826,
+      "cpu:numpy_blas": 0.07229809250150408,
+      "cpu:pandas_serial": -0.010474514961242676,
+      "cpu:polars_groupby": 0.0859325776497523,
+      "cpu:process_pool": -0.18425406302724565,
+      "cpu:python_threadpool": -0.5979093263546625,
+      "cpu:sklearn_ensemble": -0.024699474635877107,
+      "cpu:torch_cpu": 0.03536387426512582
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.12890625
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.06170333701190993,
+      0.3203076910726803
+     ],
+     "diff": 0.15429214715957643,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.7345873514811198,
+      "cpu:mixed_phases": 0.06769216060638428,
+      "cpu:numpy_blas": 0.07982563120978219,
+      "cpu:pandas_serial": 0.04678342342376709,
+      "cpu:polars_groupby": 0.13088146845499674,
+      "cpu:process_pool": 0.05124422907829285,
+      "cpu:python_threadpool": 0.09018827974796295,
+      "cpu:sklearn_ensemble": 0.09275709327898528,
+      "cpu:torch_cpu": 0.053235756499426704
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -1.4598274276201701,
+      0.035410013955947846
+     ],
+     "diff": -0.5137596523761749,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -3.870302230119705,
+      "cpu:mixed_phases": -0.09386989900044032,
+      "cpu:numpy_blas": 0.07982563120978219,
+      "cpu:pandas_serial": 0.008186750411987305,
+      "cpu:polars_groupby": 0.10064205527305603,
+      "cpu:process_pool": -0.10392048103468758,
+      "cpu:python_threadpool": -0.509906048576037,
+      "cpu:sklearn_ensemble": 0.07204116645612214,
+      "cpu:torch_cpu": 0.053235756499426704
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.34765625
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.008289491879667257,
+      0.06842053443312286
+     ],
+     "diff": 0.024994783401489258,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": 0.16475145518779755,
+      "cpu:mixed_phases": -0.009980125086648124,
+      "cpu:numpy_blas": 0.031191893986293247,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.07541126509507497,
+      "cpu:process_pool": -0.018964354481015886,
+      "cpu:python_threadpool": -0.018971169988314312,
+      "cpu:sklearn_ensemble": -0.003979124520954333,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.34375
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -1.717814476239054,
+      -0.026785809159769698
+     ],
+     "diff": -0.6430570161342621,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.440138126413028,
+      "cpu:mixed_phases": -0.17154218469347274,
+      "cpu:numpy_blas": 0.031191893986293247,
+      "cpu:pandas_serial": -0.038596673011779783,
+      "cpu:polars_groupby": 0.045171851913134255,
+      "cpu:process_pool": -0.17412906459399632,
+      "cpu:python_threadpool": -0.6190654983123144,
+      "cpu:sklearn_ensemble": -0.02469505134381746,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.078125
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.13064407942595785,
+      -0.006845012689248109
+     ],
+     "diff": -0.05153613030910492,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.3317645639181137,
+      "cpu:mixed_phases": -0.013300657272338867,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.026622389753659565,
+      "cpu:process_pool": -0.018299132585525513,
+      "cpu:python_threadpool": -0.036814058820406594,
+      "cpu:sklearn_ensemble": -0.006516676200063605,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.9096791473626198,
+      -0.04938091481548682
+     ],
+     "diff": -0.7195879298448563,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.936654145518939,
+      "cpu:mixed_phases": -0.17486271687916347,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": -0.038596673011779783,
+      "cpu:polars_groupby": -0.05686180293560028,
+      "cpu:process_pool": -0.17346384269850595,
+      "cpu:python_threadpool": -0.6369083871444067,
+      "cpu:sklearn_ensemble": -0.02723260302292673,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.1151826142708645,
+      -0.006759542634759163
+     ],
+     "diff": -0.0460632586479187,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.2877560655275981,
+      "cpu:mixed_phases": -0.020178139209747314,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.026121939222017925,
+      "cpu:process_pool": -0.009096958807536535,
+      "cpu:python_threadpool": -0.036814058820406594,
+      "cpu:sklearn_ensemble": -0.013622810966090151,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.8936721575274564,
+      -0.04987671375274658
+     ],
+     "diff": -0.71411505818367,
+     "families_below_zero": 7,
+     "family_diffs": {
+      "cpu:io_bound": -4.892645647128423,
+      "cpu:mixed_phases": -0.1817401988165719,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": -0.038596673011779783,
+      "cpu:polars_groupby": -0.05636135240395864,
+      "cpu:process_pool": -0.16426166892051697,
+      "cpu:python_threadpool": -0.6369083871444067,
+      "cpu:sklearn_ensemble": -0.03433873778895328,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.06423957229734541,
+      0.017639115391945338
+     ],
+     "diff": -0.02036310076713562,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.16388444105784097,
+      "cpu:mixed_phases": -0.01824056250708444,
+      "cpu:numpy_blas": 0.023830533027648926,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.07588748633861542,
+      "cpu:process_pool": -0.018292516469955444,
+      "cpu:python_threadpool": -0.05244005719820658,
+      "cpu:sklearn_ensemble": -0.01411584176515278,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.5
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -1.8427877893399953,
+      -0.031001414859818888
+     ],
+     "diff": -0.688414900302887,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.768774022658666,
+      "cpu:mixed_phases": -0.17980262211390904,
+      "cpu:numpy_blas": 0.023830533027648926,
+      "cpu:pandas_serial": -0.038596673011779783,
+      "cpu:polars_groupby": 0.045648073156674705,
+      "cpu:process_pool": -0.1734572265829359,
+      "cpu:python_threadpool": -0.6525343855222067,
+      "cpu:sklearn_ensemble": -0.034831768588015906,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.0625
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.041054732340770984,
+      1.9675178720222577
+     ],
+     "diff": 0.7290325421094894,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 5.113062436381976,
+      "cpu:mixed_phases": 0.1615620596068246,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.038596673011779783,
+      "cpu:polars_groupby": 0.030239413181940716,
+      "cpu:process_pool": 0.15516471011298044,
+      "cpu:python_threadpool": 0.600094328324,
+      "cpu:sklearn_ensemble": 0.020715926822863127,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.18667574257266764
+     ],
+     "diff": 0.060980742573738096,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.5081728547811508,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.041054732340770984,
+      1.779636924803569
+     ],
+     "diff": 0.6680517995357513,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.604889581600825,
+      "cpu:mixed_phases": 0.1615620596068246,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.038596673011779783,
+      "cpu:polars_groupby": 0.030239413181940716,
+      "cpu:process_pool": 0.15516471011298044,
+      "cpu:python_threadpool": 0.600094328324,
+      "cpu:sklearn_ensemble": 0.020715926822863127,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "static - g9-trees": {
+     "ci": [
+      1.34846619052092,
+      2.4415465807824646
+     ],
+     "diff": 1.940691169500351,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 2.040197173754374,
+      "cpu:mixed_phases": 1.0034634470939636,
+      "cpu:numpy_blas": 2.9098454543522427,
+      "cpu:pandas_serial": 0.2431380033493042,
+      "cpu:polars_groupby": 2.3633012622594833,
+      "cpu:process_pool": 1.9505516716412135,
+      "cpu:python_threadpool": 2.2324246019124985,
+      "cpu:sklearn_ensemble": 1.6183494705902903,
+      "cpu:torch_cpu": 2.9516864120960236
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      0.08000914171357791,
+      2.2302513815156106
+     ],
+     "diff": 1.2726393699645997,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -2.564692407846451,
+      "cpu:mixed_phases": 0.841901387487139,
+      "cpu:numpy_blas": 2.9098454543522427,
+      "cpu:pandas_serial": 0.20454133033752442,
+      "cpu:polars_groupby": 2.3330618490775428,
+      "cpu:process_pool": 1.7953869615282332,
+      "cpu:python_threadpool": 1.6323302735884984,
+      "cpu:sklearn_ensemble": 1.5976335437674272,
+      "cpu:torch_cpu": 2.9516864120960236
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.05859375
+    }
+   }
+  },
+  "job": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.05100489101488814,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.37001608312129974,
+      "cpu:mixed_phases": 0.03378055776868538,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.11997359991073608,
+      "cpu:process_pool": 0.05183737192835136,
+      "cpu:python_threadpool": 0.06707060833772016,
+      "cpu:sklearn_ensemble": 0.05035179539730672,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.08125252664089211
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.0575111970401847,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.21519168714682269,
+      "cpu:mixed_phases": 0.04242444038391113,
+      "cpu:numpy_blas": 0.07212737628391808,
+      "cpu:pandas_serial": 0.08445599555969241,
+      "cpu:polars_groupby": 0.09910333156585693,
+      "cpu:process_pool": 0.041294642857142794,
+      "cpu:python_threadpool": 0.05077432096004486,
+      "cpu:sklearn_ensemble": 0.03459730901216207,
+      "cpu:torch_cpu": 0.05874214853559212
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.07967584252357485
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.1302470720879565,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.8759599675734837,
+      "cpu:mixed_phases": 0.0988357748304094,
+      "cpu:numpy_blas": 0.12350579670497353,
+      "cpu:pandas_serial": 0.13213537693023691,
+      "cpu:polars_groupby": 0.09791911641756701,
+      "cpu:process_pool": 0.10183308379990708,
+      "cpu:python_threadpool": 0.11243953804175066,
+      "cpu:sklearn_ensemble": 0.06935529332411927,
+      "cpu:torch_cpu": 0.07612048728125442
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.1939413195848465
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.07015490366245047,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.30811957021554304,
+      "cpu:mixed_phases": 0.030138041291918105,
+      "cpu:numpy_blas": 0.031191893986293184,
+      "cpu:pandas_serial": 0.005706028938293528,
+      "cpu:polars_groupby": 0.18647332986195875,
+      "cpu:process_pool": 0.026950597763061523,
+      "cpu:python_threadpool": 0.02312440673510241,
+      "cpu:sklearn_ensemble": 0.037112305038853766,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.07443117856979375
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.02931011004828865,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.023725782831509834,
+      "cpu:mixed_phases": 0.016157107693808515,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0879822621742885,
+      "cpu:process_pool": 0.03333528978484024,
+      "cpu:python_threadpool": 0.02312440673510241,
+      "cpu:sklearn_ensemble": 0.03363381561480061,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.025173044800758326
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.03658998330061891,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.06602429846922564,
+      "cpu:mixed_phases": 0.01790331942694534,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.11100548505783081,
+      "cpu:process_pool": 0.036110520362854004,
+      "cpu:python_threadpool": 0.02312440673510241,
+      "cpu:sklearn_ensemble": 0.02651523916344889,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.03284615576267247
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.04663427993696034,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.2301717003186543,
+      "cpu:mixed_phases": 0.017277411052158964,
+      "cpu:numpy_blas": 0.06725584609167923,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.11456162234147382,
+      "cpu:process_pool": 0.03625230704035087,
+      "cpu:python_threadpool": 0.023294642567634583,
+      "cpu:sklearn_ensemble": 0.03877124660893494,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.05883927524089816
+    },
+    "rules": {
+     "dollar_regret": 0.2480037026232409,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 5.03060760597388,
+      "cpu:mixed_phases": 0.20748235498155876,
+      "cpu:numpy_blas": 0.033317378589085234,
+      "cpu:pandas_serial": 0.057054009437561115,
+      "cpu:polars_groupby": 0.1261119544506073,
+      "cpu:process_pool": 0.20807795865195144,
+      "cpu:python_threadpool": 0.6299443145593007,
+      "cpu:sklearn_ensemble": 0.07371733063145691,
+      "cpu:torch_cpu": 0.023506190095629043
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.7578123247623443
+    },
+    "rules-sized": {
+     "dollar_regret": 0.24087140223011572,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 4.552564670642217,
+      "cpu:mixed_phases": 0.20748235498155876,
+      "cpu:numpy_blas": 0.033317378589085234,
+      "cpu:pandas_serial": 0.057054009437561115,
+      "cpu:polars_groupby": 0.1261119544506073,
+      "cpu:process_pool": 0.20807795865195144,
+      "cpu:python_threadpool": 0.6299443145593007,
+      "cpu:sklearn_ensemble": 0.07371733063145691,
+      "cpu:torch_cpu": 0.023506190095629043
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 0.700447172522545
+    },
+    "static": {
+     "dollar_regret": 2.893479034985458,
+     "family_n": {
+      "cpu:io_bound": 24,
+      "cpu:mixed_phases": 14,
+      "cpu:numpy_blas": 14,
+      "cpu:pandas_serial": 25,
+      "cpu:polars_groupby": 24,
+      "cpu:process_pool": 28,
+      "cpu:python_threadpool": 24,
+      "cpu:sklearn_ensemble": 19,
+      "cpu:torch_cpu": 28
+     },
+     "family_regret": {
+      "cpu:io_bound": 2.0433221459388733,
+      "cpu:mixed_phases": 1.0223141312599182,
+      "cpu:numpy_blas": 2.8796909025737216,
+      "cpu:pandas_serial": 0.21989124298095697,
+      "cpu:polars_groupby": 2.3881807128588357,
+      "cpu:process_pool": 1.9889459950583324,
+      "cpu:python_threadpool": 2.247719938556353,
+      "cpu:sklearn_ensemble": 1.63658480895193,
+      "cpu:torch_cpu": 2.9293486177921295
+     },
+     "first_attempt_fail": 0.0,
+     "n": 200,
+     "regret": 1.9461702960729599
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -1.6256515924797348,
+      -0.04974513886123168
+     ],
+     "diff": -0.6191946458816528,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.182548587520917,
+      "cpu:mixed_phases": -0.17370179721287318,
+      "cpu:numpy_blas": -0.03331737858908517,
+      "cpu:pandas_serial": -0.05705400943756103,
+      "cpu:polars_groupby": -0.006138354539871216,
+      "cpu:process_pool": -0.1562405867236001,
+      "cpu:python_threadpool": -0.5628737062215805,
+      "cpu:sklearn_ensemble": -0.023365535234150133,
+      "cpu:torch_cpu": -0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.050595508223187195,
+      0.04089504881350087
+     ],
+     "diff": -0.0015766841173171996,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.15482439597447714,
+      "cpu:mixed_phases": 0.008643882615225655,
+      "cpu:numpy_blas": 0.0721273762839181,
+      "cpu:pandas_serial": 0.08445599555969238,
+      "cpu:polars_groupby": -0.02087026834487915,
+      "cpu:process_pool": -0.01054272907120841,
+      "cpu:python_threadpool": -0.016296287377675373,
+      "cpu:sklearn_ensemble": -0.015754486385144685,
+      "cpu:torch_cpu": 0.05874214853559222
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.99609375
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -1.6711449711082014,
+      -0.0201154414175905
+     ],
+     "diff": -0.62077132999897,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -4.337372983495395,
+      "cpu:mixed_phases": -0.16505791459764754,
+      "cpu:numpy_blas": 0.03880999769483294,
+      "cpu:pandas_serial": 0.027401986122131346,
+      "cpu:polars_groupby": -0.027008622884750366,
+      "cpu:process_pool": -0.1667833157948085,
+      "cpu:python_threadpool": -0.5791699935992559,
+      "cpu:sklearn_ensemble": -0.03912002161929482,
+      "cpu:torch_cpu": 0.0352359584399632
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.0859375
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.03622664059227523,
+      0.22563599620553856
+     ],
+     "diff": 0.11268879294395447,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 0.5059438844521841,
+      "cpu:mixed_phases": 0.06505521706172399,
+      "cpu:numpy_blas": 0.1235057967049735,
+      "cpu:pandas_serial": 0.1321353769302368,
+      "cpu:polars_groupby": -0.022054483493169148,
+      "cpu:process_pool": 0.049995711871555874,
+      "cpu:python_threadpool": 0.04536892970403036,
+      "cpu:sklearn_ensemble": 0.019003497926812423,
+      "cpu:torch_cpu": 0.07612048728125435
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.01171875
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -1.4028434242577357,
+      0.01415297192618958
+     ],
+     "diff": -0.5065058529376983,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -3.676604703068733,
+      "cpu:mixed_phases": -0.10864658015114921,
+      "cpu:numpy_blas": 0.09018841811588832,
+      "cpu:pandas_serial": 0.07508136749267579,
+      "cpu:polars_groupby": -0.028192838033040363,
+      "cpu:process_pool": -0.10624487485204424,
+      "cpu:python_threadpool": -0.5175047765175501,
+      "cpu:sklearn_ensemble": -0.004362037307337711,
+      "cpu:torch_cpu": 0.052614297185625346
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.2265625
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.029272399074505275,
+      0.018921733329038605
+     ],
+     "diff": -0.006821348071098327,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -0.06189651290575663,
+      "cpu:mixed_phases": -0.003642516476767404,
+      "cpu:numpy_blas": 0.031191893986293247,
+      "cpu:pandas_serial": 0.005706028938293457,
+      "cpu:polars_groupby": 0.06649972995122273,
+      "cpu:process_pool": -0.024886774165289744,
+      "cpu:python_threadpool": -0.0439462016026179,
+      "cpu:sklearn_ensemble": -0.013239490358453048,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.6953125
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -1.6480766674649645,
+      -0.038081228410875474
+     ],
+     "diff": -0.6260159939527512,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -4.244445100426674,
+      "cpu:mixed_phases": -0.1773443136896406,
+      "cpu:numpy_blas": -0.0021254846027919222,
+      "cpu:pandas_serial": -0.05134798049926758,
+      "cpu:polars_groupby": 0.060361375411351524,
+      "cpu:process_pool": -0.18112736088888987,
+      "cpu:python_threadpool": -0.6068199078241984,
+      "cpu:sklearn_ensemble": -0.03660502559260318,
+      "cpu:torch_cpu": -0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.0390625
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.13841706152790165,
+      -0.00896312812003829
+     ],
+     "diff": -0.056079481840133664,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.34629030028978985,
+      "cpu:mixed_phases": -0.017623450074877058,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.031991337736447654,
+      "cpu:process_pool": -0.01850208214351109,
+      "cpu:python_threadpool": -0.0439462016026179,
+      "cpu:sklearn_ensemble": -0.01671797978250604,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.7636574724987537,
+      -0.06104164610734849
+     ],
+     "diff": -0.6752741277217865,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.528838887810707,
+      "cpu:mixed_phases": -0.19132524728775024,
+      "cpu:numpy_blas": -0.03331737858908517,
+      "cpu:pandas_serial": -0.05705400943756103,
+      "cpu:polars_groupby": -0.03812969227631887,
+      "cpu:process_pool": -0.1747426688671112,
+      "cpu:python_threadpool": -0.6068199078241984,
+      "cpu:sklearn_ensemble": -0.04008351501665617,
+      "cpu:torch_cpu": -0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.12122081574394233,
+      -0.006652190034887364
+     ],
+     "diff": -0.048406370878219605,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.30399178465207416,
+      "cpu:mixed_phases": -0.0158772383417402,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.008968114852905273,
+      "cpu:process_pool": -0.015726851565497264,
+      "cpu:python_threadpool": -0.0439462016026179,
+      "cpu:sklearn_ensemble": -0.023836556233857806,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -1.7468703996747639,
+      -0.05769185296215292
+     ],
+     "diff": -0.6676010167598725,
+     "families_below_zero": 9,
+     "family_diffs": {
+      "cpu:io_bound": -4.486540372172992,
+      "cpu:mixed_phases": -0.1895790355546134,
+      "cpu:numpy_blas": -0.03331737858908517,
+      "cpu:pandas_serial": -0.05705400943756103,
+      "cpu:polars_groupby": -0.01510646939277649,
+      "cpu:process_pool": -0.17196743828909739,
+      "cpu:python_threadpool": -0.6068199078241984,
+      "cpu:sklearn_ensemble": -0.04720209146800794,
+      "cpu:torch_cpu": -0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.05671944776732388,
+      0.005604694267454483
+     ],
+     "diff": -0.022413251399993898,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.13984438280264536,
+      "cpu:mixed_phases": -0.016503146716526577,
+      "cpu:numpy_blas": 0.06725584609167916,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.005411977569262187,
+      "cpu:process_pool": -0.015585064888000488,
+      "cpu:python_threadpool": -0.043775965770085655,
+      "cpu:sklearn_ensemble": -0.01158054878837184,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.390625
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -1.6804473518701124,
+      -0.048350818923183096
+     ],
+     "diff": -0.6416078972816467,
+     "families_below_zero": 8,
+     "family_diffs": {
+      "cpu:io_bound": -4.322392970323563,
+      "cpu:mixed_phases": -0.19020494392939977,
+      "cpu:numpy_blas": 0.033938467502593994,
+      "cpu:pandas_serial": -0.05705400943756103,
+      "cpu:polars_groupby": -0.011550332109133402,
+      "cpu:process_pool": -0.1718256516116006,
+      "cpu:python_threadpool": -0.6066496719916662,
+      "cpu:sklearn_ensemble": -0.03494608402252197,
+      "cpu:torch_cpu": -0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.015625
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.04974513886123163,
+      1.8013249288137674
+     ],
+     "diff": 0.6765597981214523,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.66059152285258,
+      "cpu:mixed_phases": 0.17370179721287318,
+      "cpu:numpy_blas": 0.03331737858908517,
+      "cpu:pandas_serial": 0.05705400943756103,
+      "cpu:polars_groupby": 0.006138354539871216,
+      "cpu:process_pool": 0.1562405867236001,
+      "cpu:python_threadpool": 0.5628737062215805,
+      "cpu:sklearn_ensemble": 0.023365535234150133,
+      "cpu:torch_cpu": 0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.17560760889734542
+     ],
+     "diff": 0.0573651522397995,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.4780429353316625,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.04974513886123163,
+      1.6256515924797343
+     ],
+     "diff": 0.6191946458816528,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 4.182548587520917,
+      "cpu:mixed_phases": 0.17370179721287318,
+      "cpu:numpy_blas": 0.03331737858908517,
+      "cpu:pandas_serial": 0.05705400943756103,
+      "cpu:polars_groupby": 0.006138354539871216,
+      "cpu:process_pool": 0.1562405867236001,
+      "cpu:python_threadpool": 0.5628737062215805,
+      "cpu:sklearn_ensemble": 0.023365535234150133,
+      "cpu:torch_cpu": 0.02350619009562901
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - g9-trees": {
+     "ci": [
+      1.2856582132127274,
+      2.3703626002880744
+     ],
+     "diff": 1.8649177694320678,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 1.6733060628175735,
+      "cpu:mixed_phases": 0.9885335734912327,
+      "cpu:numpy_blas": 2.8796909025737216,
+      "cpu:pandas_serial": 0.21989124298095702,
+      "cpu:polars_groupby": 2.2682071129480996,
+      "cpu:process_pool": 1.937108623129981,
+      "cpu:python_threadpool": 2.180649330218633,
+      "cpu:sklearn_ensemble": 1.5862330135546232,
+      "cpu:torch_cpu": 2.9293486177921295
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      0.075308291841121,
+      2.187745787827158
+     ],
+     "diff": 1.2457231235504151,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -2.509242524703344,
+      "cpu:mixed_phases": 0.8148317762783596,
+      "cpu:numpy_blas": 2.8463735239846364,
+      "cpu:pandas_serial": 0.162837233543396,
+      "cpu:polars_groupby": 2.2620687584082284,
+      "cpu:process_pool": 1.7808680364063807,
+      "cpu:python_threadpool": 1.6177756239970524,
+      "cpu:sklearn_ensemble": 1.562867478320473,
+      "cpu:torch_cpu": 2.9058424276965007
+     },
+     "n": 200,
+     "n_families": 9,
+     "p_signflip": 0.05859375
+    }
+   }
+  },
+  "job-first": {
+   "approaches": {
+    "g9-trees": {
+     "dollar_regret": 0.06657950750824315,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.5303584784269333,
+      "cpu:mixed_phases": 0.05252528190612793,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.09983690885397101,
+      "cpu:process_pool": 0.09136030077934265,
+      "cpu:python_threadpool": 0.10191765001841957,
+      "cpu:sklearn_ensemble": 0.0514884471893311,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.1295474956531335
+    },
+    "gate-rl-pointer": {
+     "dollar_regret": 0.06934676016625385,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.32059190422296524,
+      "cpu:mixed_phases": 0.10553207397460929,
+      "cpu:numpy_blas": 0.08787610795762801,
+      "cpu:pandas_serial": 0.11417870521545415,
+      "cpu:polars_groupby": 0.054664024939903744,
+      "cpu:process_pool": 0.07740312814712524,
+      "cpu:python_threadpool": 0.08704169307436271,
+      "cpu:sklearn_ensemble": 0.06459294557571416,
+      "cpu:torch_cpu": 0.054541438817977905
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.11631963512685028
+    },
+    "gbt-dist": {
+     "dollar_regret": 0.1906157782317699,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 1.3139399513602257,
+      "cpu:mixed_phases": 0.09316291809082022,
+      "cpu:numpy_blas": 0.1677980952792697,
+      "cpu:pandas_serial": 0.13863916397094722,
+      "cpu:polars_groupby": 0.08612796893486618,
+      "cpu:process_pool": 0.17902374267578125,
+      "cpu:python_threadpool": 0.13481990780149178,
+      "cpu:sklearn_ensemble": 0.08061848878860478,
+      "cpu:torch_cpu": 0.08750469485918688
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.3108623440903011
+    },
+    "gbt-dist|joint-emp": {
+     "dollar_regret": 0.10946186163717764,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.459983728826046,
+      "cpu:mixed_phases": 0.07113015651702881,
+      "cpu:numpy_blas": 0.04852072397867846,
+      "cpu:pandas_serial": 0.014265072345733598,
+      "cpu:polars_groupby": 0.2059243275569036,
+      "cpu:process_pool": 0.0505350331465404,
+      "cpu:python_threadpool": 0.026581304413931806,
+      "cpu:sklearn_ensemble": 0.0514884471893311,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.12341769378964274
+    },
+    "jev-pointer|joint-emp": {
+     "dollar_regret": 0.026313871599647154,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.010923027992248535,
+      "cpu:mixed_phases": 0.0031796216964721236,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.04413474523104144,
+      "cpu:process_pool": 0.04365604122479749,
+      "cpu:python_threadpool": 0.026581304413931806,
+      "cpu:sklearn_ensemble": 0.04487931728363037,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.020883387858324776
+    },
+    "pool-jev-pointer|joint-emp": {
+     "dollar_regret": 0.04472658101716287,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.07437080144882202,
+      "cpu:mixed_phases": 0.02284030914306645,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.08663915670835065,
+      "cpu:process_pool": 0.06924648086229968,
+      "cpu:python_threadpool": 0.026581304413931806,
+      "cpu:sklearn_ensemble": 0.03135402202606197,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.039079996618894164
+    },
+    "rl-pointer-argmax": {
+     "dollar_regret": 0.06279328965472142,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 0.32059190422296524,
+      "cpu:mixed_phases": 0.03426008224487309,
+      "cpu:numpy_blas": 0.10462020503150082,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.06770364137796259,
+      "cpu:process_pool": 0.06124532222747803,
+      "cpu:python_threadpool": 0.03993367297308792,
+      "cpu:sklearn_ensemble": 0.04676314592361441,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 0.0879618495997816
+    },
+    "rules": {
+     "dollar_regret": 0.412027218783968,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 6.826651379466057,
+      "cpu:mixed_phases": 0.5058398008346559,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0798573402258067,
+      "cpu:process_pool": 0.45789656043052673,
+      "cpu:python_threadpool": 1.0316182800701688,
+      "cpu:sklearn_ensemble": 0.11453599929809566,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 1.325510308294013
+    },
+    "rules-sized": {
+     "dollar_regret": 0.412027218783968,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 6.826651379466057,
+      "cpu:mixed_phases": 0.5058398008346559,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0798573402258067,
+      "cpu:process_pool": 0.45789656043052673,
+      "cpu:python_threadpool": 1.0316182800701688,
+      "cpu:sklearn_ensemble": 0.11453599929809566,
+      "cpu:torch_cpu": 0.0
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 1.325510308294013
+    },
+    "static": {
+     "dollar_regret": 3.078464414135743,
+     "family_n": {
+      "cpu:io_bound": 16,
+      "cpu:mixed_phases": 5,
+      "cpu:numpy_blas": 9,
+      "cpu:pandas_serial": 10,
+      "cpu:polars_groupby": 13,
+      "cpu:process_pool": 12,
+      "cpu:python_threadpool": 14,
+      "cpu:sklearn_ensemble": 10,
+      "cpu:torch_cpu": 12
+     },
+     "family_regret": {
+      "cpu:io_bound": 1.7259906083345413,
+      "cpu:mixed_phases": 1.2459498643875122,
+      "cpu:numpy_blas": 3.442983812756008,
+      "cpu:pandas_serial": 0.21184229850769043,
+      "cpu:polars_groupby": 2.890319356551537,
+      "cpu:process_pool": 2.3561615447203317,
+      "cpu:python_threadpool": 1.8450014335768565,
+      "cpu:sklearn_ensemble": 2.226901924610138,
+      "cpu:torch_cpu": 2.223670572042465
+     },
+     "first_attempt_fail": 0.0,
+     "n": 101,
+     "regret": 2.055267848590813
+    }
+   },
+   "paired": {
+    "g9-trees - rules-sized": {
+     "ci": [
+      -2.917932797131084,
+      -0.05944005525247635
+     ],
+     "diff": -1.1959628126408794,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -6.2962929010391235,
+      "cpu:mixed_phases": -0.4533145189285278,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.019979568628164437,
+      "cpu:process_pool": -0.3665362596511841,
+      "cpu:python_threadpool": -0.9297006300517491,
+      "cpu:sklearn_ensemble": -0.06304755210876464,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.0625
+    },
+    "gate-rl-pointer - g9-trees": {
+     "ci": [
+      -0.08396462646631093,
+      0.05193351636067991
+     ],
+     "diff": -0.013227860526283188,
+     "families_below_zero": 4,
+     "family_diffs": {
+      "cpu:io_bound": -0.20976657420396805,
+      "cpu:mixed_phases": 0.05300679206848145,
+      "cpu:numpy_blas": 0.08787610795762804,
+      "cpu:pandas_serial": 0.1141787052154541,
+      "cpu:polars_groupby": -0.045172883914067194,
+      "cpu:process_pool": -0.013957172632217407,
+      "cpu:python_threadpool": -0.01487595694405692,
+      "cpu:sklearn_ensemble": 0.013104498386383057,
+      "cpu:torch_cpu": 0.054541438817977905
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.92578125
+    },
+    "gate-rl-pointer - rules-sized": {
+     "ci": [
+      -2.9974376596814207,
+      -0.02152660053767515
+     ],
+     "diff": -1.2091906731671627,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -6.506059475243092,
+      "cpu:mixed_phases": -0.4003077268600464,
+      "cpu:numpy_blas": 0.08787610795762804,
+      "cpu:pandas_serial": 0.1141787052154541,
+      "cpu:polars_groupby": -0.025193315285902757,
+      "cpu:process_pool": -0.3804934322834015,
+      "cpu:python_threadpool": -0.944576586995806,
+      "cpu:sklearn_ensemble": -0.04994305372238159,
+      "cpu:torch_cpu": 0.054541438817977905
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.109375
+    },
+    "gbt-dist - g9-trees": {
+     "ci": [
+      0.041156148762050745,
+      0.391177585546811
+     ],
+     "diff": 0.18131484843716764,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 0.7835814729332924,
+      "cpu:mixed_phases": 0.040637636184692384,
+      "cpu:numpy_blas": 0.16779809527926975,
+      "cpu:pandas_serial": 0.13863916397094728,
+      "cpu:polars_groupby": -0.013708939919104943,
+      "cpu:process_pool": 0.0876634418964386,
+      "cpu:python_threadpool": 0.03290225778307233,
+      "cpu:sklearn_ensemble": 0.02913004159927368,
+      "cpu:torch_cpu": 0.08750469485918681
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.0078125
+    },
+    "gbt-dist - rules-sized": {
+     "ci": [
+      -2.5389473838998002,
+      0.016737639401521363
+     ],
+     "diff": -1.0146479642037118,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -5.512711428105831,
+      "cpu:mixed_phases": -0.41267688274383546,
+      "cpu:numpy_blas": 0.16779809527926975,
+      "cpu:pandas_serial": 0.13863916397094728,
+      "cpu:polars_groupby": 0.0062706287090594955,
+      "cpu:process_pool": -0.2788728177547455,
+      "cpu:python_threadpool": -0.8967983722686768,
+      "cpu:sklearn_ensemble": -0.03391751050949097,
+      "cpu:torch_cpu": 0.08750469485918681
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.140625
+    },
+    "gbt-dist|joint-emp - g9-trees": {
+     "ci": [
+      -0.0421934644918184,
+      0.03821679133919504
+     ],
+     "diff": -0.006129801863490945,
+     "families_below_zero": 3,
+     "family_diffs": {
+      "cpu:io_bound": -0.0703747496008873,
+      "cpu:mixed_phases": 0.01860487461090088,
+      "cpu:numpy_blas": 0.04852072397867838,
+      "cpu:pandas_serial": 0.014265072345733643,
+      "cpu:polars_groupby": 0.1060874187029325,
+      "cpu:process_pool": -0.04082526763280233,
+      "cpu:python_threadpool": -0.07533634560448783,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "gbt-dist|joint-emp - rules-sized": {
+     "ci": [
+      -2.9530749172139643,
+      -0.030138470128299753
+     ],
+     "diff": -1.2020926145043704,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -6.366667650640011,
+      "cpu:mixed_phases": -0.43470964431762693,
+      "cpu:numpy_blas": 0.04852072397867838,
+      "cpu:pandas_serial": 0.014265072345733643,
+      "cpu:polars_groupby": 0.12606698733109695,
+      "cpu:process_pool": -0.4073615272839864,
+      "cpu:python_threadpool": -1.005036975656237,
+      "cpu:sklearn_ensemble": -0.06304755210876464,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.09375
+    },
+    "jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.24654425084148238,
+      -0.015747717652233796
+     ],
+     "diff": -0.10866410779480887,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.5194354504346848,
+      "cpu:mixed_phases": -0.049345660209655764,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.0557021636229295,
+      "cpu:process_pool": -0.04770425955454508,
+      "cpu:python_threadpool": -0.07533634560448783,
+      "cpu:sklearn_ensemble": -0.006609129905700684,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -3.166350479548005,
+      -0.07757139801050207
+     ],
+     "diff": -1.3046269204356882,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -6.815728351473808,
+      "cpu:mixed_phases": -0.5026601791381836,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.03572259499476506,
+      "cpu:process_pool": -0.4142405192057292,
+      "cpu:python_threadpool": -1.005036975656237,
+      "cpu:sklearn_ensemble": -0.06965668201446533,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "pool-jev-pointer|joint-emp - g9-trees": {
+     "ci": [
+      -0.21401766219724638,
+      -0.008741097745594678
+     ],
+     "diff": -0.09046749903423952,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.45598767697811127,
+      "cpu:mixed_phases": -0.029684972763061524,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.013197752145620493,
+      "cpu:process_pool": -0.02211381991704305,
+      "cpu:python_threadpool": -0.07533634560448783,
+      "cpu:sklearn_ensemble": -0.02013442516326904,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.03125
+    },
+    "pool-jev-pointer|joint-emp - rules-sized": {
+     "ci": [
+      -3.1319572827078046,
+      -0.0688308675381471
+     ],
+     "diff": -1.286430311675119,
+     "families_below_zero": 5,
+     "family_diffs": {
+      "cpu:io_bound": -6.752280578017235,
+      "cpu:mixed_phases": -0.48299949169158934,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.006781816482543945,
+      "cpu:process_pool": -0.3886500795682271,
+      "cpu:python_threadpool": -1.005036975656237,
+      "cpu:sklearn_ensemble": -0.08318197727203369,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.0625
+    },
+    "rl-pointer-argmax - g9-trees": {
+     "ci": [
+      -0.10163506153688788,
+      0.014165031049919407
+     ],
+     "diff": -0.04158564605335198,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -0.20976657420396805,
+      "cpu:mixed_phases": -0.018265199661254884,
+      "cpu:numpy_blas": 0.10462020503150092,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.03213326747600849,
+      "cpu:process_pool": -0.030114978551864624,
+      "cpu:python_threadpool": -0.061983977045331685,
+      "cpu:sklearn_ensemble": -0.004725301265716552,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.390625
+    },
+    "rl-pointer-argmax - rules-sized": {
+     "ci": [
+      -3.0206481695191543,
+      -0.05480046036246095
+     ],
+     "diff": -1.2375484586942314,
+     "families_below_zero": 6,
+     "family_diffs": {
+      "cpu:io_bound": -6.506059475243092,
+      "cpu:mixed_phases": -0.4715797185897827,
+      "cpu:numpy_blas": 0.10462020503150092,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.012153698847844051,
+      "cpu:process_pool": -0.3966512382030487,
+      "cpu:python_threadpool": -0.9916846070970807,
+      "cpu:sklearn_ensemble": -0.0677728533744812,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.078125
+    },
+    "rules - g9-trees": {
+     "ci": [
+      0.059440055252476184,
+      2.9179327971310838
+     ],
+     "diff": 1.1959628126408794,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 6.2962929010391235,
+      "cpu:mixed_phases": 0.4533145189285278,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.019979568628164437,
+      "cpu:process_pool": 0.3665362596511841,
+      "cpu:python_threadpool": 0.9297006300517491,
+      "cpu:sklearn_ensemble": 0.06304755210876464,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.0625
+    },
+    "rules - rules-sized": {
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "diff": 0.0,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 0.0,
+      "cpu:mixed_phases": 0.0,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": 0.0,
+      "cpu:process_pool": 0.0,
+      "cpu:python_threadpool": 0.0,
+      "cpu:sklearn_ensemble": 0.0,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 1.0
+    },
+    "rules-sized - g9-trees": {
+     "ci": [
+      0.059440055252476184,
+      2.9179327971310838
+     ],
+     "diff": 1.1959628126408794,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": 6.2962929010391235,
+      "cpu:mixed_phases": 0.4533145189285278,
+      "cpu:numpy_blas": 0.0,
+      "cpu:pandas_serial": 0.0,
+      "cpu:polars_groupby": -0.019979568628164437,
+      "cpu:process_pool": 0.3665362596511841,
+      "cpu:python_threadpool": 0.9297006300517491,
+      "cpu:sklearn_ensemble": 0.06304755210876464,
+      "cpu:torch_cpu": 0.0
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.0625
+    },
+    "static - g9-trees": {
+     "ci": [
+      1.3708049460325868,
+      2.4656477254854128
+     ],
+     "diff": 1.9257203529376794,
+     "families_below_zero": 0,
+     "family_diffs": {
+      "cpu:io_bound": 1.195632129907608,
+      "cpu:mixed_phases": 1.1934245824813843,
+      "cpu:numpy_blas": 3.4429838127560086,
+      "cpu:pandas_serial": 0.21184229850769043,
+      "cpu:polars_groupby": 2.790482447697566,
+      "cpu:process_pool": 2.264801243940989,
+      "cpu:python_threadpool": 1.7430837835584367,
+      "cpu:sklearn_ensemble": 2.1754134774208067,
+      "cpu:torch_cpu": 2.223670572042465
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.00390625
+    },
+    "static - rules-sized": {
+     "ci": [
+      -1.3264818997878747,
+      2.3055468843119846
+     ],
+     "diff": 0.7297575402968001,
+     "families_below_zero": 1,
+     "family_diffs": {
+      "cpu:io_bound": -5.1006607711315155,
+      "cpu:mixed_phases": 0.7401100635528565,
+      "cpu:numpy_blas": 3.4429838127560086,
+      "cpu:pandas_serial": 0.21184229850769043,
+      "cpu:polars_groupby": 2.8104620163257303,
+      "cpu:process_pool": 1.8982649842898052,
+      "cpu:python_threadpool": 0.8133831535066877,
+      "cpu:sklearn_ensemble": 2.112365925312042,
+      "cpu:torch_cpu": 2.223670572042465
+     },
+     "n": 101,
+     "n_families": 9,
+     "p_signflip": 0.2578125
+    }
+   }
+  }
+ },
+ "seconds": 20.054686784744263
+}

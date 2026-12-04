@@ -77,18 +77,29 @@ GPU tasks. Training uses at most 5,000 rows per corpus and pod type, 27,936 rows
 micro-batches of 8, two accumulation steps, and AdamW at $2\times10^{-4}$ for the adapters and $10^{-3}$ for the
 heads, on one NVIDIA L4. Two ablations train on one pod type only, on half the rows for two epochs, so that all
 three variants take the same number of steps; each is calibrated on its own pod type's validation rows. The two
-pod types are drawn independently, so the model trained on both sees about 40\% more distinct workloads than
-either ablation.
+pod types are drawn from the same workloads: the sampler draws the same 13,968 runs for both, so the model
+trained on both sees each run once as a Job and once as its Flyte twin, and a single-pod-type ablation sees each
+run twice in the same form. The sample is also the same for all three seeds, which differ only in initialization
+and batch order.
 
 \subsection{Turning a distribution into a request}
 The trees, the decision models and the pools all give a distribution on each axis, and we read each one out in
 two ways. The \emph{argmax} read-out takes the most likely cell on each axis. The \emph{decoded} read-out first
 decides whether to give a GPU, choosing none when $P(\text{none})$ is at least a threshold $\theta$ tuned on
-validation, and otherwise the most likely GPU cell. For memory it picks the cell with the lowest expected cost,
-$\arg\min_m \sum_j C[m,j]\,P(j)$, where $C[m,j]$ is RightSizeMem's memory cost of requesting cell $m$ for a run
-that needs cell $j$, retries included (a fixed matrix, not the per-run simulator). For CPU it picks the cell most
-likely to fall within 25\% of the busiest window. An OOM costs a retry, so decoding leans toward asking for more
+validation, and otherwise the GPU cell most likely to fall within 20\% of the run's peak. For memory it picks the
+cell with the lowest expected cost, $\arg\min_m \sum_j C[m,j]\,P(j)$, where $C[m,j]$ is RightSizeMem's memory
+cost, in GiB-hours at a fixed CPU request, of requesting cell $m$ for a run that needs cell $j$, retries included
+(a fixed matrix, not the per-run simulator, and not the dollar cost of \cref{sec:cost}). For CPU it picks the cell most
+likely to fall within 25\% of the busiest window. The CPU and GPU decoders thus choose by hit rate, and none of the
+three implements the benchmark's dollar cost model. An OOM costs a retry, so decoding leans toward asking for more
 memory. For each model, validation decides which read-out the leaderboard reports (\cref{tab:readouts}).
+
+After the k8s-2 trainings we added a third read-out that does implement the cost model, applied to the stored
+distributions without retraining (\cref{sec:res-decode}). The \emph{expected-cost} read-out chooses the joint request with the
+lowest expected cost ratio. It treats the three axes' distributions as independent, which is all the stored
+distributions allow, and prices each possible label cell by the mean cost ratio of every request over the
+validation pods that carry that label (by a synthetic pod at the cell's middle where fewer than three do). $\theta$
+is re-tuned on validation regret.
 
 \subsection{Reinforcement learning against the cost model}
 Matching the label misses two things the cost model cares about. The axes interact: memory and CPU are free on
@@ -98,12 +109,26 @@ asking for too much. The RL approach starts from the decision model and maximize
 one forward pass and no text is generated. Advantages are normalized within each group as in
 GRPO~\citep{shao2024deepseekmath}, and each batch takes one on-policy step, so the update is REINFORCE with a
 group baseline and an exact KL penalty to the supervised model; there is no clipped ratio. It trains on 6,000
-training prompts, about half of them unseen by the supervised model, for one epoch with a KL coefficient of 0.05
-and the reward capped at 20.
+training prompts, 1,827 of them (30.5\%) unseen by the supervised model, for one epoch (375 steps) with a KL
+coefficient of 0.05, which we did not vary, and the reward capped at 20.
+
+Two details make RL's objective differ from the metric it is scored on. Normalizing the advantage by each group's
+standard deviation weights every prompt equally, whether its 16 requests cost within 1\% of each other or differ
+forty-fold, so RL does not minimize mean regret. And the reward is capped at 20 label costs while the evaluation is
+uncapped, so a T4 and a 4$\times$L40S given to a small CPU task earn the same reward, though these are the pods that
+dominate the metric's tail.
+\iffalse
+TODO(round-25 P0.18): RL curve figure from meta[curve] (mean_reward and kl per step, stations.py), in the appendix.
+\fi
 
 The fitted temperatures of every RL model sit at or near the top of the search range (5.0), so its decoded
 read-out is set by that bound. The RL policy moves probability away from the label cell on purpose, so
-calibrating it against the label is the wrong target, and validation prefers its argmax read-out.
+calibrating it against the label is the wrong target, and validation prefers its argmax read-out. Chosen on
+validation regret instead, the temperature for the decoded read-out is 1.0 on every training (\cref{sec:res-gate}).
+
+A single reward across three axes could let a GPU sampled for a CPU task swamp the memory and CPU signal in its
+group. It does not arise here: on validation CPU tasks the supervised model puts at most $9\times10^{-5}$ on any GPU,
+so at most 0.14\% of the 16-sample groups on such prompts contain a GPU sample.
 
 \begin{figure}[tbp]
 \begin{lstlisting}
@@ -130,6 +155,14 @@ p_{\text{pool}}(j) \propto p_{\text{trees}}(j)^{w}\,p_{\text{LM}}(j)^{1-w}.
 \end{equation}
 One weight $w$ is shared across the three axes and tuned on validation together with $\theta$, for the decoded
 read-out; nothing is retrained. A model trained on one pod type is pooled with trees trained on the same pod type.
+
+A tighter combination writes the trees' estimate into the decision model's prompt and trains on it. On the
+benchmark that preceded k8s-2 (Flyte-style pods only, scored against the label request), that stacked model,
+trained further with RL and read by argmax, had the lowest familiar-family regret we have measured (3.2\%) and was
+the worst learned approach on the held-out families (102\%): the hint is right in nearly every training example, so
+the model learns to follow it, and it is wrong on new families. We did not train a stacked model for k8s-2. Hints
+from trees fit without the run's family, which could make the hint as unreliable in training as on new families,
+are untested.
 
 \subsection{A novelty gate}
 In our first release, the pooled RL model read by argmax was the best approach on familiar code and one of the

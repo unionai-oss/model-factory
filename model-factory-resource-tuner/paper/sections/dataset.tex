@@ -48,10 +48,16 @@ picks a thread-pool size or leaves it unset. The knobs show up only in the code 
 to slice results.
 
 Several families have small knob spaces, so their tasks repeat. In RightSizeMem, \code{python\_grouping} has 3
-distinct programs across its 400 tasks and \code{jsonl\_records} has 4, while \code{torch\_train} has 327. Of
+distinct programs across its 400 tasks and \code{jsonl\_records} has 4, while \code{torch\_train} has 327 among its usable
+runs; \cref{tab:vocab} lists every family's count. Of
 the 5,095 test Job pods, \codeSeenN{} (\codeSeenShare\%) run code identical to some training task's, and differ
-from it only in input sizes and history. The remaining \codeNovelN{} test pods are new programs from familiar
-families, and the seven held-out families are new kinds of code. \Cref{sec:res-code} reports all three.
+from it only in input sizes and history. By corpus, 90\% of RightSizeMem, 97\% of RightSizeCPU and 40\% of RightSizeGPU
+test Job pods do (\cref{tab:seencorpus}). We therefore
+call the test split \emph{familiar programs at new sizes}. The remaining \codeNovelN{} test pods are new programs from
+familiar families, though a new program typically differs from its nearest training program in one line (a changed
+literal such as a width, depth or batch size), and 71\% of them (685 of 960) are GPU pods. The
+seven held-out families are
+new kinds of code. \Cref{sec:res-code} reports all three.
 
 Each run scales the leading dimension of the task's inputs by a factor drawn log-uniformly from $[0.25, 4]$ for
 RightSizeMem and from $[0.5, 2]$ for the CPU and GPU corpora. Runs are shuffled, so a task's history can be
@@ -70,8 +76,10 @@ Each run uses three processes. A child process writes the inputs to a temporary 
 runs the task body on those files, and the parent reads the child's \code{ru\_maxrss} and CPU time from
 \code{wait4}. BLAS and OpenMP are limited to one thread, and workloads set their own threads in code. The
 workload's peak memory $w$ is its \code{ru\_maxrss}. On Linux this value includes the measuring parent's own
-peak at the time of \code{exec}, about 158\,MiB here, which raises about a third of the smaller workloads'
-labels by one cell (\cref{sec:validation}).
+peak at the time of \code{exec}, about 158\,MiB here, which raises the smallest workloads' labels. More generally,
+\code{ru\_maxrss} counts pages that the container's memory cgroup does not charge as anonymous or shared memory, so
+a third to two fifths of the labels above the bottom cell are at least a cell higher than the cgroup needs
+(\cref{sec:validation,sec:sim2real}).
 
 \subsection{RightSizeCPU big-1: the busiest 15 seconds}
 RightSizeCPU has eleven families, chosen for how they use cores, since CPU need depends on parallelism more

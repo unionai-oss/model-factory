@@ -1,0 +1,132 @@
+{
+ "eval/flyte": {
+  "rows": 11511,
+  "run_idx_gt_n_history": 218,
+  "share": 0.01893840674137781
+ },
+ "eval/k8s": {
+  "rows": 11511,
+  "run_idx_gt_n_history": 218,
+  "share": 0.01893840674137781
+ },
+ "ood/flyte": {
+  "rows": 6416,
+  "run_idx_gt_n_history": 187,
+  "share": 0.02914588528678304
+ },
+ "ood/flyte/cpu": {
+  "rows": 1800,
+  "run_idx_gt_n_history": 0,
+  "share": 0.0
+ },
+ "ood/flyte/gpu": {
+  "rows": 2293,
+  "run_idx_gt_n_history": 147,
+  "share": 0.0641081552551243
+ },
+ "ood/flyte/mem": {
+  "rows": 2323,
+  "run_idx_gt_n_history": 40,
+  "share": 0.017219113215669393
+ },
+ "ood/k8s": {
+  "rows": 6416,
+  "run_idx_gt_n_history": 187,
+  "share": 0.02914588528678304
+ },
+ "ood/k8s/cpu": {
+  "rows": 1800,
+  "run_idx_gt_n_history": 0,
+  "share": 0.0
+ },
+ "ood/k8s/gpu": {
+  "rows": 2293,
+  "run_idx_gt_n_history": 147,
+  "share": 0.0641081552551243
+ },
+ "ood/k8s/mem": {
+  "rows": 2323,
+  "run_idx_gt_n_history": 40,
+  "share": 0.017219113215669393
+ },
+ "test/flyte": {
+  "rows": 5095,
+  "run_idx_gt_n_history": 31,
+  "share": 0.006084396467124632
+ },
+ "test/flyte/cpu": {
+  "rows": 1634,
+  "run_idx_gt_n_history": 0,
+  "share": 0.0
+ },
+ "test/flyte/gpu": {
+  "rows": 1145,
+  "run_idx_gt_n_history": 23,
+  "share": 0.020087336244541485
+ },
+ "test/flyte/mem": {
+  "rows": 2316,
+  "run_idx_gt_n_history": 8,
+  "share": 0.0034542314335060447
+ },
+ "test/k8s": {
+  "rows": 5095,
+  "run_idx_gt_n_history": 31,
+  "share": 0.006084396467124632
+ },
+ "test/k8s/cpu": {
+  "rows": 1634,
+  "run_idx_gt_n_history": 0,
+  "share": 0.0
+ },
+ "test/k8s/gpu": {
+  "rows": 1145,
+  "run_idx_gt_n_history": 23,
+  "share": 0.020087336244541485
+ },
+ "test/k8s/mem": {
+  "rows": 2316,
+  "run_idx_gt_n_history": 8,
+  "share": 0.0034542314335060447
+ },
+ "val/flyte": {
+  "rows": 2518,
+  "run_idx_gt_n_history": 13,
+  "share": 0.005162827640984908
+ },
+ "val/flyte/cpu": {
+  "rows": 838,
+  "run_idx_gt_n_history": 0,
+  "share": 0.0
+ },
+ "val/flyte/gpu": {
+  "rows": 542,
+  "run_idx_gt_n_history": 8,
+  "share": 0.014760147601476014
+ },
+ "val/flyte/mem": {
+  "rows": 1138,
+  "run_idx_gt_n_history": 5,
+  "share": 0.004393673110720563
+ },
+ "val/k8s": {
+  "rows": 2518,
+  "run_idx_gt_n_history": 13,
+  "share": 0.005162827640984908
+ },
+ "val/k8s/cpu": {
+  "rows": 838,
+  "run_idx_gt_n_history": 0,
+  "share": 0.0
+ },
+ "val/k8s/gpu": {
+  "rows": 542,
+  "run_idx_gt_n_history": 8,
+  "share": 0.014760147601476014
+ },
+ "val/k8s/mem": {
+  "rows": 1138,
+  "run_idx_gt_n_history": 5,
+  "share": 0.004393673110720563
+ }
+}

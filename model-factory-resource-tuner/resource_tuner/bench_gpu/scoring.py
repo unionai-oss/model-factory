@@ -38,7 +38,10 @@ N = len(grid.GPU_MEM_GRID_GIB)
 CELLS = np.array(grid.GPU_MEM_GRID_GIB, dtype=float)
 ATTEMPT_OVERHEAD = 0.05  # image pull + CUDA init + data load, per attempt (task-hours)
 OOM_PENALTY = 1.0
-MAX_ATTEMPTS = 4
+#: Enough attempts to climb the whole ladder (T4 -> L4 -> L40S -> 4xL4 -> 8xT4 -> 4xL40S) from any
+#: cell. At 4, a request that ran out of attempts below the shape that fits was cheaper than
+#: one that got there and succeeded (round 25, B-07).
+MAX_ATTEMPTS = 6
 
 
 def simulate(cell_idx: int, peak_gib: float, t_peak_frac: float, sharded: bool = False,

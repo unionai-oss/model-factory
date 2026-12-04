@@ -7,8 +7,16 @@ for a raw Job, and the task module for a Flyte task (\cref{sec:twins}). The seco
 can read about this run's inputs: their sizes and formats and whatever the format's header exposes, such as
 the row count and schema of a Parquet file or the shape and dtype of a \code{.npy} array. The third is what
 earlier runs of the same task used: their peak memory, peak and mean cores, peak GPU memory and utilization,
-wall time and input sizes. These are reported the way the platform's monitoring would show them, which means
-the container's own peak for a Job and the peak including the runtime for a Flyte task.
+wall time and input sizes. These are reported in each pod type's own units, the container's own peak for a Job
+and the peak including the runtime for a Flyte task, but they are not what a monitoring stack would record. A
+Job's history is derived from the earlier run's measurement with the same accounting as its label
+(\cref{sec:accounting}), so it carries none of cAdvisor's noise or page cache, and a Flyte task's history is the
+workload's \code{ru\_maxrss} plus the constant 70\,MiB runtime. The trees read Flyte history without the runtime and
+the language models read it with the runtime. GPU history is NVML sampled every half second, where a DCGM
+exporter would sample every 30 seconds, and RightSizeMem's history has mean cores but no busiest window. The
+history is also uncensored: every earlier run was measured under a generous limit, so its full peak is known,
+whereas a deployed policy would see the history its own requests left behind, an OOM kill with no peak or a CPU
+use capped at its limit. Earlier runs that failed are left out of the history.
 
 An approach is never given the task's family, the hidden settings it was generated with, the corpus it came
 from, or anything measured on the run itself. A unit test checks that changing those fields leaves the
@@ -17,8 +25,27 @@ family, and each family's generator has a fixed function name and input schema. 
 re-scores with neutral names.
 
 From what it can see, the approach chooses a request on three axes (\cref{tab:grid}). A GPU request lands on
-the cheapest machine that can hold it (\cref{tab:ladder}). On a GPU node the host memory and cores come with
-the instance, so they are not scored.
+the cheapest machine that can hold it (\cref{tab:ladder}). For a GPU task the host memory and cores come with
+the instance, so they are not scored. A CPU task given a GPU is still scored on its memory and CPU request
+(\cref{sec:cost}).
+
+Three simplifications define the decision. The request is also the limit, so memory has one number rather than
+a burstable request and limit, and a CPU limit always applies; without a CPU limit, the cheapest request's
+deliberate throttling (\cref{sec:cost}) would not exist. A request is chosen for every run, which assumes a service
+that sizes each submission, where teams often size a task once for all its runs. And regret is measured against
+the cheapest \emph{grid cell}, not the true need: adjacent cells are 1.33--1.5 times apart, so the floor itself sits
+up to a cell above the need. The first simplification matters most for CPU, where the cheapest request throttles
+on purpose; the second favours approaches that rescale every run by its input size, such as rules-sized with
+history (\cref{sec:res-cold}).
+
+We re-scored the stored requests under each alternative (six-attempt scorer of \cref{sec:cost}, three-training means).
+Against the need priced exactly, the cheapest grid request is itself 3.2--3.5\% above it on Job pods, every
+approach's regret rises by 4--10 points, and no ranking changes. If a task is sized once, from its first evaluated
+run, the rule's advantage with history disappears: on held-out families rules-sized rises from 43.5\% to 77.7\% and
+the RL model read by decoding from 41.7\% to 63.4\%. With no CPU limit and pods priced by request, the cheapest
+request always asks for the smallest CPU cell and the ranking becomes a ranking of who asks for the fewest cores,
+so the CPU-axis conclusions do not carry over to clusters without CPU limits; scoring that case properly needs a
+model of contention, not a change of price.
 
 \begin{table}[tbp]
 \centering\small

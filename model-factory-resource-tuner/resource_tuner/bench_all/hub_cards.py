@@ -261,7 +261,8 @@ def pointer_card(cfg: dict, metrics: dict) -> str:
         "model-index": _model_index(name, metrics),
     }
     v = cfg.get("verify") or {}
-    verify = (f"The inference file in this repo reproduced the training run's argmax request on "
+    readout = cfg.get("readout", "argmax")
+    verify = (f"The inference file in this repo reproduced the training run's {readout} request on "
               f"{v['agree']} of {v['checked']} validation prompts (fp32 on CPU; the run used bf16 on an L4)."
               if v.get("checked") else "")
     seeds = "This branch is seed {}.".format(cfg["seed"]) if cfg["seed"] != 1 else (
@@ -300,8 +301,10 @@ messages = [{{"role": "system", "content": row["prompt_system"]}}, {{"role": "us
 print(model.request(messages))   # e.g. {{"memory": "1.5Gi", "cpu": "1", "gpu": "none"}}
 ```
 
-`request` is the argmax read-out. The paper's cost-aware read-out, which picks the memory cell with the lowest
-expected cost under the calibrated distribution, is `scoring.decode` in [the repo]({CODE}). Write your own
+`request` uses the {readout} read-out, the one with the lower regret on the validation split
+(`rightsize_config.json`: `readout`; pass `readout="argmax"` or `"decoded"` to choose). The decoded read-out
+is the paper's cost-aware one, `scoring.decode` in [the repo]({CODE}): no GPU when P(none) is at least the
+tuned threshold, and the memory cell with the lowest expected cost under the calibrated distribution. Write your own
 prompts with the same layout (`resource_tuner/bench_all/prompting.py`); the options block and the final answer
 line must stay the same, because the heads find the options by their offset from the end.
 {verify}

@@ -63,24 +63,28 @@ started. The k8s-2 release sizes the init container at 256\,MiB plus the staged 
 \paragraph{Labels as limits.}
 When we set the job container's limit to its label, 98 of 100 runs succeeded
 (\cref{tab:limits}). Both failures were process pools, where the label records the largest
-single process but the cgroup counts all of them together. One cell below the label, 25
-of the 97 runs that started were OOM-killed.
+single process but the cgroup counts all of them together. A run whose label is the bottom
+cell, 256\,Mi, has no cell below; 20 of the 100 runs are such runs, and through round 24 the
+probe re-ran them at the label and counted them as surviving one cell below. Of the other
+80, 77 started a pod one cell below the label, and 52 of those ran (68\%, 95\% CI 56--77\%).
 
 \begin{table}[tbp]
 \centering\small
 \caption{Job pods with the limit at the label cell and one cell below it (rt-k8spod-1).
-``Other'' is a failure that was not an OOM kill.}
+``Other'' is a failure that was not an OOM kill. A pod at a 256\,Mi label has no cell below;
+through round 24 the probe re-ran it at the label, so the one-cell-below columns count only the
+80 runs with a cell below.}
 \label{tab:limits}
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-& \multicolumn{3}{c}{at label} & \multicolumn{3}{c}{one cell below} \\
-\cmidrule(lr){2-4}\cmidrule(l){5-7}
-staging & ran & OOM & other & ran & OOM & other \\
+& \multicolumn{3}{c}{at label} & & \multicolumn{3}{c}{one cell below} \\
+\cmidrule(lr){2-4}\cmidrule(l){6-8}
+staging & ran & OOM & other & $n$ with a cell below & ran & OOM & other \\
 \midrule
-init-disk   & 22 & 1 & 0 & 17 & 5 & 1 \\
-init-tmpfs  & 30 & 1 & 0 & 24 & 7 & 0 \\
-boto3-disk  & 23 & 0 & 0 & 16 & 6 & 1 \\
-boto3-tmpfs & 23 & 0 & 0 & 15 & 7 & 1 \\
+init-disk   & 22 & 1 & 0 & 14 &  8 & 5 & 1 \\
+init-tmpfs  & 30 & 1 & 0 & 29 & 22 & 7 & 0 \\
+boto3-disk  & 23 & 0 & 0 & 18 & 11 & 6 & 1 \\
+boto3-tmpfs & 23 & 0 & 0 & 19 & 11 & 7 & 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -89,18 +93,26 @@ boto3-tmpfs & 23 & 0 & 0 & 15 & 7 & 1 \\
 We also compared each corpus label with the job container's measured peak of anonymous
 plus shared memory, plus the same 5\% headroom (\cref{tab:cells}). Depending on the
 staging, the label falls in the same cell for 52--68\% of runs and within one cell for
-91--100\%. It is higher for 26--48\% of runs and lower for at most 6\%. Two things push
-labels up. The first is a quirk of \code{ru\_maxrss}: on Linux, the value a parent reads
+91--100\%. It is higher for 26--48\% of runs and lower for at most 6\%; over the 80 runs whose
+label is above the bottom cell it is higher for 39\%. Two known effects push labels up. The
+first is a quirk of \code{ru\_maxrss}: on Linux, the value a parent reads
 for its child through \code{wait4} includes the parent's own high-water mark at the moment
 the child calls \code{exec}, because the kernel carries the old address space's peak into
 the new one. The measuring parent in our corpora held about 158\,MiB, so even the smallest
 workloads report at least that much. The second is memory-mapped input files, which RSS
 counts but the kernel can reclaim; \code{numpy\_linalg} and \code{image\_batch} both map
-their inputs. Neither effect makes a run fail at its label, and together they make about a third of
-labels one cell larger than necessary. The same comparison explains why 72 of the 97 Job pods
-that started one cell below their label still ran: for many of them the label is one cell high.
-The simulator of \cref{sec:cost} replays the measured need, so the cheapest request it finds
-inherits the same bias, and regret is measured against a slightly generous floor.
+their inputs. Neither explains most of the over-labels, which span families from scikit-learn
+and PyTorch to pandas, polars and DuckDB: across families, \code{ru\_maxrss} counts pages the container's
+cgroup does not charge as anonymous or shared memory. We have not identified which pages these are.
+
+The same comparison explains most of the survival one cell below the label. The label's 5\%
+headroom alone would let 17\% of the 77 pods through; the cgroup peak fits the lower cell for 47\%.
+Outside init-tmpfs stagings, where the probe's waiting primary container gave the pod slack that a
+plain Job would not have, 63\% ran against 58\% predicted by the cgroup peak. The simulator of
+\cref{sec:cost} fails every request below the label, so for these pods the cheapest request it finds is
+about a cell too generous, and regret is measured against a slightly generous floor. A larger probe in
+plain single-container pods confirms this (\cref{sec:sim2real}): 43\% of 225 pods one cell below their label ran,
+and the cgroup peak predicted the outcome of 93\% of them (96\% over the pods one and two cells below).
 
 \begin{table}[tbp]
 \centering\small

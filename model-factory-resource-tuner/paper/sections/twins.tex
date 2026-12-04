@@ -74,14 +74,22 @@ input, the download can be the busiest 15 seconds of the run. The Flyte runtime 
 70\,MiB, measured in real task pods (\cref{sec:validation}). Our first release used
 180\,MiB, a value no probe had measured. Staging does not change GPU need.
 
+A Flyte pod is therefore the Job's workload measurement plus a constant: no Flyte measurement enters a label, and
+Flyte's own download is not added to the CPU series. The two pod types are one measured population under two
+formulas, so the transfer results between them (\cref{sec:res-training}) partly follow from that construction, and
+test whether a model learns the accounting more than whether platform data transfers.
+
 The manifest sizes the init container at $256\,\text{MiB} + B$ for tmpfs stagings, so
 that it can hold what it writes. Our first release used a flat 256\,Mi, which real pods
 showed cannot work for larger inputs (\cref{sec:validation}). Histories are reported in
-each interface's own units: a Job's earlier runs report the container's peak as cAdvisor
-would, and a Flyte task's report the peak including the runtime, as Flyte's UI would. A Job's
+each interface's own units: a Job's earlier runs report the container's peak, and a Flyte task's
+report the workload's \code{ru\_maxrss} plus the runtime constant $R$ (the language models' prompts include $R$; the
+trees' features do not). A Job's
 history is computed with the same accounting as its label, so an earlier run's reported peak is
 exactly its need without the headroom. Real cAdvisor peaks are noisier, and \code{max\_usage}
-also counts page cache. The init container's own download time is not priced, while the boto3
+also counts page cache. GPU history is NVML at half-second sampling, finer than a DCGM exporter's 30 seconds,
+and RightSizeMem's history has mean cores only. Every history is uncensored, as \cref{sec:problem} describes. The
+init container's own download time is not priced, while the boto3
 stagings pay for theirs inside the job, which makes the init stagings slightly cheaper than they are.
 
 The staging constants come from an in-cluster probe using boto3 1.43 under cgroup~v2. A
