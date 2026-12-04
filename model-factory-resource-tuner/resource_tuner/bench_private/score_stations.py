@@ -71,6 +71,7 @@ private_driver_env = flyte.TaskEnvironment(
 )
 #: Bump when what a step computes changes (a relaunch otherwise resumes from the cache).
 CACHE = flyte.Cache(behavior="override", version_override="h2-score-v2")
+SMALL = flyte.Resources(cpu=3, memory="12Gi", disk="40Gi")
 LM_CHUNK = 1500
 LM_MODELS = ("jev-pointer", "rl-pointer")
 DRY_SEED = 0
@@ -445,12 +446,19 @@ async def private_aggregate(eval_corpus: flyte.io.File, arm_dirs: list[flyte.io.
 
 @private_driver_env.task(report=False, timeout=flyte.Timeout(max_runtime=12 * 3600))
 async def score_private(eval_corpus: flyte.io.File, k8s_corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir],
-                        trees: flyte.io.File, dry_run: int = 0, publish: bool = True, on_demand: bool = False) -> str:
+                        trees: flyte.io.File, dry_run: int = 0, publish: bool = True, on_demand: bool = False,
+                        small: bool = False) -> str:
     """The sealed scorer: aggregates only (published as ``rt-private-score`` unless a dry run).
     ``on_demand``: the CPU steps off spot (the spot c5.4xlarge pool can sit full for an hour,
-    e.g. while H-2's own measurement holds it)."""
+    e.g. while H-2's own measurement holds it). ``small``: 3 CPU / 12 GiB, a shape that fits beside
+    the measurement pods."""
     def cpu(t):
-        return t.override(interruptible=False) if on_demand else t
+        kw = {}
+        if on_demand:
+            kw["interruptible"] = False
+        if small:
+            kw["resources"] = SMALL
+        return t.override(**kw) if kw else t
 
     metas = await _metas(arm_dirs)
     missing = [a for a in ("static", "rules", "rules-sized", "gbt-dist", "pool", "gate", *LM_MODELS) if a not in metas]
