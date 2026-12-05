@@ -138,7 +138,9 @@ def test_renders_compile_with_parity_and_a_twin(family):
         compile(harness, "harness", "exec")
         body = mem_workloads._ind(t.body)
         assert body in code and body in harness  # the same lines run in both
-        assert "flyte" not in t.imports and "await" not in t.imports  # module_code keeps the head verbatim
+        # module_code keeps the head verbatim; an `await` there is fine inside a module-level async def (kit.ASYNC_DRIVE),
+        # and a top-level one fails the compiles below
+        assert "flyte" not in t.imports and "await" not in t.body
         twin = k8s.module_code(code, [scale_input(s, 1.0) for s in t.inputs], "init-disk")
         compile(twin, "twin", "exec")
 
