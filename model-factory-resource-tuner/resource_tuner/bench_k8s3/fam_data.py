@@ -36,6 +36,8 @@ copied into it: the tree grows to about (1 + workers x touched fraction) x the s
 record array's buffer stays shared. ``gc.freeze()`` before the pool keeps the child's collector off
 the inherited objects. Under ``spawn`` / ``forkserver`` each worker loads its own copy in the
 pool's initializer: (1 + workers) x the structure whatever the touch. The pool lives for one pass.
+The cap is lower than the module's (``_COW_CAP_GIB``: a 2x tree reached the 10 GiB guard in
+rt3-pilot-1) and a pass-time model bounds the scans and the spawned loads.
 
 ``blas_oversub`` (nested_threads, process tree): a process (or thread) pool of P workers over row
 blocks of an ``npy`` matrix (each worker copies its block out of a memory map), each block a
@@ -56,13 +58,17 @@ name, zip area), blocks capped (truncated or skipped above the cap), every candi
 in numpy (character agreement on fixed-width names, first-name and birth-date agreement) and the
 top matches re-scored with ``difflib``. Memory is the sum over blocks of min(b, cap)^2 / 2 pairs
 x the bytes a scored pair costs: all pairs at once, all pairs indexed and scored in chunks, or
-block by block on a thread pool (threads x the largest blocks).
+block by block on a thread pool (threads x the largest blocks). Draws keep >= 4M pairs (rt3-pilot-1
+saw 161-226 MiB, a 1.43x spread, at the old sizes), and the 2x peak and pass are checked at 2x:
+pairs grow up to quadratically with the rows.
 
 ``minhash_dedup`` (signature_index): word k-shingles of a text column (Parquet or gzip JSONL;
 pyarrow split + dictionary encode, shingles hashed in numpy), MinHash signatures in batches on a
 thread pool (batch shingles x permutations of uint64 temporaries), and an LSH index of bands x
 rows: one dict per band of Python bytes keys and doc lists (docs x bands Python entries) or a
-sorted array per band; candidate links go to scipy's connected components.
+sorted array per band; candidate links go to scipy's connected components. The row count comes
+from a 2x pass time drawn below the limit (rt3-pilot-1 ran one pass at 4x the budget: the
+signatures cost ~shingles x permutations, whatever the threads).
 
 ``xml_parse`` (tree_materialization): an XML export (child elements or attributes) read with
 ElementTree or lxml: a full parse (lxml with an XPath selection), ``iterparse`` with ``clear()``
@@ -93,6 +99,12 @@ from .kit import POOLS, Family, array, budget, col, gib, indent, log_uniform, lo
 #: Generators resample knobs until the estimated peak at 1x is under this (2x stays under the
 #: 10 GiB guard, with room for the estimate's error).
 _CAP_GIB = 4.5
+#: Pass-time models (``*_seconds``) are laptop calibrations (round 26, M-series) times the
+#: cluster's slowdown (rt3-pilot-1: passes 1.5-3x longer); one 2x pass stays under 40% of the
+#: shortest budget (30 s), so a pass that starts just before the budget ends stays inside the
+#: pilot gate's 1.5x overrun.
+_CLUSTER = 2.5
+_PASS_S = 12.0
 
 
 # ── shared: the Zipf columns ``inputs`` writes (``min(zipf(a), hi) - 1``) ──
@@ -188,6 +200,14 @@ def _malloc_arenas_estimate(k: dict) -> float:
     return gib(held + payload + traffic / k["keep_every"]) + 0.15
 
 
+def _malloc_arenas_seconds(k: dict) -> float:
+    """One 2x pass on the cluster: the per-row encode loop (GIL-bound) plus the bytes encoded and
+    checksummed (the pool's blocks and the every-`waves` sample)."""
+    rows = 2 * k["rows"]
+    traffic = rows * k["obj_kib"] * 1024 * (1 + 1 / k["waves"])
+    return _CLUSTER * (rows * 0.5e-6 + traffic * 0.35e-9 + 0.1)
+
+
 def _malloc_arenas_draw(rng: Random) -> dict:
     plen = rng.choice([32, 64, 128])
     obj_kib = rng.choice([1, 4, 16, 48])
@@ -200,7 +220,8 @@ def _malloc_arenas_draw(rng: Random) -> dict:
 
 
 def _malloc_arenas(rng: Random) -> dict:
-    k = resample(rng, _malloc_arenas_draw, _malloc_arenas_estimate, _CAP_GIB)
+    k = resample(rng, _malloc_arenas_draw,
+                 lambda x: _malloc_arenas_estimate(x) if _malloc_arenas_seconds(x) <= _PASS_S else 99.0, _CAP_GIB)
     threads, rep, waves, keep = k["threads"], k["rep"], k["waves"], k["keep_every"]
     chunks = threads * waves
     body = [budget(rng), "try:", '    libc = ctypes.CDLL("libc.so.6")', "except OSError:  # not glibc",
@@ -259,6 +280,17 @@ _COW_SCAN = {
 }
 
 
+#: Bytes a row costs a process that loads its own copy under spawn / forkserver (the structure,
+#: the Arrow pool's retained pages and the frame's leftovers), measured at 2x on Linux.
+_COW_SPAWN_ROW = {"dicts": 700, "tuples": 570, "columns": 480, "numpy": 140}
+#: Python seconds a row costs to scan (a worker) and to build (a spawned loader), laptop.
+_COW_SCAN_S = {"dicts": 0.3e-6, "tuples": 0.25e-6, "columns": 0.4e-6, "numpy": 0.02e-6}
+_COW_BUILD_S = {"dicts": 1.0e-6, "tuples": 0.5e-6, "columns": 0.3e-6, "numpy": 0.15e-6}
+#: fork_cow's cap: its 2x tree reached the 10 GiB guard in rt3-pilot-1 (10,249 MiB) at a 4.5 GiB
+#: cap; this keeps the 2x tree near 7 GiB.
+_COW_CAP_GIB = 3.2
+
+
 def _fork_cow_touched(k: dict) -> float:
     """Fraction of the structure one worker touches (its tasks' spans are adjacent)."""
     tasks = k["workers"] * k["per_worker"]
@@ -271,11 +303,24 @@ def _fork_cow_estimate(k: dict) -> float:
     frame = k["rows"] * (60 + k["name_len"])
     if k["method"] == "fork":
         copies = 0.0 if k["container"] == "numpy" else k["workers"] * _fork_cow_touched(k) * s
-        per_proc = 0.01
+        return gib(s + frame + copies) + 0.15 + k["workers"] * 0.01
+    per = k["rows"] * (_COW_SPAWN_ROW[k["container"]] + k["name_len"])  # a fresh interpreter importing pandas
+    return gib(s + frame + k["workers"] * per) + 0.15 + k["workers"] * 0.1
+
+
+def _fork_cow_seconds(k: dict) -> float:
+    """One pass at 2x, cluster seconds: the pool's start (spawned workers import pandas and build
+    their own copy), the scans (a worker's tasks run back to back) and fork's page copies."""
+    rows, c, w = 2 * k["rows"], k["container"], k["workers"]
+    scan = k["per_worker"] * k["touch"] * rows * _COW_SCAN_S[c]
+    if k["method"] == "fork":
+        s = rows * (_COW_ROW[c] + k["name_len"])
+        cow = 0.0 if c == "numpy" else _fork_cow_touched(k) * s / 0.7e9
+        start = 0.05 * w
     else:
-        copies = k["workers"] * (s + frame)
-        per_proc = 0.09  # a fresh interpreter importing pandas
-    return gib(s + frame + copies) + 0.15 + k["workers"] * per_proc
+        cow = 0.0
+        start = 1.0 + rows * (0.2e-6 + _COW_BUILD_S[c]) * 1.3  # interpreter + pandas, read + build
+    return _CLUSTER * (start + scan + cow + 0.2)
 
 
 def _fork_cow_draw(rng: Random) -> dict:
@@ -288,9 +333,8 @@ def _fork_cow_draw(rng: Random) -> dict:
 
 
 def _fork_cow_ok(k: dict) -> bool:
-    """Under the cap, and a worker's Python scans (queries x span) stay a few seconds at 2x."""
-    scanned = k["per_worker"] * k["touch"] * k["rows"]
-    return _fork_cow_estimate(k) <= _CAP_GIB and (k["container"] == "numpy" or scanned <= 1.2e7)
+    """Under the cap, and one 2x pass within ``_PASS_S`` on the cluster."""
+    return _fork_cow_estimate(k) <= _COW_CAP_GIB and _fork_cow_seconds(k) <= _PASS_S
 
 
 def _fork_cow(rng: Random) -> dict:
@@ -505,9 +549,10 @@ def _block_probs(k: dict) -> np.ndarray:
     return np.append(top, np.sqrt(max(tail2, 0.0)))
 
 
-def _block_pairs(k: dict) -> tuple[float, float]:
-    """(total candidate pairs, pairs of the `threads` largest blocks) at 1x."""
-    b = k["rows"] * _block_probs(k)
+def _block_pairs(k: dict, factor: float = 1.0) -> tuple[float, float]:
+    """(total candidate pairs, pairs of the `threads` largest blocks) at size `factor`: blocks grow
+    with the rows, so pairs grow up to quadratically until the cap."""
+    b = k["rows"] * factor * _block_probs(k)
     cap = k["cap"]
     kept = np.where(b > cap, cap if k["cap_mode"] == "truncate" else 0.0, b)
     pairs = kept**2 / 2
@@ -515,10 +560,10 @@ def _block_pairs(k: dict) -> tuple[float, float]:
     return float(pairs.sum()), float(top)
 
 
-def _record_linkage_estimate(k: dict) -> float:
-    total, top = _block_pairs(k)
+def _record_linkage_estimate(k: dict, factor: float = 1.0) -> float:
+    total, top = _block_pairs(k, factor)
     per_pair = _PAIR_SCORE_B + k["name_len"]
-    frame = k["rows"] * (120 + k["name_len"])
+    frame = k["rows"] * factor * (120 + k["name_len"])
     if k["mode"] == "all":
         work = total * (_PAIR_INDEX_B + per_pair)
     elif k["mode"] == "chunked":
@@ -528,21 +573,34 @@ def _record_linkage_estimate(k: dict) -> float:
     return gib(frame + work) + 0.2
 
 
+def _record_linkage_seconds(k: dict) -> float:
+    """One pass at 2x, cluster seconds: ~40 ns a candidate pair (index arrays, character
+    agreement, the score; laptop, measured), threads overlapping in numpy, plus the read."""
+    total, _ = _block_pairs(k, 2.0)
+    pairs = total * 40e-9 / (k["threads"] ** 0.5 if k["mode"] == "blocks" else 1.0)
+    read = 2 * k["rows"] * (3e-6 if k["fmt"] == "csv.gz" else 0.8e-6)
+    return _CLUSTER * (pairs + read + k["review"] * 30e-6 + 0.2)
+
+
 def _record_linkage_draw(rng: Random) -> dict:
     mode = rng.choice(["all", "chunked", "blocks", "blocks"])
     return {"key": rng.choice(["last", "last", "zip", "zip_area", "last_first"]),
             "last_a": rng.choice([1.1, 1.3, 1.6]), "last_card": rng.choice([3000, 30000]),
             "zip_a": rng.choice([1.05, 1.2, 1.4]), "zip_card": 40000,
-            "cap": rng.choice([400, 1500, 4000, 10000]), "cap_mode": rng.choice(["truncate", "truncate", "skip"]),
+            "cap": rng.choice([1500, 4000, 10000, 20000]), "cap_mode": rng.choice(["truncate", "truncate", "skip"]),
             "mode": mode, "threads": rng.choice(POOLS) if mode == "blocks" else 1,
             "chunk": rng.choice([1 << 20, 1 << 22, 1 << 24]), "name_len": rng.choice([8, 12, 20]),
-            "rows": int(log_uniform(rng, 4e4, 8e5)), "fmt": rng.choice(["parquet", "parquet", "csv.gz"]),
+            "rows": int(log_uniform(rng, 1e5, 2e6)), "fmt": rng.choice(["parquet", "parquet", "csv.gz"]),
             "review": rng.choice([200, 1000, 3000]), "threshold": rng.choice([0.4, 0.5])}
 
 
 def _record_linkage_ok(k: dict) -> bool:
-    total, _ = _block_pairs(k)
-    return 2e5 <= total <= 6e7 and _record_linkage_estimate(k) <= _CAP_GIB
+    """Enough candidate pairs that memory leaves the floor (~0.3 GiB and up at 1x); the 2x run's
+    peak (pairs grow faster than the rows) under the cap; one 2x pass within ``_PASS_S``."""
+    total, top = _block_pairs(k)
+    work = top if k["mode"] == "blocks" else total
+    return (4e6 <= work and total <= 6e7 and _record_linkage_estimate(k) <= _CAP_GIB
+            and _record_linkage_estimate(k, 2.0) <= 7.0 and _record_linkage_seconds(k) <= _PASS_S)
 
 
 def _record_linkage(rng: Random) -> dict:
@@ -625,20 +683,38 @@ def _minhash_dedup_estimate(k: dict) -> float:
     return gib(text + max(parse, sig + max(batch, index))) + 0.25
 
 
+def _minhash_dedup_seconds(k: dict) -> float:
+    """One pass at 2x, cluster seconds. The signatures dominate: ~4.5 ns per shingle x permutation
+    on a laptop whatever the threads (the uint64 modulo and ``reduceat`` are memory-bound: k8s-3
+    round 26 measured 3.7-5.6 ns at 1-4 threads), then the LSH index (a Python dict entry per doc and
+    band, or an argsort per band) and the parse."""
+    rows = 2 * k["rows"]
+    tokens = rows * k["words"]
+    sig = tokens * k["perms"] * (5.2e-9 if k["batch"] >= 4096 else 4.5e-9)  # big batches: GB-sized temporaries
+    index = rows * k["bands"] * (0.8e-6 if k["index"] == "dicts" else 0.15e-6)
+    parse = tokens * (40e-9 if k["fmt"] == "parquet" else 80e-9)
+    return _CLUSTER * (sig + index + parse + 0.3)
+
+
 def _minhash_dedup_draw(rng: Random) -> dict:
     perms = rng.choice([64, 128, 256])
     bands = rng.choice([b for b in (8, 16, 32, 64) if b <= perms // 2])
     words = rng.choice([40, 120, 400])
-    tokens = log_uniform(rng, 3e6, 4e7)
-    return {"perms": perms, "bands": bands, "shingle": rng.choice([1, 2, 3, 5]), "words": words,
-            "vocab": rng.choice([5000, 50000]), "rows": int(tokens / words), "batch": rng.choice([256, 1024, 4096]),
-            "threads": rng.choice(POOLS), "sig_dtype": rng.choice(["uint64", "uint32"]),
-            "index": rng.choice(["dicts", "dicts", "sorted"]), "fmt": rng.choice(["parquet", "parquet", "jsonl.gz"])}
+    k = {"perms": perms, "bands": bands, "shingle": rng.choice([1, 2, 3, 5]), "words": words,
+         "vocab": rng.choice([5000, 50000]), "rows": 1000, "batch": rng.choice([256, 1024, 4096]),
+         "threads": rng.choice(POOLS), "sig_dtype": rng.choice(["uint64", "uint32"]),
+         "index": rng.choice(["dicts", "dicts", "sorted"]), "fmt": rng.choice(["parquet", "parquet", "jsonl.gz"])}
+    # the row count from a 2x pass time drawn log-uniform up to ~90% of the limit (a uniform token
+    # count filtered by time keeps only the smallest draws at 256 permutations)
+    per_row = (_minhash_dedup_seconds(k) - _CLUSTER * 0.3) / 1000
+    k["rows"] = max(2000, int((log_uniform(rng, 2.0, 0.9 * _PASS_S) - _CLUSTER * 0.3) / per_row))
+    return k
 
 
 def _minhash_dedup_ok(k: dict) -> bool:
     entries = k["rows"] * k["bands"] if k["index"] == "dicts" else 0
-    return _minhash_dedup_estimate(k) <= _CAP_GIB and entries <= 6e6 and k["rows"] * k["words"] * k["perms"] <= 6e9
+    return (_minhash_dedup_estimate(k) <= _CAP_GIB and entries <= 6e6
+            and _minhash_dedup_seconds(k) <= _PASS_S)
 
 
 def _minhash_dedup(rng: Random) -> dict:
@@ -731,6 +807,20 @@ def _xml_parse_estimate(k: dict) -> float:
     return gib(tree + rows) + 0.15
 
 
+#: Laptop microseconds per record parsed (the whole pass at 2x), measured: pandas.read_xml is the
+#: slowest by far (lxml + an XSLT-free flattening + frame building).
+_XML_ROW_US = {"pandas_lxml": 9.0, "pandas_etree": 6.0, "lxml_full": 3.2, "lxml_iter_clear": 3.2, "et_full": 4.0,
+               "et_iter_clear": 2.9, "et_iter_noclear": 5.0}
+
+
+def _xml_parse_seconds(k: dict) -> float:
+    """One 2x pass on the cluster: per record (plus building rows for a frame) and per MB read."""
+    rows = 2 * k["rows"]
+    per = _XML_ROW_US[k["mode"]] + (1.0 if k["collect"] == "frame" and not k["mode"].startswith("pandas") else 0.0)
+    mb = rows * _xml_record_bytes(k) / 2**20
+    return _CLUSTER * (rows * per * 1e-6 + mb * 0.004 + 0.1)
+
+
 def _xml_parse_draw(rng: Random) -> dict:
     mode = rng.choice(["et_full", "et_full", "lxml_full", "et_iter_clear", "et_iter_noclear", "lxml_iter_clear",
                        "pandas_etree", "pandas_lxml"])
@@ -756,7 +846,8 @@ def _xml_extract(k: dict, el: str, ind: str) -> list[str]:
 
 
 def _xml_parse(rng: Random) -> dict:
-    k = resample(rng, _xml_parse_draw, _xml_parse_estimate, _CAP_GIB)
+    k = resample(rng, _xml_parse_draw,
+                 lambda x: _xml_parse_estimate(x) if _xml_parse_seconds(x) <= _PASS_S else 99.0, _CAP_GIB)
     mode, attrs = k["mode"], k["layout"] == "attributes"
     pred = "@price > 0" if attrs else "price > 0"
     body = [budget(rng)]
@@ -833,9 +924,17 @@ def _excel_io_draw(rng: Random) -> dict:
             "release": rng.random() < 0.4}
 
 
+def _excel_io_seconds(k: dict) -> float:
+    """One 2x pass on the cluster: laptop microseconds per cell read and per cell written, measured."""
+    rows = 2 * k["rows"]
+    rd = {"normal": 3.6, "read_only": 3.0, "pandas": 3.5}[k["read"]]
+    wr = 5.1 if k["write"] == "pandas" else 3.8
+    return _CLUSTER * (rows * (k["ncols"] * rd + 4 * k["sheets"] * wr) * 1e-6 + 0.1)
+
+
 def _excel_io_ok(k: dict) -> bool:
     cells = k["rows"] * (k["ncols"] + 4 * k["sheets"])
-    return cells <= 7e5 and _excel_io_estimate(k) <= _CAP_GIB
+    return cells <= 7e5 and _excel_io_estimate(k) <= _CAP_GIB and _excel_io_seconds(k) <= _PASS_S
 
 
 def _excel_io(rng: Random) -> dict:

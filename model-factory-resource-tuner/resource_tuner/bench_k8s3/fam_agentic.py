@@ -3,18 +3,24 @@
 The design (r4 §3) lists seven: ``agent_context``, ``agent_fanout``, ``agent_sandbox``,
 ``agent_memory_store``, ``eval_harness``, ``agent_local_infer``, ``synth_data_pipeline``.
 ``agent_context`` is the reference implementation the others follow. Each family's time model
-(``*_seconds``) keeps one pass at 2x under ``PASS_LIMIT_S``; draws that do not fit are resampled.
+(``*_seconds``) keeps one pass at 2x under ``PASS_LIMIT_S`` on the cluster; draws that do not fit
+are resampled. Where a work count (tasks, seeds, items) decides both the pass time and the peak, it
+is set from a pass time drawn log-uniform below the limit (``_fill``): rt3-pilot-1 showed that a
+uniform count filtered by the time model keeps only small draws (agent_context, agent_fanout,
+synth_data_pipeline and eval_harness never left the ~160 MiB floor ``ru_maxrss`` inherits on the
+cluster).
 
 ``agent_context`` (history_growth): a multi-turn agent loop per task of a JSONL work list. Each
 turn re-serializes the conversation into a request (``client.complete``), appends the reply and a
-tool result (a document from the task's record, as JSON text or parsed back into objects), and
-optionally checkpoints the conversation (the whole of it each turn, its last two messages, or
-nothing). A truncation window bounds what is sent, not what is kept. Episodes run on a thread pool
-(the client waits, so threads overlap their latency); what each episode returns (every checkpoint,
-the final transcript, or a score) is kept until the pass ends. Memory: episodes x the retained
-part, quadratic in turns with full checkpoints, with parsed tool output costing Python objects;
-CPU: one core at most (serialization under the GIL), the rest is waiting. The task count is the
-input's row count, so the peak scales with the input unless only scores are kept.
+tool result (a document from the task's record, up to ~50k words, rendered as JSON text, parsed
+back into objects, or as a text page), and optionally checkpoints the conversation (the whole of
+it each turn, its last two messages, or nothing). A truncation window (the last messages) and a
+clip (long tool results cut to a prefix) bound what is sent, not what is kept. Episodes run on a
+thread pool (the client waits, so threads overlap their latency); what each episode returns (every
+checkpoint, the final conversation, or a score) is kept until the pass ends. Memory: episodes x
+the retained part, quadratic in turns with full checkpoints; CPU: one core at most (serialization
+under the GIL), the rest is waiting. The task count is the input's row count, so the peak scales
+with the input unless only scores are kept.
 
 ``agent_fanout`` (task_fanout): a planner fans a JSONL work list out to asyncio sub-agents
 (``client.acomplete``), each holding its own history (its task's documents re-serialized, then
@@ -22,8 +28,9 @@ replies and tool results over a few turns). Where concurrency is bounded decides
 created at once with its context built up front (N contexts), every task created at once with the
 semaphore inside (N small frames, `concurrency` live histories), or a fixed set of workers pulling
 tasks from the file as they go (`concurrency` histories, the work list never materialized).
-Results are kept (every final transcript, N of them) or reduced into an aggregate. CPU: one event
-loop thread. The peak scales with the task count except for gated workers that keep nothing.
+Tool results are documents rendered as JSON or as text pages. Results are kept (every final
+transcript, N of them) or reduced into an aggregate. CPU: one event loop thread. The peak scales
+with the task count except for gated workers that keep nothing.
 
 ``agent_sandbox`` (interpreter_count): tool calls run generated analysis code (numpy or pandas on
 the task's own npy / Parquet input) in child interpreters, `workers` at a time from a thread pool:
@@ -42,10 +49,15 @@ Threads: an ``OMP_NUM_THREADS`` / ``OPENBLAS_NUM_THREADS`` preamble (and
 ``faiss.omp_set_num_threads``). The peak scales with the vector count throughout.
 
 ``eval_harness`` (retention): items (JSONL, with test cases) x samples from the client, each
-sample's code exec-scored against a reference in a process pool (fork or spawn); either every
-transcript (prompt, completion, program, per-case trace) is kept and written as one report, or
-scores stream to a JSONL file. Memory: items x samples x transcript when kept (scales with the
-input), the pool's interpreters either way; CPU: the pool.
+sample's code exec-scored in a process pool (fork or spawn) against a numpy reference over the
+item's cases; either every transcript (prompt, completion, program, per-case trace) is kept and
+written as one report, or scores stream to a JSONL file. The scoring processes hold the eval set
+(``pd.read_json``): each worker loads its own copy (spawned workers import numpy and pandas), or
+the parent loads it once before a fork pool and the workers share it; kept as the frame (case
+dicts as Python objects: fork copies the pages whose refcounts change) or as an int64 array per
+item. Memory: items x samples x transcript when kept (scales with the input), plus the workers'
+interpreters and eval sets: the process tree, which rt3-pilot-1 never saw above ``ru_maxrss``
+while workers held nothing; CPU: the pool.
 
 ``agent_local_infer`` (prefill_reuse): a random-init torch decoder on CPU as the agent's local
 model, replaying a chat log (the input) and answering its last few messages: one KV cache for the
@@ -56,11 +68,13 @@ naive attention (the input's message count); reuse holds only the cache. CPU: to
 threads (``set_num_threads``), busy in prefill GEMMs, mostly idle in decode.
 
 ``synth_data_pipeline`` (stage_buffering): seeds (JSONL) -> generated samples (the client, from a
-thread pool) -> quality filter -> exact dedup on the normalized instruction -> JSONL or Parquet
-output. Either every stage materializes its whole output (all generations, the filtered list, the
-dedup dict, the serialized output) or generators run end to end with a window of seeds in flight,
-a set of seen keys, and Parquet row groups. Duplicate structure comes from a Zipf topic column.
-Memory: all generations (scales with the seed count) vs a window plus unique keys; CPU: one core.
+thread pool, prompted with few-shot examples taken from the seed file) -> quality filter -> exact
+dedup on the normalized instruction -> JSONL or Parquet output. Each sample is a record with its
+prompt and a training text (prompt + response). Either every stage materializes its whole output
+(all generations, the filtered list, the dedup dict, the serialized output) or generators run end
+to end with a window of seeds in flight, a set of seen keys, and Parquet row groups. Duplicate
+structure comes from a Zipf topic column. Memory: all generations (seeds x samples x the training
+text: the prompt's length sets it) vs a window plus unique keys; CPU: one core.
 """
 
 from __future__ import annotations
@@ -85,81 +99,125 @@ from .kit import (
 )
 
 
-def _agent_context_estimate(k: dict) -> float:
-    """Rough retained bytes at 1x: tasks x the kept part of each episode, plus the parsed tasks."""
-    msg = 6.5 * (k["body_words"] + k["reply_words"]) + 200
+#: Bytes a word costs: input text (``inputs``' Zipf ``w<id>`` words) and the client's replies.
+_DOC_WORD_B = 3.8
+_REPLY_WORD_B = 5.4
+
+
+def _ctx_sizes(k: dict) -> tuple[float, float]:
+    """(tool result, reply) bytes: one document rendered (JSON or text), one reply."""
+    return _DOC_WORD_B * k["body_words"] + 90, _REPLY_WORD_B * k["reply_words"]
+
+
+def _ctx_request(k: dict) -> float:
+    """Bytes serialized into one request (the window and the clip bound what is sent)."""
+    d, r = _ctx_sizes(k)
+    sent_tool = min(d, k["clip"]) if k["clip"] else d
     turns = k["turns"]
-    per_episode = {"checkpoints": {"full": turns * (turns + 1) / 2 * 2 * msg, "delta": turns * 2 * msg,
-                                   "none": 2 * turns * msg},
-                   "final": {"full": 4 * turns * msg, "delta": 4 * turns * msg, "none": 2 * turns * msg},
-                   "scores": {"full": 0.0, "delta": 0.0, "none": 0.0}}[k["retain"]][k["checkpoints"]]
-    per_episode *= 2.5 if k["tool_parse"] else 1.0
-    tasks = k["n_tasks"] * k["docs"] * 7 * k["body_words"] * 1.6
-    return gib(k["n_tasks"] * per_episode + tasks + k["workers"] * turns * turns * msg) + 0.05
+    msgs = (turns + 1) / 2 * 2 if k["window"] is None else min(k["window"], turns + 1)
+    return msgs / 2 * (sent_tool + r) + 300
+
+
+def _agent_context_estimate(k: dict) -> float:
+    """Rough peak at 1x: tasks x the kept part of each episode, plus the parsed work list and the
+    live episodes (each holds its conversation and the request being serialized)."""
+    d, r = _ctx_sizes(k)
+    turns, pair = k["turns"], d + r + 330  # one turn: the reply and the tool result (+ dicts)
+    saved = {"full": turns * (turns + 1) / 2 * pair, "delta": turns * pair, "none": 0.0}[k["checkpoints"]]
+    per_episode = {"checkpoints": saved, "final": turns * pair, "scores": 0.0}[k["retain"]]
+    work = k["n_tasks"] * k["docs"] * (d + 420)
+    live = k["workers"] * (turns * pair * 2 + saved)
+    return gib(k["n_tasks"] * per_episode * 1.1 + work + live) + 0.06
+
+
+def _agent_context_seconds(k: dict) -> float:
+    """One pass at 2x (laptop seconds x ``SLOW_NODE``): the client's latency overlapped across the
+    workers, plus serialization, rendering and reply generation under the GIL (one core)."""
+    d, r = _ctx_sizes(k)
+    turns, pair = k["turns"], d + r
+    n = 2 * k["n_tasks"]
+    calls = n * turns
+    saved = {"full": turns * (turns + 1) / 2 * pair, "delta": turns * pair, "none": 0.0}[k["checkpoints"]]
+    escaped = k["tool_format"] == "json" and not k["tool_parse"]  # JSON text inside JSON: every quote escaped
+    rate = 0.8e9 if escaped else 1.6e9
+    render = calls * d * ((1 / 0.8e9 + (1 / 1.5e9 if k["tool_parse"] else 0.0)) if k["tool_format"] == "json"
+                          else 1 / 4e9)
+    # checkpoints serialize at ~60% of the request rate: each is a fresh, ever larger string to allocate
+    serial = n * (turns * _ctx_request(k) / rate + saved / (0.6 * rate))
+    cpu = serial + render + calls * (k["reply_words"] * 1.5e-7 + 40e-6)
+    return SLOW_NODE * cpu + _sleeps(calls, k["latency_ms"], k["workers"])
+
+
+def _draw_context(rng: Random) -> dict:
+    fmt = rng.choice(["json", "text"])
+    clip = rng.choice([None, None, 2000, 8000])
+    k = {"workers": rng.choice(POOLS), "turns": rng.choice([6, 12, 24, 36]), "latency_ms": rng.choice([0.25, 0.5, 1]),
+         "reply_words": rng.choice([20, 80, 300]), "window": rng.choice([None, None, 4, 8]), "clip": clip,
+         "checkpoints": rng.choice(["full", "full", "delta", "none"]),
+         "retain": rng.choice(["checkpoints", "checkpoints", "final", "final", "scores"]), "tool_format": fmt, "tool_parse": fmt == "json" and clip is None and rng.random() < 0.4,
+         "docs": rng.choice([2, 4, 8]), "body_words": rng.choice([2000, 8000, 20000, 50000]),
+         "prompt_len": rng.choice([64, 256])}
+    # the task count from the pass time; the work list (tasks x docs x a document) stays under ~0.5 GB
+    cap = 5e8 / (k["docs"] * _ctx_sizes(k)[0])
+    return _fill(rng, k, "n_tasks", _agent_context_seconds, MIN_ROWS, max(MIN_ROWS, min(3000, cap)),
+                 target=(3.0, 0.75 * PASS_LIMIT_S))
 
 
 def _agent_context(rng: Random) -> dict:
-    workers = rng.choice(POOLS)
-    turns = rng.choice([6, 12, 18, 24])
-    latency = rng.choice([2, 4, 8])
-    while turns * latency > 120 and latency > 1:  # a pass stays inside the budget at 1 worker
-        latency //= 2
-    reply_words = rng.choice([40, 200, 800])
-    window = rng.choice([None, None, 4, 8])
-    checkpoints = rng.choice(["full", "delta", "none"])
-    retain = rng.choice(["checkpoints", "final", "scores"])
-    tool_parse = rng.random() < 0.4
-    n_tasks = int(log_uniform(rng, 20, 80))
-    docs = rng.choice([4, 8, 16])
-    body_words = rng.choice([60, 300, 1200])
-    prompt_len = rng.choice([64, 256])
+    # a tighter time limit: the pass model ran up to ~1.3x low on the container's measured passes
+    k = resample(rng, _draw_context,
+                 _fit(_agent_context_estimate, _agent_context_seconds, 0.8 * PASS_LIMIT_S, FLOOR_GIB), 4.0)
+    turns, window, clip, checkpoints, retain = k["turns"], k["window"], k["clip"], k["checkpoints"], k["retain"]
+    sent = "messages" if window is None else f"messages[:2] + messages[2:][-{window}:]"
+    if clip:
+        sent = f"clipped({sent}, {clip})"
     episode = ["def run_episode(task):",
                '    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task["prompt"]}]',
                "    saved = []",
-               f"    for turn in range({turns}):"]
-    if window is None:
-        episode.append("        reply = client.complete(messages)")
+               f"    for turn in range({turns}):",
+               f"        reply = client.complete({sent})",
+               '        doc = task["documents"][turn % len(task["documents"])]']
+    if k["tool_format"] == "json":
+        episode.append("        raw = json.dumps(doc)  # the tool's response")
     else:
-        episode.append(f"        reply = client.complete(messages[:2] + messages[2:][-{window}:])")
-    episode += ['        doc = task["documents"][turn % len(task["documents"])]',
-                "        raw = json.dumps(doc)  # the tool's response",
-                '        messages.append({"role": "assistant", "content": reply})',
-                f'        messages.append({{"role": "tool", "content": {"json.loads(raw)" if tool_parse else "raw"}}})']
+        episode.append('        raw = f"# {doc[\'title\']}\\n\\n{doc[\'body\']}\\n\\nrelevance: {doc[\'score\']:.3f}"  # the tool\'s response')
+    episode += ['        messages.append({"role": "assistant", "content": reply})',
+                f'        messages.append({{"role": "tool", "content": {"json.loads(raw)" if k["tool_parse"] else "raw"}}})']
     if checkpoints == "full":
         episode.append("        saved.append(json.dumps(messages))")
     elif checkpoints == "delta":
         episode.append("        saved.append(json.dumps(messages[-2:]))")
-    episode.append({"checkpoints": "    return saved", "final": "    return json.dumps(messages)",
+    episode.append({"checkpoints": "    return saved", "final": "    return messages",
                     "scores": "    return sum(len(m['content']) for m in messages if m['role'] == 'assistant')"}[retain])
-    body = [budget(rng), f"client = ChatClient(latency_ms={latency}, reply_words={reply_words})", *episode,
+    body = [budget(rng), f"client = ChatClient(latency_ms={k['latency_ms']}, reply_words={k['reply_words']})", *episode,
             "with open(tasks_path) as f:", "    work = [json.loads(line) for line in f]",
-            f"with ThreadPoolExecutor(max_workers={workers}) as pool:",
+            f"with ThreadPoolExecutor(max_workers={k['workers']}) as pool:",
             *indent(loop(["kept = list(pool.map(run_episode, work))", "n_kept = len(kept)", "del kept"])),
             'return {"passes": passes, "episodes": len(work)}']
-    helpers = ['SYSTEM = "You are a research assistant. Answer from the documents the search tool returns."',
-               "", "", chat_client()]
-    nest = {"field": "documents", "len": docs,
-            "columns": [col("title", "str", len=24), col("body", "text", words=body_words, vocab=20_000),
+    h = ['SYSTEM = "You are a research assistant. Answer from the documents the search tool returns."', "", "", chat_client()]
+    if clip:  # long tool results are cut in the request, kept whole in the history
+        h += ["", "", "def clipped(messages, limit):",
+              '    return [{"role": m["role"], "content": m["content"][:limit]} if m["role"] == "tool" else m for m in messages]']
+    helpers = "\n".join(h)
+    k["n_tasks"] = _clear_rows(k["n_tasks"], helpers, "\n".join(body))
+    nest = {"field": "documents", "len": k["docs"],
+            "columns": [col("title", "str", len=24), col("body", "text", words=k["body_words"], vocab=20_000),
                         col("score", "f64")]}
-    inputs = [table("tasks", "jsonl", n_tasks, [col("task_id", "i64", distinct=1 << 40),
-                                                col("prompt", "str", len=prompt_len)], nest=nest)]
-    knobs = {"workers": workers, "turns": turns, "latency_ms": latency, "reply_words": reply_words, "window": window,
-             "checkpoints": checkpoints, "retain": retain, "tool_parse": tool_parse, "n_tasks": n_tasks, "docs": docs,
-             "body_words": body_words}
+    inputs = [table("tasks", "jsonl", k["n_tasks"], [col("task_id", "i64", distinct=1 << 40),
+                                                     col("prompt", "str", len=k["prompt_len"])], nest=nest)]
     return {"imports": "import json\nimport os\nimport time\nfrom concurrent.futures import ThreadPoolExecutor",
-            "helpers": "\n".join(helpers), "body": "\n".join(body), "inputs": inputs, "knobs": knobs}
-
-
+            "helpers": helpers, "body": "\n".join(body), "inputs": inputs, "knobs": k}
 
 
 # ── shared ──────────────────────────────────────────────────────────────
 
 _INT = re.compile(r"(?<![\w.])(\d+)(?![\w.])")
 #: One pass at 2x must fit well inside the shortest budget (a pass that starts at the end of the
-#: budget runs to completion; the pilot gate allows a 50% overrun). The ``*_seconds`` models are
-#: calibrated to single 2x passes on an M-series laptop (round 26) times ``SLOW_NODE``.
+#: budget runs to completion; the pilot gate allows a 50% overrun): 40% of the 30 s budget. The
+#: ``*_seconds`` models are calibrated to single 2x passes on an M-series laptop (round 26) times
+#: ``SLOW_NODE``, the cluster's slowdown measured in the pilot (rt3-pilot-1: passes 1.5-3x longer).
 PASS_LIMIT_S = 12.0
-SLOW_NODE = 1.5
+SLOW_NODE = 2.5
 
 
 def _clear_rows(rows: int, *texts: str) -> int:
@@ -170,19 +228,49 @@ def _clear_rows(rows: int, *texts: str) -> int:
     return rows
 
 
-def _fit(estimate, seconds, limit_s: float = PASS_LIMIT_S):
-    """`estimate` for draws whose pass fits the time limit at 2x, else infinite (``resample``)."""
-    return lambda k: estimate(k) if seconds(k) <= limit_s else float("inf")
+#: Least 1x estimate the rescaled families accept: every CPU run's ru_maxrss sits on a ~160 MiB
+#: floor on the cluster, so a smaller task's 0.5x run would not leave it.
+FLOOR_GIB = 0.3
+
+
+def _fit(estimate, seconds, limit_s: float = PASS_LIMIT_S, floor_gib: float = 0.0):
+    """`estimate` for draws whose pass fits the time limit at 2x and whose peak is at least
+    `floor_gib`, else infinite (``resample``)."""
+    def fit(k: dict) -> float:
+        e = estimate(k)
+        return e if seconds(k) <= limit_s and e >= floor_gib else float("inf")
+    return fit
+
+
+#: Work lists start at this many rows: ``scale_input`` floors a run's rows at 64, so a smaller list
+#: would make the 0.5x run (and, under 32 rows, the 2x run) the same 64-row input.
+MIN_ROWS = 140
+
+
+def _sleeps(calls: float, latency_ms: float, overlap: float) -> float:
+    """Wall seconds of `calls` client waits overlapped `overlap` at a time (a sleep overshoots:
+    ~1.5x + 0.1 ms measured in a container; not scaled by ``SLOW_NODE``, it is not CPU)."""
+    return calls * (1.5 * latency_ms + 0.1) / 1000 / overlap
+
+
+def _fill(rng: Random, k: dict, key: str, seconds, lo: float, hi: float, target=(1.5, 0.85 * PASS_LIMIT_S)) -> dict:
+    """`k[key]` (a work count the pass time is linear in) set so the 2x pass takes a log-uniform
+    share of the limit, clamped to [`lo`, `hi`]: a uniform draw of the count filtered by the time
+    model keeps mostly the small, cheap draws, and the memory drivers would then rarely matter."""
+    k[key] = 1000
+    per = seconds(k) / 1000
+    k[key] = int(min(hi, max(lo, log_uniform(rng, *target) / per)))
+    return k
 
 
 # ── agent_fanout ────────────────────────────────────────────────────────
 
 
 def _fanout_sizes(k: dict) -> tuple[float, float, float, float]:
-    doc = 6.5 * k["body_words"] + 80
+    doc = _DOC_WORD_B * k["body_words"] + 80
     task = k["docs"] * (doc + 420) + k["prompt_len"] + 700  # the parsed record
     ctx = k["docs"] * (doc + 260) + k["prompt_len"] + 600  # system + prompt + documents re-serialized
-    grown = k["turns"] * (5.6 * k["reply_words"] + doc + 380)  # replies and tool results
+    grown = k["turns"] * (_REPLY_WORD_B * k["reply_words"] + doc + 380)  # replies and tool results
     return doc, task, ctx, grown
 
 
@@ -190,31 +278,43 @@ def _agent_fanout_estimate(k: dict) -> float:
     _, task, ctx, grown = _fanout_sizes(k)
     n, live = k["n_tasks"], min(k["n_tasks"], k["concurrency"])
     work = (live if k["create"] == "gated" else n) * task
-    state = {"prebuilt": n * ctx + live * grown, "eager": live * (ctx + grown) + n * 2500,
-             "gated": live * (ctx + grown)}[k["create"]]
-    kept = n * 0.75 * (ctx + grown) if k["retain"] == "transcripts" else 0.0
-    return gib(work + state + kept) + 0.03
+    # a live history: its messages, plus the request being serialized (about as large)
+    state = {"prebuilt": n * ctx + live * (grown + ctx), "eager": live * (2 * ctx + grown) + n * 2500,
+             "gated": live * (2 * ctx + grown)}[k["create"]]
+    kept = n * (ctx + grown) if k["retain"] == "transcripts" else 0.0
+    return gib(work + state + kept) + 0.04
 
 
 def _agent_fanout_seconds(k: dict) -> float:
-    _, _, ctx, grown = _fanout_sizes(k)
-    n = 2 * k["n_tasks"]
-    calls = n * k["turns"]
-    wait = calls * k["latency_ms"] / 1000 / min(k["concurrency"], n)
-    cpu = calls * ((ctx + grown / 2) / 3e8 + 80e-6) + n * (ctx / 1.5e8 + 150e-6)
-    return wait + SLOW_NODE * cpu / 2.5
+    """One pass at 2x: the event loop's CPU (parsing, serialization of every request, tool results,
+    replies; ``SLOW_NODE``) plus the client's waits overlapped `concurrency` at a time."""
+    doc, _, ctx, grown = _fanout_sizes(k)
+    n, turns = 2 * k["n_tasks"], k["turns"]
+    calls = n * turns
+    step = grown / turns
+    requests = turns * ctx + turns * (turns - 1) / 2 * step
+    kept = ctx + grown if k["retain"] == "transcripts" else 0.0
+    json_docs = k["tool_format"] == "json"  # JSON text inside each request: every quote escaped
+    serial = (n * (requests + kept) / (0.8e9 if json_docs else 1.6e9)
+              + n * k["docs"] * doc * (1 + turns / k["docs"]) / (1.6e9 if json_docs else 4e9))
+    cpu = serial + n * k["docs"] * doc / 1.5e9 + calls * (k["reply_words"] * 1.5e-7 + 35e-6) + n * 100e-6
+    return SLOW_NODE * cpu + _sleeps(calls, k["latency_ms"], min(k["concurrency"], n))
 
 
 def _draw_fanout(rng: Random) -> dict:
-    return {"n_tasks": int(log_uniform(rng, 1500, 15000)), "docs": rng.choice([2, 4, 8]),
-            "body_words": rng.choice([40, 120, 400]), "prompt_len": rng.choice([64, 256]),
-            "turns": rng.choice([2, 3, 4, 6]), "reply_words": rng.choice([40, 200, 600]),
-            "latency_ms": rng.choice([2, 5, 10]), "concurrency": rng.choice([8, 16, 32, 64, 128, 256]),
-            "create": rng.choice(["prebuilt", "eager", "gated"]), "retain": rng.choice(["transcripts", "aggregate"])}
+    k = {"docs": rng.choice([2, 4, 8]), "body_words": rng.choice([1000, 4000, 12000, 30000]),
+         "tool_format": rng.choice(["json", "text"]),
+         "prompt_len": rng.choice([64, 256]), "turns": rng.choice([2, 3, 4, 6]), "reply_words": rng.choice([20, 100, 400]),
+         "latency_ms": rng.choice([0.5, 1, 2]), "concurrency": rng.choice([8, 16, 32, 64, 128, 256]),
+         "create": rng.choice(["prebuilt", "eager", "gated"]),
+         "retain": rng.choice(["transcripts", "transcripts", "aggregate"])}
+    # the task count from the pass time; the work list stays under ~0.5 GB
+    cap = 5e8 / _fanout_sizes(k)[1]
+    return _fill(rng, k, "n_tasks", _agent_fanout_seconds, 300, min(30000, cap), target=(3.0, 0.85 * PASS_LIMIT_S))
 
 
 def _agent_fanout(rng: Random) -> dict:
-    k = resample(rng, _draw_fanout, _fit(_agent_fanout_estimate, _agent_fanout_seconds), 4.5)
+    k = resample(rng, _draw_fanout, _fit(_agent_fanout_estimate, _agent_fanout_seconds, floor_gib=FLOOR_GIB), 4.0)
     c = k["concurrency"]
     if k["retain"] == "transcripts":
         finish = ["    return json.dumps(messages)"]
@@ -223,17 +323,20 @@ def _agent_fanout(rng: Random) -> dict:
                   "    return None"]
     h = ['SYSTEM = "You are a sub-agent of a planner. Complete the assigned step from the documents provided."',
          "", "", chat_client(with_async=True), "", "",
+         "def render(doc):", (
+             "    return json.dumps(doc)" if k["tool_format"] == "json" else
+             '    return f"# {doc[\'title\']}\\n\\n{doc[\'body\']}\\n\\nrelevance: {doc[\'score\']:.3f}"'), "", "",
          "def build_context(task):",
          '    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task["prompt"]}]',
          '    for doc in task["documents"]:',
-         '        messages.append({"role": "tool", "content": json.dumps(doc)})',
+         '        messages.append({"role": "tool", "content": render(doc)})',
          "    return messages", "", "",
          "async def converse(messages, task, client):",
          f"    for turn in range({k['turns']}):",
          "        reply = await client.acomplete(messages)",
          '        messages.append({"role": "assistant", "content": reply})',
          '        doc = task["documents"][turn % len(task["documents"])]',
-         '        messages.append({"role": "tool", "content": json.dumps(doc)})',
+         '        messages.append({"role": "tool", "content": render(doc)})',
          "    return messages", "", ""]
     totals = '    totals = {"agents": 0, "chars": 0}'
     summary = ('    return {"agents": len(results), "kept": sum(r is not None for r in results), '
@@ -521,59 +624,88 @@ def _agent_memory_store(rng: Random) -> dict:
 # ── eval_harness ────────────────────────────────────────────────────────
 
 
+#: A scoring process (MiB): a spawned interpreter with numpy and pandas imported (anonymous memory,
+#: Linux), or what a forked worker writes of its own.
+_EVAL_SPAWN_MIB = 45.0
+_EVAL_FORK_MIB = 8.0
+
+
+def _eval_state(k: dict) -> tuple[float, float]:
+    """(held, loading) bytes of the eval set in one process: per-item case arrays or the frame
+    (case dicts as Python objects); ``read_json`` materializes the frame either way."""
+    n, c = k["n_items"], k["cases"]
+    frame = n * (c * 300 + k["prompt_len"] + 600)
+    held = frame if k["state"] == "frame" else n * (c * 16 + 330)
+    return held, frame * 1.6
+
+
 def _eval_estimate(k: dict) -> float:
-    n, s, c = k["n_items"], k["samples"], k["cases"]
+    n, s, c, p = k["n_items"], k["samples"], k["cases"], k["processes"]
+    held, loading = _eval_state(k)
     items = n * (k["prompt_len"] + 500 + c * 260)
-    jobs = n * s * 330
-    if k["retain"] == "transcripts":
-        rec = 5.6 * k["reply_words"] + 900 + c * 150
-        kept = n * s * rec
+    jobs = n * s * 260
+    kept = n * s * (_REPLY_WORD_B * k["reply_words"] + 900 + c * 100) if k["retain"] == "transcripts" else 0.0
+    parent = items + jobs + kept + (held + loading if k["load"] == "parent" else 0.0)
+    if k["load"] == "parent":  # forked over the parent's eval set: frame pages copied as refcounts change
+        workers = p * (_EVAL_FORK_MIB * 2**20 + (held if k["state"] == "frame" else 0.1 * held))
     else:
-        kept = n * s * 40
-    pool = k["processes"] * (14 if k["start"] == "fork" else 22) * 2**20
-    return gib(items + jobs + kept + pool) + 0.03
+        base = (_EVAL_SPAWN_MIB if k["start"] == "spawn" else _EVAL_FORK_MIB) * 2**20
+        workers = p * (base + held + loading)
+    return gib(parent + workers) + 0.04
 
 
 def _eval_seconds(k: dict) -> float:
-    n, s, c = 2 * k["n_items"], k["samples"], k["cases"]
-    gen = n * (k["latency_ms"] / 1000 + 80e-6 + s * k["reply_words"] * 1.2e-7)
-    score = n * s * c * (k["loop"] * 70e-9 + 4e-6) / k["processes"]
-    ipc = n * s * (c * 1.2e-6 + 25e-6)
-    report = n * s * (5.6 * k["reply_words"] + c * 62) / 1e8 if k["retain"] == "transcripts" else n * s * 3e-6
-    return SLOW_NODE * (gen + score + ipc + report)
+    """One pass at 2x: the parent samples (the client's latency is serial), builds jobs and
+    transcripts and unpickles results; the pool runs exec + the cases (+ the numpy reference)."""
+    n, s, c, p = 2 * k["n_items"], k["samples"], k["cases"], k["processes"]
+    gen = n * (s * k["reply_words"] * 0.9e-7 + s * 6e-6 + 40e-6)
+    score = n * s * (30e-6 + c * (k["loop"] * 35e-9 + 1.6e-6)) / p
+    ipc = n * s * (c * 0.4e-6 + 20e-6)
+    report = n * s * (_REPLY_WORD_B * k["reply_words"] + c * 90) / 3e8 if k["retain"] == "transcripts" else n * s * 3e-6
+    return SLOW_NODE * (gen + score + ipc + report) + _sleeps(n, k["latency_ms"], 1)
 
 
 def _draw_eval(rng: Random) -> dict:
-    return {"processes": rng.choice(POOLS), "start": rng.choice(["fork", "spawn"]),
-            "retain": rng.choice(["transcripts", "scores"]), "n_items": int(log_uniform(rng, 300, 4000)),
-            "samples": rng.choice([1, 4, 8, 16, 32]), "cases": rng.choice([4, 16, 48]), "loop": rng.choice([50, 200, 800]),
-            "reply_words": rng.choice([50, 200, 600]), "prompt_len": rng.choice([128, 512]),
-            "latency_ms": rng.choice([0.5, 1])}
+    start = rng.choice(["fork", "spawn"])
+    k = {"processes": rng.choice(POOLS), "start": start, "load": rng.choice(["parent", "worker"]) if start == "fork" else "worker",
+         "state": rng.choice(["frame", "arrays"]), "retain": rng.choice(["transcripts", "scores"]),
+         "samples": rng.choice([1, 4, 8, 16]), "cases": rng.choice([8, 32, 96]), "loop": rng.choice([20, 50, 200]),
+         "reply_words": rng.choice([100, 400, 1500]), "prompt_len": rng.choice([128, 512, 2048]),
+         "latency_ms": rng.choice([0.1, 0.25, 0.5])}
+    return _fill(rng, k, "n_items", _eval_seconds, 400, 40000, target=(3.0, 0.85 * PASS_LIMIT_S))
 
 
 def _eval_harness(rng: Random) -> dict:
-    k = resample(rng, _draw_eval, _fit(_eval_estimate, _eval_seconds), 4.5)
+    k = resample(rng, _draw_eval, _fit(_eval_estimate, _eval_seconds, floor_gib=FLOOR_GIB), 4.0)
     s, r, p = k["samples"], k["reply_words"], k["processes"]
+    if k["state"] == "frame":  # the frame as read: case dicts stay Python objects
+        load = ['    STATE = pd.read_json(path, lines=True).set_index("item_id")']
+        cases = ['    ab = np.array([[c["a"], c["b"]] for c in STATE.at[item_id, "cases"]], dtype=np.int64)']
+    else:  # one int64 array per item
+        load = ["    items = pd.read_json(path, lines=True)",
+                '    STATE = {iid: np.array([[c["a"], c["b"]] for c in cases], dtype=np.int64)',
+                '             for iid, cases in zip(items["item_id"].tolist(), items["cases"])}']
+        cases = ["    ab = STATE[item_id]"]
     h = ['SYSTEM = "Write a Python function solve(a, b) for the task. Reply with code only."', "", "", chat_client(), "", "",
          f"LOOP = {k['loop']}",
          'TEMPLATE = "def solve(a, b):\\n    total = 0\\n    for i in range(a % {loop}):\\n        total += (i * b) % {mod}\\n    return total\\n"',
+         "STATE = None  # the eval set, as a scoring process holds it", "", "",
+         "def load_items(path):", "    global STATE", *load, "", "",
+         "def reference(a, b):", "    i = np.arange(LOOP)", "    return ((i * b[:, None]) % 7 * (i < (a % LOOP)[:, None])).sum(axis=1)",
          "", "",
-         "def reference(a, b):", "    total = 0", "    for i in range(a % LOOP):", "        total += (i * b) % 7",
-         "    return total", "", "",
-         "def score(job):", "    item_id, sample, program, cases = job", "    namespace = {}", "    exec(program, namespace)",
-         "    trace = []", "    passed = 0", "    for case in cases:",
-         '        got = namespace["solve"](case["a"], case["b"])', '        want = reference(case["a"], case["b"])',
-         "        passed += got == want",
-         """        trace.append(f"solve({case['a']}, {case['b']}) = {got}, expected {want}")""",
-         "    return item_id, sample, passed, trace"]
+         "def score(job):", "    item_id, sample, program = job", *cases, "    namespace = {}", "    exec(program, namespace)",
+         '    solve = namespace["solve"]', "    got = np.array([solve(a, b) for a, b in ab.tolist()])",
+         "    want = reference(ab[:, 0], ab[:, 1])",
+         '    trace = [f"solve({a}, {b}) = {g}, expected {w}" for (a, b), g, w in zip(ab.tolist(), got.tolist(), want.tolist())]',
+         "    return item_id, sample, int((got == want).sum()), trace"]
     gen = ["jobs = []", *(["transcripts = []"] if k["retain"] == "transcripts" else []), "for item in items:",
            '    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": item["prompt"]}]',
            "    words = client.complete(messages).split()", f"    for s in range({s}):",
-           f"        completion = \" \".join(words[s * {r}:(s + 1) * {r}])",
            '        program = TEMPLATE.format(loop=LOOP, mod=(7, 7, 5, 3)[(item["item_id"] + s) % 4])',
-           '        jobs.append((item["item_id"], s, program, item["cases"]))']
+           '        jobs.append((item["item_id"], s, program))']
     if k["retain"] == "transcripts":  # every sample's transcript, kept for the report
-        gen += ['        transcripts.append({"item_id": item["item_id"], "sample": s, "prompt": item["prompt"],',
+        gen += [f"        completion = \" \".join(words[s * {r}:(s + 1) * {r}])",
+                '        transcripts.append({"item_id": item["item_id"], "sample": s, "prompt": item["prompt"],',
                 '                            "completion": completion, "program": program})',
                 "with tempfile.TemporaryDirectory() as out_dir:",
                 "    for rec, (_, _, passed, trace) in zip(transcripts, pool.map(score, jobs, chunksize=max(1, len(jobs) // 64))):",
@@ -587,17 +719,21 @@ def _eval_harness(rng: Random) -> dict:
                 "        for item_id, s, passed, trace in pool.map(score, jobs, chunksize=max(1, len(jobs) // 64)):",
                 '            out.write(json.dumps({"item_id": item_id, "sample": s, "passed": passed}) + "\\n")',
                 "            solved += passed == len(trace)", "del jobs"]
+    ctx = f'mp_context=multiprocessing.get_context("{k["start"]}")'
+    if k["load"] == "parent":  # loaded once, before the fork: the workers share it
+        pool = ["load_items(items_path)", f"with ProcessPoolExecutor(max_workers={p}, {ctx}) as pool:"]
+    else:  # every worker loads its own copy
+        pool = [f"with ProcessPoolExecutor(max_workers={p}, {ctx}, initializer=load_items, initargs=(items_path,)) as pool:"]
     body = [budget(rng), f"client = ChatClient(latency_ms={k['latency_ms']}, reply_words={s * r})",
             "with open(items_path) as f:", "    items = [json.loads(line) for line in f]",
-            f'with ProcessPoolExecutor(max_workers={p}, mp_context=multiprocessing.get_context("{k["start"]}")) as pool:',
-            *indent(loop(gen)), 'return {"passes": passes, "solved": solved}']
+            *pool, *indent(loop(gen)), 'return {"passes": passes, "solved": solved}']
     helpers = "\n".join(h)
     k["n_items"] = _clear_rows(k["n_items"], helpers, "\n".join(body))
     nest = {"field": "cases", "len": k["cases"], "columns": [col("a", "i64", distinct=1_000_000), col("b", "i64", distinct=100)]}
     inputs = [table("items", "jsonl", k["n_items"], [col("item_id", "i64", distinct=1 << 40),
                                                      col("prompt", "str", len=k["prompt_len"])], nest=nest)]
     imports = ("import json\nimport multiprocessing\nimport os\nimport tempfile\nimport time\n"
-               "from concurrent.futures import ProcessPoolExecutor")
+               "from concurrent.futures import ProcessPoolExecutor\nimport numpy as np\nimport pandas as pd")
     return {"imports": imports, "helpers": helpers, "body": "\n".join(body), "inputs": inputs, "knobs": k}
 
 
@@ -733,55 +869,78 @@ _TEMPLATES = ("Explain {topic} to a beginner.", "List three facts about {topic}.
               "Give step-by-step instructions about {topic}.", "Answer a common question about {topic}.")
 
 
+def _synth_sizes(k: dict) -> tuple[float, float, float]:
+    """(prompt, response, record) bytes: the few-shot prompt (shared by a seed's samples), one
+    sample's response, one record (its dict, strings and the training text: prompt + response)."""
+    seed = _DOC_WORD_B * k["seed_words"]
+    prompt = 90 + k["shots"] * (seed + 2) + seed
+    resp = _REPLY_WORD_B * k["words"]
+    rec = 2 * resp + prompt + 3 * 90 + 900
+    return prompt, resp, rec
+
+
 def _synth_estimate(k: dict) -> float:
-    n, s, w = k["n_seeds"], k["samples"], k["words"]
-    resp = 5.6 * w + 60
-    rec = resp + 3 * 90 + 650  # response, instruction / key / topic strings, the dict
-    line = resp + 200
+    n, s = k["n_seeds"], k["samples"]
+    prompt, resp, rec = _synth_sizes(k)
     uniq = min(n * s, k["topics"] * k["variants"])
+    line = rec - 900 + 2 * prompt  # a row as JSON or Arrow: every string field again
     if k["mode"] == "buffered":
-        seeds = n * (6.5 * k["seed_words"] + 600)
-        recs = n * s * rec + n * s * 8 * 3 + uniq * 120
+        seeds = n * (_DOC_WORD_B * k["seed_words"] + 600)
+        recs = n * s * (rec + 3 * 8) + n * prompt + uniq * 120
         out = uniq * line * (1.0 if k["fmt"] == "jsonl" else 1.3)
         return gib(seeds + recs + out) + 0.05
-    win = min(n, k["window"])
-    return gib(win * s * rec + uniq * 160 + (k["row_group"] * line * 1.5 if k["fmt"] == "parquet" else 0)) + 0.05
+    # the window's results are consumed as the pool yields them: a few seeds per worker are alive
+    live = min(n, k["window"], 4 * k["workers"])
+    group = min(k["row_group"], uniq) * (rec + 1.5 * line) if k["fmt"] == "parquet" else 0.0
+    return gib(live * (s * rec + prompt) + uniq * 160 + group) + 0.05
 
 
 def _synth_seconds(k: dict) -> float:
+    """One pass at 2x: generation waits overlapped by the pool, plus the pipeline under the GIL:
+    requests, replies, records (the training text copies the prompt), filter, dedup, output."""
     n, s, w = 2 * k["n_seeds"], k["samples"], k["words"]
-    return SLOW_NODE * 1.35 * (n * k["latency_ms"] / 1000 / k["workers"] + n * s * (w * 1.5e-7 + 12e-6)
-                               + n * s * (5.6 * w + 200) / 2e8)
+    prompt, resp, rec = _synth_sizes(k)
+    uniq = min(n * s, k["topics"] * k["variants"])
+    per_seed = prompt / 1.6e9 + s * w * 1.8e-7 + s * (8e-6 + (prompt + 2 * resp) / 4e9 + resp / 1e9)
+    out = uniq * (rec + 2 * prompt) / (3e8 if k["fmt"] == "jsonl" else 6e8)
+    cpu = n * (per_seed + 30e-6) + out
+    return SLOW_NODE * cpu + _sleeps(n, k["latency_ms"], k["workers"])
 
 
 def _draw_synth(rng: Random) -> dict:
-    mode = rng.choice(["buffered", "streaming"])
+    mode = rng.choice(["buffered", "buffered", "streaming"])
     fmt = rng.choice(["jsonl", "parquet"])
-    return {"workers": rng.choice(POOLS), "mode": mode, "fmt": fmt, "n_seeds": int(log_uniform(rng, 1500, 15000)),
-            "samples": rng.choice([2, 4, 8, 16]), "words": rng.choice([30, 100, 300]), "seed_words": rng.choice([12, 40]),
-            "topics": rng.choice([50, 500, 5000]), "zipf_a": rng.choice([1.2, 1.6]), "variants": rng.choice([2, 4, 6]),
-            "latency_ms": rng.choice([1, 2, 4]), "window": rng.choice([32, 256, 2048]) if mode == "streaming" else None,
-            "row_group": rng.choice([1000, 10000]) if (mode, fmt) == ("streaming", "parquet") else None}
+    k = {"workers": rng.choice(POOLS), "mode": mode, "fmt": fmt, "samples": rng.choice([4, 8, 16, 32]),
+         "words": rng.choice([30, 100, 300]), "seed_words": rng.choice([16, 48, 120]), "shots": rng.choice([16, 48, 128]),
+         "topics": rng.choice([50, 500, 5000]), "zipf_a": rng.choice([1.2, 1.6]), "variants": rng.choice([2, 4, 6]),
+         "latency_ms": rng.choice([0.25, 0.5, 1]), "window": rng.choice([32, 256, 2048]) if mode == "streaming" else None,
+         "row_group": rng.choice([1000, 10000]) if (mode, fmt) == ("streaming", "parquet") else None}
+    return _fill(rng, k, "n_seeds", _synth_seconds, 800, 60000, target=(3.0, 0.85 * PASS_LIMIT_S))
 
 
 def _synth_data_pipeline(rng: Random) -> dict:
-    k = resample(rng, _draw_synth, _fit(_synth_estimate, _synth_seconds), 4.5)
+    k = resample(rng, _draw_synth, _fit(_synth_estimate, _synth_seconds, floor_gib=FLOOR_GIB), 4.0)
     s, w, v = k["samples"], k["words"], k["variants"]
     templates = ", ".join(repr(t) for t in _TEMPLATES[:v])
     h = ['SYSTEM = "Generate diverse training examples for the instruction. One example per paragraph."',
          f"TEMPLATES = ({templates},)", 'BANNED = re.compile(r"\\b(?:as an ai|i cannot)\\b")', "", "", chat_client(), "", "",
-         "def generate(seed, client):",
-         '    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": seed["instruction"]}]',
-         "    words = client.complete(messages).split()", "    out = []", f"    for j in range({s}):",
-         '        out.append({"seed_id": seed["seed_id"], "topic": seed["topic"],',
-         '                    "instruction": TEMPLATES[(seed["seed_id"] + j) % len(TEMPLATES)].format(topic=seed["topic"]),',
-         f'                    "response": " ".join(words[j * {w}:(j + 1) * {w}])}})', "    return out", "", "",
+         "def few_shot(path, shots):", "    with open(path) as f:",
+         '        return "\\n\\n".join(json.loads(line)["instruction"] for line in itertools.islice(f, shots))', "", "",
+         "def generate(seed, client, examples):",
+         '    prompt = f"{SYSTEM}\\n\\nExamples:\\n{examples}\\n\\nInstruction: {seed[\'instruction\']}"',
+         '    words = client.complete([{"role": "user", "content": prompt}]).split()', "    out = []", f"    for j in range({s}):",
+         f'        response = " ".join(words[j * {w}:(j + 1) * {w}])',
+         '        instruction = TEMPLATES[(seed["seed_id"] + j) % len(TEMPLATES)].format(topic=seed["topic"])',
+         '        out.append({"seed_id": seed["seed_id"], "topic": seed["topic"], "instruction": instruction,',
+         '                    "response": response, "prompt": prompt,',
+         '                    "text": f"{prompt}\\n\\n### Response\\n{response}"})', "    return out", "", "",
          "def keep(record):", '    record["key"] = " ".join(record["instruction"].lower().split())',
          f'    return len(record["response"]) >= {int(w * 4.6)} and not BANNED.search(record["response"])', "", ""]
+    gen = f"lambda seed: generate(seed, client, examples)"
     if k["mode"] == "buffered":  # each stage materializes its whole output before the next starts
-        h += ["def run_pipeline(path, out_dir, client, pool):", "    with open(path) as f:",
-              "        seeds = [json.loads(line) for line in f]",
-              "    generated = [r for batch in pool.map(lambda seed: generate(seed, client), seeds) for r in batch]",
+        h += ["def run_pipeline(path, out_dir, client, pool):", f"    examples = few_shot(path, {k['shots']})",
+              "    with open(path) as f:", "        seeds = [json.loads(line) for line in f]",
+              f"    generated = [r for batch in pool.map({gen}, seeds) for r in batch]",
               "    filtered = [r for r in generated if keep(r)]", "    unique = {}", "    for r in filtered:",
               '        unique.setdefault(r["key"], r)', "    rows = list(unique.values())"]
         if k["fmt"] == "jsonl":
@@ -791,13 +950,14 @@ def _synth_data_pipeline(rng: Random) -> dict:
             h += ['    pq.write_table(pa.Table.from_pylist(rows), os.path.join(out_dir, "data.parquet"))']
         h += ["    return len(rows)"]
     else:  # generators end to end: a window of seeds in flight, a set of keys for dedup
-        h += ["def run_pipeline(path, out_dir, client, pool):", "    seen = set()", "    written = 0"]
+        h += ["def run_pipeline(path, out_dir, client, pool):", f"    examples = few_shot(path, {k['shots']})",
+              "    seen = set()", "    written = 0"]
         if k["fmt"] == "jsonl":
             h += ['    with open(path) as f, open(os.path.join(out_dir, "data.jsonl"), "w") as out:',
                   "        seeds = (json.loads(line) for line in f)", "        while True:",
                   f"            window = list(itertools.islice(seeds, {k['window']}))", "            if not window:",
                   "                break",
-                  "            for batch in pool.map(lambda seed: generate(seed, client), window):",
+                  f"            for batch in pool.map({gen}, window):",
                   "                for r in batch:", '                    if keep(r) and r["key"] not in seen:',
                   '                        seen.add(r["key"])', '                        out.write(json.dumps(r) + "\\n")',
                   "                        written += 1", "    return written"]
@@ -806,7 +966,7 @@ def _synth_data_pipeline(rng: Random) -> dict:
                   "        seeds = (json.loads(line) for line in f)", "        while True:",
                   f"            window = list(itertools.islice(seeds, {k['window']}))", "            if not window:",
                   "                break",
-                  "            for batch in pool.map(lambda seed: generate(seed, client), window):",
+                  f"            for batch in pool.map({gen}, window):",
                   "                for r in batch:", '                    if keep(r) and r["key"] not in seen:',
                   '                        seen.add(r["key"])', "                        buffer.append(r)",
                   f"                if len(buffer) >= {k['row_group']}:",
@@ -847,7 +1007,7 @@ FAMILIES: tuple[Family, ...] = (
            cores=lambda k: min(k["workers"], k["calls"])),
     Family("agent_memory_store", "index_structure", _agent_memory_store, ("numpy", "faiss"), size_range=(0.5, 2.0),
            category="agentic", process_tree=False, novelty="new_library", estimate=_store_estimate),
-    Family("eval_harness", "retention", _eval_harness, (), size_range=(0.5, 2.0), category="agentic",
+    Family("eval_harness", "retention", _eval_harness, ("numpy", "pandas"), size_range=(0.5, 2.0), category="agentic",
            process_tree=True, novelty="familiar", estimate=_eval_estimate),
     Family("agent_local_infer", "prefill_reuse", _agent_local_infer, ("torch",), size_range=(0.5, 2.0),
            category="agentic", process_tree=False, novelty="familiar", estimate=_infer_estimate),

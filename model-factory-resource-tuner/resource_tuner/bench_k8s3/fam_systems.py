@@ -79,6 +79,12 @@ from .kit import POOLS, Family, array, budget, col, gib, log_uniform, loop, resa
 #: Knob draws are resampled until the 1x estimate fits this (x2 at the 2x band: < 10 GiB guard).
 CAP_GIB = 4.2
 
+#: Pass-time models (``*_seconds``) are laptop calibrations (round 26, a 7-core Linux container)
+#: times the cluster slowdown (k8s-3 pilot: cluster cores 1.5-3x slower). One 2x pass must stay
+#: within 40% of the shortest time budget (30 s), else the draw is resampled.
+_CLUSTER = 2.5
+_PASS_S = 12.0
+
 
 def _zipf_shares(a: float | None, hi: int) -> list[float]:
     """Shares of each id the writer draws (``min(zipf(a), hi) - 1``; uniform when `a` is None)."""
@@ -110,10 +116,31 @@ def _partitioned_write_estimate(k: dict) -> float:
     return gib(src[k["engine"]] * table_b + 1.3 * buffered) + 0.25
 
 
+#: Laptop seconds per byte compressed, one thread.
+_PW_CODEC_S = {"gzip": 1 / 30e6, "zstd": 1 / 150e6, "snappy": 1 / 300e6, "none": 1 / 800e6}
+
+
+def _partitioned_write_seconds(k: dict) -> float:
+    """One 2x pass on the cluster: per-row conversion (pandas / polars frames), reading and
+    compressing the table (extra writer threads add little: a few partitions take most rows),
+    a cost per partition (pandas splits the frame per group), and reopening files when the
+    partitions outnumber ``max_open_files``."""
+    rows = 2 * k["rows"]
+    data = rows * (8 * k["n_val"] + 29)
+    pandas = k["engine"] == "pandas"
+    per_row = {"pandas": 0.6e-6, "polars_eager": 0.1e-6}.get(k["engine"], 0.05e-6)
+    if k["max_open_files"] and k["card"] > k["max_open_files"]:
+        per_row += 2.0e-6
+    par = 1 + 0.2 * (k["threads"] - 1)
+    return _CLUSTER * (rows * per_row + data * (1e-9 + _PW_CODEC_S[k["codec"]] / par)
+                       + k["card"] * (3.5e-3 if pandas else 5e-4) + 0.1)
+
+
 def _partitioned_write_draw(rng: Random) -> dict:
     engine = rng.choice(_PW_ENGINES)
+    # card stays under pyarrow's default max_partitions (1024): more partitions fail the write
     return {"engine": engine, "threads": rng.choice(POOLS), "rows": int(log_uniform(rng, 3e5, 4e6)),
-            "card": int(log_uniform(rng, 8, 1500)), "zipf_a": rng.choice([None, None, 1.2, 1.5, 2.5]),
+            "card": int(log_uniform(rng, 8, 1000)), "zipf_a": rng.choice([None, None, 1.2, 1.5, 2.5]),
             "n_val": rng.choice([4, 8, 16]),
             "max_open_files": rng.choice([None, None, 256]) if engine.startswith(("dataset", "pandas")) else None,
             "min_rows_per_group": (rng.choice([0, 0, 1 << 14, 1 << 17, 1 << 20])
@@ -123,7 +150,8 @@ def _partitioned_write_draw(rng: Random) -> dict:
 
 
 def _partitioned_write(rng: Random) -> dict:
-    k = resample(rng, _partitioned_write_draw, _partitioned_write_estimate, CAP_GIB)
+    k = resample(rng, _partitioned_write_draw,
+                 lambda x: _partitioned_write_estimate(x) if _partitioned_write_seconds(x) <= _PASS_S else 99.0, CAP_GIB)
     eng, threads, group = k["engine"], k["threads"], k["min_rows_per_group"]
     codec = k["codec"]
     pa_codec = f'"{codec}"'
@@ -442,6 +470,22 @@ def _kmer_count_estimate(k: dict) -> float:
     return gib(occ * 8 * (3.2 + (1.2 if k["canonical"] else 0)) / parts + reads + distinct * 16) + 0.15
 
 
+def _kmer_count_seconds(k: dict) -> float:
+    """One 2x pass on the cluster (laptop seconds, measured): reading the reads (CSV parsing is the
+    slow part), then per k-mer occurrence a Python dict update, or the numpy packing loop (k
+    shifts, twice when canonical; numpy_parts re-packs every read once per part) and the sort."""
+    rows = 2 * k["rows"]
+    occ = rows * (k["read_len"] - k["k"] + 1)
+    per_row = (1.5e-6 + 10e-9 * k["read_len"]) if k["fmt"] == "csv.gz" else (0.3e-6 + 5e-9 * k["read_len"])
+    if k["mode"] in ("counter", "dict"):
+        count = occ * 4e-7
+    else:
+        parts = k["parts"] if k["mode"] == "numpy_parts" else 1
+        pack = k["k"] * (2 if k["canonical"] else 1) * 0.8e-9 + (3e-9 if parts > 1 else 0.0)
+        count = occ * (parts * pack + 2.2e-8)
+    return _CLUSTER * (rows * per_row + count + 0.1)
+
+
 def _kmer_count_draw(rng: Random) -> dict:
     mode = rng.choice(["counter", "dict", "numpy", "numpy_parts"])
     python = mode in ("counter", "dict")
@@ -450,14 +494,19 @@ def _kmer_count_draw(rng: Random) -> dict:
     occ = (log_uniform(rng, 2e6, 1.5e7) if python else log_uniform(rng, 1e7, 6e7) if mode == "numpy"
            else log_uniform(rng, 5e6, 3e7))
     a, c = rng.choice([(1, 1), (1, 4), (1, 10), (2, 13), (1, 26), (2, 26), (3, 26)])
-    return {"mode": mode, "read_len": read_len, "k": kk, "rows": int(occ / (read_len - kk + 1)),
-            "genome": rng.choice([200_000, 1_000_000, 5_000_000]), "err_a": a, "err_c": c,
-            "canonical": (not python) and rng.random() < 0.5, "parts": rng.choice([4, 8]) if mode == "numpy_parts" else 1,
-            "min_count": rng.choice([1, 2]) if python else 1, "fmt": rng.choice(["parquet", "csv.gz"])}
+    k = {"mode": mode, "read_len": read_len, "k": kk, "rows": int(occ / (read_len - kk + 1)),
+         "genome": rng.choice([200_000, 1_000_000, 5_000_000]), "err_a": a, "err_c": c,
+         "canonical": (not python) and rng.random() < 0.5, "parts": rng.choice([4, 8]) if mode == "numpy_parts" else 1,
+         "min_count": rng.choice([1, 2]) if python else 1, "fmt": rng.choice(["parquet", "csv.gz"])}
+    t = _kmer_count_seconds(k)
+    if t > 0.9 * _PASS_S:  # too slow: shrink the reads to a log-uniform share of the limit
+        k["rows"] = max(1000, int(k["rows"] * log_uniform(rng, 0.3, 0.9) * _PASS_S / t))
+    return k
 
 
 def _kmer_count(rng: Random) -> dict:
-    k = resample(rng, _kmer_count_draw, _kmer_count_estimate, CAP_GIB)
+    k = resample(rng, _kmer_count_draw,
+                 lambda x: _kmer_count_estimate(x) if _kmer_count_seconds(x) <= _PASS_S else 99.0, CAP_GIB)
     reader = ('pd.read_parquet(reads_path)' if k["fmt"] == "parquet" else 'pd.read_csv(reads_path)')
     body = [budget(rng), f"genome = np.random.default_rng(17).integers(0, 4, {k['genome']}, dtype=np.uint8)"]
     work = [f"df = {reader}",
@@ -701,6 +750,17 @@ def _perseries_estimate(k: dict) -> float:
     return gib(parent + full + workers) + 0.15
 
 
+def _perseries_seconds(k: dict) -> float:
+    """One 2x pass on the cluster (laptop seconds, measured): reading and grouping the panel per
+    row, plus one fit per series (ARMA's L-BFGS dominates), spread over loky workers; threads
+    stay near one core (the fits hold the GIL between small BLAS calls)."""
+    rows = 2 * k["rows"]
+    per = {"lstsq": 0.15e-3, "ridge": 0.6e-3, "arma": 7e-3 + 2e-6 * 2 * k["mean_len"]}[k["kind"]]
+    loky = k["backend"] == "loky" and k["jobs"] > 1
+    par = max(1.0, 0.6 * k["jobs"]) if loky else 1.0
+    return _CLUSTER * (rows * 0.17e-6 * (1 + k["n_exog"] / 12) + k["n_series"] * per / par + (1.0 if loky else 0.0) + 0.1)
+
+
 def _perseries_draw(rng: Random) -> dict:
     kind = rng.choice(["lstsq", "ridge", "arma"])
     jobs = rng.choice(POOLS)
@@ -715,7 +775,8 @@ def _perseries_draw(rng: Random) -> dict:
 
 
 def _perseries_fit(rng: Random) -> dict:
-    k = resample(rng, _perseries_draw, _perseries_estimate, CAP_GIB)
+    k = resample(rng, _perseries_draw,
+                 lambda x: _perseries_estimate(x) if _perseries_seconds(x) <= _PASS_S else 99.0, CAP_GIB)
     xcols = [f"x{i}" for i in range(k["n_exog"])]
     bs = k["batch_size"] if isinstance(k["batch_size"], int) else '"auto"'
     gen = (f'(sid, g["y"].to_numpy(), g[XCOLS].to_numpy(dtype=np.float64)) '
@@ -785,11 +846,26 @@ def _montecarlo_draw(rng: Random) -> dict:
             "rows": int(log_uniform(rng, 2e3, 6e4))}
 
 
-def _montecarlo_work_ok(k: dict) -> bool:
-    """One pass at 2x on one core stays near 10 s (normals + matmul + cumsum/exp + P&L GEMM)."""
+def _montecarlo_seconds(k: dict) -> float:
+    """One 2x pass on the cluster (laptop seconds, measured): ~18 ns a simulated cell (normals,
+    correlation, cumsum/exp) spread over the threads, and per P&L entry (paths x rows) the GEMMs
+    plus a single-threaded ``np.quantile`` (~20 ns) or the threaded level counts (~6.5 ns)."""
     cells = k["paths"] * k["steps"] * k["assets"]
-    t = cells * (k["assets"] * 0.6e-9 + 18e-9) + k["paths"] * 2 * k["rows"] * k["assets"] * 1.5e-10 * 2
-    return t / max(1, k["threads"] if k["mode"] != "materialize" else 1) < 9.0
+    pnl = k["paths"] * 2 * k["rows"]
+    lanes = min(k["threads"], math.ceil(k["paths"] / k["chunk"])) if k["mode"] != "materialize" else 1
+    eff = 1 + 0.8 * (lanes - 1)
+    if k["mode"] == "materialize":
+        t = (cells + pnl) * 18e-9
+    elif k["mode"] == "chunked":
+        t = cells * 18e-9 / eff + pnl * 20e-9
+    else:
+        t = (cells * 18e-9 + pnl * 6.5e-9) / eff
+    return _CLUSTER * (t + 0.1)
+
+
+def _montecarlo_work_ok(k: dict) -> bool:
+    """One 2x pass within ``_PASS_S`` on the cluster."""
+    return _montecarlo_seconds(k) <= _PASS_S
 
 
 def _montecarlo_risk(rng: Random) -> dict:
@@ -887,9 +963,28 @@ def _kdtree_draw(rng: Random) -> dict:
     return k
 
 
+#: Laptop microseconds per (undirected) pair found: a set of tuples, an array, a COO matrix, counts,
+#: neighbour lists (Python ints, both directions).
+_KD_PAIR_US = {"pairs_set": 0.32, "pairs_ndarray": 0.03, "sparse": 0.04, "ball_counts": 0.05, "ball_lists": 0.25}
+
+
+def _kdtree_seconds(k: dict) -> float:
+    """One 2x pass on the cluster (laptop seconds, measured): per point the read (CSV is slow), the
+    tree build and, for ball queries, a query; per pair the output (ball queries over threads)."""
+    n = 2 * k["rows"]
+    ball = k["mode"].startswith("ball")
+    w = k["workers"] if ball else 1
+    point = (1.5 if k["fmt"] == "csv" else 0.3) + 0.4 + (0.5 / w if ball else 0.0)
+    pair = _KD_PAIR_US[k["mode"]] / (w ** 0.7 if ball else 1.0)
+    return _CLUSTER * ((n * point + _kd_pairs(k, 2.0) * pair) * 1e-6 + 0.1)
+
+
 def _kdtree_ok(k: dict) -> float:
-    """Rough peak at 1x for `resample`, with the 2x run's quadratic growth folded in."""
-    return _kdtree_estimate(k, 2.0) / 2.0 if _kd_pairs(k, 2.0) < 1.2e8 else 99.0
+    """Rough peak at 1x for `resample`, with the 2x run's quadratic growth folded in; a draw whose
+    2x pass would exceed ``_PASS_S`` on the cluster is out."""
+    if _kd_pairs(k, 2.0) >= 1.2e8 or _kdtree_seconds(k) > _PASS_S:
+        return 99.0
+    return _kdtree_estimate(k, 2.0) / 2.0
 
 
 #: kdtree_pairs' quadratic 2x is the riskiest peak in the module: a tighter cap.
