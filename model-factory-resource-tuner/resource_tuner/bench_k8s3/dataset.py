@@ -61,7 +61,7 @@ SPLIT_FRACTIONS = (("train", 0.7), ("val", 0.1), ("test", 0.2))
 N_FOLDS = 3
 #: The fold draw's seed. **None until it is committed** (r4: drawn with a fixed seed and committed
 #: before measuring). ``folds()`` refuses to run without it, and the full corpus needs it.
-FOLD_SEED: int | None = None
+FOLD_SEED: int | None = 2612  # committed with the pre-registration (2026-12-05), before the full measurement
 
 #: Columns the corpus rows carry beyond ``unify_row``'s (analysis and fold bookkeeping only: no
 #: feature function and no prompt reads them; ``tests/test_bench_k8s3.py`` poisons them).

@@ -54,8 +54,8 @@ FAMILIES: dict[str, Family] = _registry()
 RESERVE: tuple[str, ...] = ("lightgbm_train", "des_simulation", "rl_vector_env", "dqn_gpu_buffer", "clip_contrastive",
                             "memo_cache")
 #: Edited (and logged) after the pilot gate: families dropped, and reserves promoted in their place.
-DROPPED: tuple[str, ...] = ()
-PROMOTED: tuple[str, ...] = ()
+DROPPED: tuple[str, ...] = ("excel_io",)  # rt3-pilot-2: memory spread 1.42x < 1.5x (openpyxl throughput caps a pass near the floor)
+PROMOTED: tuple[str, ...] = ("lightgbm_train",)  # first reserve; passed rt3-pilot-1
 
 
 def active_families() -> list[str]:

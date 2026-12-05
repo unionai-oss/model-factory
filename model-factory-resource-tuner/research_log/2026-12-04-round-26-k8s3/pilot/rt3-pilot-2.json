@@ -1,0 +1,300 @@
+{
+ "counts": {
+  "errors": {},
+  "families": {
+   "agent_context": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "agent_fanout": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "eval_harness": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "excel_io": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "fork_cow": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "kdtree_pairs": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "kmer_count": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "malloc_arenas": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "minhash_dedup": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "montecarlo_risk": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "partitioned_write": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "perseries_fit": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "record_linkage": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "synth_data_pipeline": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   },
+   "xml_parse": {
+    "censored": 0,
+    "ok": 8,
+    "runs": 8
+   }
+  },
+  "label_kind": {
+   "gpu": 0,
+   "ru_maxrss": 26,
+   "tree": 94
+  },
+  "ok": 120,
+  "runs": 120
+ },
+ "gates": {
+  "agent_context": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1552070959000047,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 681.0703125,
+   "peak_min_mib": 176.08984375,
+   "reasons": [],
+   "runs": 8,
+   "spread": 6.81,
+   "stale_procs": 0,
+   "tree_wins": 2
+  },
+  "agent_fanout": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1516781055666798,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 982.109375,
+   "peak_min_mib": 208.80078125,
+   "reasons": [],
+   "runs": 8,
+   "spread": 4.7,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "eval_harness": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0937724231000023,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 656.80078125,
+   "peak_min_mib": 372.7763671875,
+   "reasons": [],
+   "runs": 8,
+   "spread": 1.96,
+   "stale_procs": 0,
+   "tree_wins": 8
+  },
+  "excel_io": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1517604780444446,
+   "ok": 8,
+   "pass": false,
+   "peak_max_mib": 229.63671875,
+   "peak_min_mib": 161.52734375,
+   "reasons": [
+    "spread 1.42x < 1.5x"
+   ],
+   "runs": 8,
+   "spread": 1.42,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "fork_cow": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0708420385833355,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 1953.6474609375,
+   "peak_min_mib": 192.826171875,
+   "reasons": [],
+   "runs": 8,
+   "spread": 10.13,
+   "stale_procs": 0,
+   "tree_wins": 8
+  },
+  "kdtree_pairs": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1030663408333339,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 1325.734375,
+   "peak_min_mib": 305.4140625,
+   "reasons": [],
+   "runs": 8,
+   "spread": 4.34,
+   "stale_procs": 0,
+   "tree_wins": 7
+  },
+  "kmer_count": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.130326573466669,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 561.859375,
+   "peak_min_mib": 234.4375,
+   "reasons": [],
+   "runs": 8,
+   "spread": 2.4,
+   "stale_procs": 0,
+   "tree_wins": 8
+  },
+  "malloc_arenas": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1034099788666532,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 2990.90234375,
+   "peak_min_mib": 343.59375,
+   "reasons": [],
+   "runs": 8,
+   "spread": 8.7,
+   "stale_procs": 0,
+   "tree_wins": 8
+  },
+  "minhash_dedup": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.150933020666662,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 1552.9296875,
+   "peak_min_mib": 317.66015625,
+   "reasons": [],
+   "runs": 8,
+   "spread": 4.89,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "montecarlo_risk": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1196771441,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 2305.90234375,
+   "peak_min_mib": 207.4921875,
+   "reasons": [],
+   "runs": 8,
+   "spread": 11.11,
+   "stale_procs": 0,
+   "tree_wins": 8
+  },
+  "partitioned_write": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0356003011999992,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 861.3359375,
+   "peak_min_mib": 304.25390625,
+   "reasons": [],
+   "runs": 8,
+   "spread": 2.83,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "perseries_fit": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.3544388249,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 798.796875,
+   "peak_min_mib": 202.47265625,
+   "reasons": [],
+   "runs": 8,
+   "spread": 3.95,
+   "stale_procs": 0,
+   "tree_wins": 7
+  },
+  "record_linkage": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1305994505111105,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 2874.66796875,
+   "peak_min_mib": 519.3203125,
+   "reasons": [],
+   "runs": 8,
+   "spread": 5.54,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "synth_data_pipeline": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0353482351555612,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 1594.23828125,
+   "peak_min_mib": 161.6015625,
+   "reasons": [],
+   "runs": 8,
+   "spread": 9.87,
+   "stale_procs": 0,
+   "tree_wins": 7
+  },
+  "xml_parse": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0681603026000326,
+   "ok": 8,
+   "pass": true,
+   "peak_max_mib": 838.02734375,
+   "peak_min_mib": 161.7421875,
+   "reasons": [],
+   "runs": 8,
+   "spread": 5.18,
+   "stale_procs": 0,
+   "tree_wins": 6
+  }
+ },
+ "measure": {
+  "climbed": 0,
+  "cpu_runs": 120,
+  "gpu_runs": 0,
+  "l40s_lost": 0,
+  "minutes": 13.2,
+  "pair_shards_lost": 0,
+  "t4_lost": 0
+ },
+ "measured_uri": "s3://union-oc-production-demo-raw/6s/demo/resource-tuner-model-factory/development/rt3-pilot-2/a0/rt3-pilot-2-a0-0/eb5f00766e1f422467576c1df5897f02/measured.parquet",
+ "mode": "pilot",
+ "tag": ""
+}
