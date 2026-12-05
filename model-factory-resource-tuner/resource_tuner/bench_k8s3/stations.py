@@ -57,8 +57,8 @@ PAIR_SHARD, PAIR_MAX_RUNTIME_S = 6, 1800
 #: T4: 6 runs of <= 90 s + model build (bench_gpu's pass 1); L40S: 4 (bench_gpu's ``l40s``).
 T4_SHARD, T4_MAX_RUNTIME_S = 6, 2400
 L40S_SHARD, L40S_MAX_RUNTIME_S = 4, 3600
-CONCURRENCY = 24
-GPU_CONCURRENCY = 8
+CONCURRENCY = 26
+GPU_CONCURRENCY = 10
 #: Shard row keys. ``rep`` (repeat mode) only changes the cache key.
 KEEP = ("run_id", "harness_code", "inputs_json", "seed")
 DRIVER_MAX_RUNTIME_S = 20 * 3600
@@ -123,10 +123,12 @@ async def measure_k8s3_l40s_shard(rows_json: str) -> str:
 
 
 class _Gate:
-    """Shards in flight: ``CONCURRENCY`` overall, ``GPU_CONCURRENCY`` of them GPU."""
+    """Shards in flight: ``CONCURRENCY`` overall, split into two independent pools, CPU
+    (``CONCURRENCY - GPU_CONCURRENCY``) and GPU (``GPU_CONCURRENCY``). One shared FIFO gate let the
+    1,350 pair shards, queued first, hold every slot: rt3-corpus-1 started no GPU shard in 8 h."""
 
     def __init__(self) -> None:
-        self.all = asyncio.Semaphore(CONCURRENCY)
+        self.cpu = asyncio.Semaphore(CONCURRENCY - GPU_CONCURRENCY)
         self.gpu = asyncio.Semaphore(GPU_CONCURRENCY)
 
 
@@ -137,7 +139,7 @@ async def _run_shards(name: str, shards: list[str], call, gate: _Gate, gpu: bool
     t0 = time.time()
 
     async def one(s: str) -> None:
-        async with gate.all, gate.gpu if gpu else _NULL:
+        async with gate.gpu if gpu else gate.cpu:
             try:
                 for m in json.loads(await call(s)):
                     measured[m["run_id"]] = m
