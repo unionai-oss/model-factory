@@ -26,11 +26,12 @@ import hashlib
 from random import Random
 
 from ..bench.workloads import Task, _ind, render_harness
-from . import fam_agentic, fam_data, fam_gpu, fam_rl
+from . import fam_agentic, fam_data, fam_gpu, fam_rl, fam_systems
 from .kit import CATEGORIES, NOVELTY, Family, log_uniform
 
 #: Category module -> the category its families must declare.
-CATEGORY_MODULES = ((fam_agentic, "agentic"), (fam_rl, "rl"), (fam_data, "data"), (fam_gpu, "gpu"))
+CATEGORY_MODULES = ((fam_agentic, "agentic"), (fam_rl, "rl"), (fam_data, "data"), (fam_systems, "data"),
+                    (fam_gpu, "gpu"))
 
 
 def _registry() -> dict[str, Family]:

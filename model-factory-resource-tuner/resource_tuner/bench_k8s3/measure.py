@@ -137,7 +137,7 @@ def tagged(token: str) -> dict[int, float]:
         try:
             if p.pid != os.getpid() and p.environ().get(RUN_TOKEN_VAR) == token:
                 out[p.pid] = p.create_time()
-        except psutil.Error:
+        except (psutil.Error, OSError, SystemError):  # macOS raises SystemError from environ(); never kill the sampler
             continue
     return out
 
