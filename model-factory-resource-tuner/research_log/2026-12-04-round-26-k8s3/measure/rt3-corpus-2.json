@@ -1,0 +1,242 @@
+{
+ "corpus_rows": 19800,
+ "corpus_uri": "s3://union-oc-production-demo-raw/zv/demo/resource-tuner-model-factory/development/rt3-corpus-2/a0/rt3-corpus-2-a0-0/ecb8b3dd8a9b22c03ab90c200395c6ef/corpus.parquet",
+ "counts": {
+  "errors": {
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 1.54 GiB. GPU 0 has a total capacity of 14.7": 5,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 1.95 GiB. GPU 0 has a total capacity of 14.7": 5,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 10.12 GiB. GPU 0 has a total capacity of 14.": 3,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 1000.00 MiB. GPU 0 has a total capacity of 1": 5,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 3.07 GiB. GPU 0 has a total capacity of 14.7": 7,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 GiB. GPU 0 has a total capacity of 14.": 5,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 GiB. GPU 0 has a total capacity of 44.": 3,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total capacity of 14.": 4,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 4.50 GiB. GPU 0 has a total capacity of 14.7": 3,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 64.00 MiB. GPU 0 has a total capacity of 14.": 4,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 8.00 GiB. GPU 0 has a total capacity of 14.7": 17,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 9.00 GiB. GPU 0 has a total capacity of 14.7": 4
+  },
+  "families": {
+   "agent_context": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "agent_fanout": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "agent_local_infer": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "agent_memory_store": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "agent_sandbox": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "alloc_fragment": {
+    "censored": 8,
+    "ok": 292,
+    "runs": 300
+   },
+   "blas_oversub": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "diffusion_infer": {
+    "censored": 46,
+    "ok": 254,
+    "runs": 300
+   },
+   "eval_harness": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "evolution_strategies": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "fork_cow": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "gnn_sampling": {
+    "censored": 30,
+    "ok": 268,
+    "runs": 300
+   },
+   "grpo_lm": {
+    "censored": 31,
+    "ok": 269,
+    "runs": 300
+   },
+   "hash_pipeline": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "kdtree_pairs": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "kmer_count": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "league_snapshots": {
+    "censored": 8,
+    "ok": 292,
+    "runs": 300
+   },
+   "lightgbm_train": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "malloc_arenas": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "mcts_selfplay": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "minhash_dedup": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "montecarlo_risk": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "onehot_expand": {
+    "censored": 3,
+    "ok": 297,
+    "runs": 300
+   },
+   "partitioned_write": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "perseries_fit": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "record_linkage": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "rl_ppo": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "rl_replay_buffer": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "seq_align": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "synth_data_pipeline": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "xgboost_cuda": {
+    "censored": 0,
+    "ok": 294,
+    "runs": 300
+   },
+   "xgboost_hist": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   },
+   "xml_parse": {
+    "censored": 0,
+    "ok": 300,
+    "runs": 300
+   }
+  },
+  "label_kind": {
+   "gpu": 1669,
+   "ru_maxrss": 1996,
+   "tree": 6101
+  },
+  "ok": 9766,
+  "runs": 9900
+ },
+ "folds": {
+  "agent_context": 2,
+  "agent_fanout": 0,
+  "agent_local_infer": 1,
+  "agent_memory_store": 1,
+  "agent_sandbox": 0,
+  "alloc_fragment": 2,
+  "blas_oversub": 0,
+  "diffusion_infer": 0,
+  "eval_harness": 2,
+  "evolution_strategies": 2,
+  "fork_cow": 2,
+  "gnn_sampling": 0,
+  "grpo_lm": 1,
+  "hash_pipeline": 1,
+  "kdtree_pairs": 2,
+  "kmer_count": 0,
+  "league_snapshots": 2,
+  "lightgbm_train": 1,
+  "malloc_arenas": 0,
+  "mcts_selfplay": 2,
+  "minhash_dedup": 1,
+  "montecarlo_risk": 1,
+  "onehot_expand": 2,
+  "partitioned_write": 0,
+  "perseries_fit": 1,
+  "record_linkage": 2,
+  "rl_ppo": 0,
+  "rl_replay_buffer": 1,
+  "seq_align": 2,
+  "synth_data_pipeline": 0,
+  "xgboost_cuda": 1,
+  "xgboost_hist": 1,
+  "xml_parse": 0
+ },
+ "measure": {
+  "climbed": 142,
+  "cpu_runs": 8100,
+  "gpu_runs": 1800,
+  "l40s_lost": 29,
+  "minutes": 526.3,
+  "pair_shards_lost": 0,
+  "t4_lost": 0
+ },
+ "measured_uri": "s3://union-oc-production-demo-raw/zv/demo/resource-tuner-model-factory/development/rt3-corpus-2/a0/rt3-corpus-2-a0-0/dca15f517ed655c3acb97f57c69b90d8/measured.parquet",
+ "mode": "full",
+ "tag": "",
+ "usable": 19456
+}

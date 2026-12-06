@@ -1,0 +1,479 @@
+{
+ "counts": {
+  "errors": {
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 1.95 GiB. GPU 0 has a total capacity of 14.7": 1,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 GiB. GPU 0 has a total capacity of 14.": 1,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 GiB. GPU 0 has a total capacity of 44.": 1,
+   "OutOfMemoryError: CUDA out of memory. Tried to allocate 7.36 GiB. GPU 0 has a total capacity of 14.7": 1,
+   "XGBoostError: [22:26:26] /__w/xgboost/xgboost/src/common/device_vector.cu:53: Memory allocation erro": 1,
+   "XGBoostError: [22:32:34] /__w/xgboost/xgboost/src/common/device_vector.cu:53: Memory allocation erro": 1
+  },
+  "families": {
+   "agent_context": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "agent_fanout": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "agent_local_infer": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "agent_memory_store": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "agent_sandbox": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "alloc_fragment": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "blas_oversub": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "diffusion_infer": {
+    "censored": 2,
+    "ok": 18,
+    "runs": 20
+   },
+   "eval_harness": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "evolution_strategies": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "fork_cow": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "gnn_sampling": {
+    "censored": 1,
+    "ok": 19,
+    "runs": 20
+   },
+   "grpo_lm": {
+    "censored": 1,
+    "ok": 19,
+    "runs": 20
+   },
+   "hash_pipeline": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "kdtree_pairs": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "kmer_count": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "league_snapshots": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "lightgbm_train": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "malloc_arenas": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "mcts_selfplay": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "minhash_dedup": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "montecarlo_risk": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "onehot_expand": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "partitioned_write": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "perseries_fit": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "record_linkage": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "rl_ppo": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "rl_replay_buffer": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "seq_align": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "synth_data_pipeline": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "xgboost_cuda": {
+    "censored": 0,
+    "ok": 18,
+    "runs": 20
+   },
+   "xgboost_hist": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   },
+   "xml_parse": {
+    "censored": 0,
+    "ok": 20,
+    "runs": 20
+   }
+  },
+  "label_kind": {
+   "gpu": 114,
+   "ru_maxrss": 124,
+   "tree": 416
+  },
+  "ok": 654,
+  "runs": 660
+ },
+ "measure": {
+  "a": {
+   "climbed": 3,
+   "cpu_runs": 270,
+   "gpu_runs": 60,
+   "l40s_lost": 0,
+   "minutes": 115.3,
+   "pair_shards_lost": 0,
+   "t4_lost": 0
+  },
+  "b": {
+   "climbed": 3,
+   "cpu_runs": 270,
+   "gpu_runs": 60,
+   "l40s_lost": 1,
+   "minutes": 112.7,
+   "pair_shards_lost": 0,
+   "t4_lost": 0
+  }
+ },
+ "measured_uri": "s3://union-oc-production-demo-raw/bz/demo/resource-tuner-model-factory/development/rt3-repeat-1/a0/rt3-repeat-1-a0-0/f3bdccd1bc6a4b6ce7c43f651d60a3b5/retest.parquet",
+ "mode": "repeat",
+ "retest": {
+  "families": {
+   "agent_context": {
+    "kind_flips": 2,
+    "max_cv": 0.037,
+    "median_cv": 0.0003,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "agent_fanout": {
+    "kind_flips": 1,
+    "max_cv": 0.012,
+    "median_cv": 0.0002,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "agent_local_infer": {
+    "kind_flips": 0,
+    "max_cv": 0.0262,
+    "median_cv": 0.0005,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 0.9
+   },
+   "agent_memory_store": {
+    "kind_flips": 2,
+    "max_cv": 0.001,
+    "median_cv": 0.0001,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "agent_sandbox": {
+    "kind_flips": 0,
+    "max_cv": 0.0111,
+    "median_cv": 0.0008,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "alloc_fragment": {
+    "kind_flips": 0,
+    "max_cv": 0.0014,
+    "median_cv": 0.0,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "blas_oversub": {
+    "kind_flips": 0,
+    "max_cv": 0.0014,
+    "median_cv": 0.0005,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "diffusion_infer": {
+    "kind_flips": 0,
+    "max_cv": 0.0,
+    "median_cv": 0.0,
+    "pairs": 9,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "eval_harness": {
+    "kind_flips": 0,
+    "max_cv": 0.001,
+    "median_cv": 0.0001,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "evolution_strategies": {
+    "kind_flips": 0,
+    "max_cv": 0.0176,
+    "median_cv": 0.0005,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "fork_cow": {
+    "kind_flips": 1,
+    "max_cv": 0.069,
+    "median_cv": 0.0006,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 0.9
+   },
+   "gnn_sampling": {
+    "kind_flips": 0,
+    "max_cv": 0.0,
+    "median_cv": 0.0,
+    "pairs": 9,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "grpo_lm": {
+    "kind_flips": 0,
+    "max_cv": 0.0,
+    "median_cv": 0.0,
+    "pairs": 9,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "hash_pipeline": {
+    "kind_flips": 1,
+    "max_cv": 0.003,
+    "median_cv": 0.0004,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "kdtree_pairs": {
+    "kind_flips": 1,
+    "max_cv": 0.015,
+    "median_cv": 0.0015,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "kmer_count": {
+    "kind_flips": 1,
+    "max_cv": 0.0013,
+    "median_cv": 0.0003,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "league_snapshots": {
+    "kind_flips": 0,
+    "max_cv": 0.0,
+    "median_cv": 0.0,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "lightgbm_train": {
+    "kind_flips": 0,
+    "max_cv": 0.0126,
+    "median_cv": 0.0041,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "malloc_arenas": {
+    "kind_flips": 0,
+    "max_cv": 0.0004,
+    "median_cv": 0.0002,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "mcts_selfplay": {
+    "kind_flips": 0,
+    "max_cv": 0.0059,
+    "median_cv": 0.0003,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "minhash_dedup": {
+    "kind_flips": 2,
+    "max_cv": 0.0099,
+    "median_cv": 0.002,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "montecarlo_risk": {
+    "kind_flips": 0,
+    "max_cv": 0.0249,
+    "median_cv": 0.0006,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "onehot_expand": {
+    "kind_flips": 0,
+    "max_cv": 0.0026,
+    "median_cv": 0.0002,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "partitioned_write": {
+    "kind_flips": 2,
+    "max_cv": 0.0268,
+    "median_cv": 0.0063,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "perseries_fit": {
+    "kind_flips": 1,
+    "max_cv": 0.0389,
+    "median_cv": 0.0004,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "record_linkage": {
+    "kind_flips": 4,
+    "max_cv": 0.0012,
+    "median_cv": 0.0006,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "rl_ppo": {
+    "kind_flips": 1,
+    "max_cv": 0.0184,
+    "median_cv": 0.0014,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "rl_replay_buffer": {
+    "kind_flips": 0,
+    "max_cv": 0.007,
+    "median_cv": 0.0006,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "seq_align": {
+    "kind_flips": 0,
+    "max_cv": 0.0063,
+    "median_cv": 0.0007,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "synth_data_pipeline": {
+    "kind_flips": 1,
+    "max_cv": 0.0022,
+    "median_cv": 0.0005,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "xgboost_cuda": {
+    "kind_flips": 0,
+    "max_cv": 0.1226,
+    "median_cv": 0.0,
+    "pairs": 9,
+    "pass": false,
+    "same_cell": 0.778
+   },
+   "xgboost_hist": {
+    "kind_flips": 0,
+    "max_cv": 0.0068,
+    "median_cv": 0.002,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   },
+   "xml_parse": {
+    "kind_flips": 2,
+    "max_cv": 0.0015,
+    "median_cv": 0.0005,
+    "pairs": 10,
+    "pass": true,
+    "same_cell": 1.0
+   }
+  },
+  "pairs": 326,
+  "same_cell": 0.988
+ },
+ "tag": ""
+}
