@@ -14,5 +14,8 @@ read-out, not in the training. On the reused held-out families no trained approa
 holding out each family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over
 it is not significant. On seven new families, scored once under a pre-registered protocol, trees that predict a
 correction to the rule and are read out by expected cost beat it on every family (12.6\% against 24.6\%,
-$p = 0.016$); about half of the gain survives a simulator recalibrated in real pods.
+$p = 0.016$); about half of the gain survives a simulator recalibrated in real pods. Adding 33 new families (agentic, RL, data and
+systems code; 9,795 runs) to training at the same language-model row budget lowers regret on held-out new families by
+28 points for the trees and 11 for the decision model, both read out by expected cost, in a pre-registered three-fold
+test; the residual trees do not improve, and the trees lose accuracy on k8s-2's own held-out families.
 \end{abstract}

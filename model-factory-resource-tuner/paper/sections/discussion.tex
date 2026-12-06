@@ -115,7 +115,9 @@ has the lowest regret on held-out families when retries cost 5 to 20 times more,
 family, and when a failed Job is resubmitted by a person instead of retried with doubled memory. On seven new
 families kept private and scored once under a pre-registered protocol, trees that predict a correction to the rule
 and are read out by expected cost beat it on every family, by 12 points in simulation and about 7 under the
-recalibrated scorer. The open problems are GPU families and families written by other people for a private holdout,
+recalibrated scorer. Training on 33 more families, at the same row budget, makes the trees and the decision model
+read by expected cost better on families they have not seen (by 28 and 11 points), but not the residual trees, and the
+trees get worse on the old held-out families (\cref{sec:res-k8s3}). The open problems are GPU families and families written by other people for a private holdout,
 a benchmark whose held-out code does not announce itself through new tokens, and a simulator calibrated in real
 pods. The factory
 that builds the benchmark is public, and the dataset and the models will be released with it.

@@ -685,7 +685,7 @@ async def k8s3_fold_aggregate(corpus: flyte.io.File, fold: int, arm_dirs: list[f
     rix = {str(r): i for i, r in enumerate(ref["run_id"])}
     j = np.array([rix[rid] for rid in ids])
     for cal in score.CALIBRATIONS:
-        for key in ref.files:
+        for key in ref:  # ss._load returns a dict, not an NpzFile
             if key.startswith(f"{cal}|"):
                 picks[cal][key.split("|", 1)[1]] = ref[key][j].astype(int)
     t0 = time.time()
