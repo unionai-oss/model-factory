@@ -159,6 +159,38 @@ From the Hub's dataset and model card guides:
    ```
 
    Only the `rt-hub-push` tasks mount it. Staging never sees it.
+4. To run releases from GitHub Actions (below), set up the repo once:
+   - The repo secret `DEMO_HOSTED_FLYTE_API_KEY` must exist. CI's deploy jobs
+     already use it.
+   - Create an environment named `huggingface` (Settings → Environments),
+     with **required reviewers** and deployments restricted to `main`. Every
+     upload waits for that approval.
+   - No Hugging Face token goes into GitHub. The upload runs in the cluster
+     with the Flyte secret from step 3.
+
+## Running it from GitHub Actions
+
+`.github/workflows/hub-release.yml` runs steps 1, 3 and 4 below from the
+Actions tab ("Hugging Face release" → "Run workflow"). Its inputs are
+`release`, `mode` (`stage`, `push` or `public`), `name` (the Flyte run name),
+`ablations` and `wait`. The workflow is manual only: a release is an
+experiment, so it never runs on a push.
+
+- Each run first runs `tests/test_hub.py`, then calls
+  `.github/scripts/hub-release.sh`, which calls `hub_release.py`.
+- `stage` runs without approval. `push` and `public` run in the `huggingface`
+  environment, so a reviewer approves the upload after checking the staged
+  repos (step 2).
+- By default the job returns once the run is launched (`--no-wait`). The job
+  summary links the Flyte run; follow it in the console. Set `wait` to print
+  the release summary (repo dirs, commit URLs) in the job summary instead.
+  Staging takes about 4 hours, and a GitHub job stops at 6.
+- Only one release runs at a time per `release`.
+- The research-log entry is still written by hand, from the run link in the
+  job summary.
+
+A new release (k8s-3) also needs its key added to the workflow's `release`
+choices.
 
 ## 0. Implement the staging code for sections B and C
 
