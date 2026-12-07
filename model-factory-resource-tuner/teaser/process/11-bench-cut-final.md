@@ -2,7 +2,7 @@
 
 - `out/rightsize-bench-teaser.mp4`: 110.625 s (59 bars at 128 BPM), H.264 1920x1080 30 fps,
   AAC 48 kHz, 59 MB. Poster `out/rightsize-bench-teaser-poster.png` at 62.8 s (the lock-in).
-- Loudness (ffmpeg `ebur128` on the mp4): **−14.0 LUFS** integrated, **true peak −2.0 dBFS**,
+- Loudness (ffmpeg `ebur128` on the mp4): **−13.9 LUFS** integrated, **true peak −1.8 dBFS** (after the round-12 rebuild; −14.0 / −2.0 before),
   LRA 2.8 LU.
 - Checked: a 1-frame-per-4-s contact sheet of the encoded mp4 and the poster; the stills of
   rounds 10's two passes.
@@ -22,9 +22,9 @@
 | 7 | every run as a Job and a Flyte task | 28.13–32.81 | verse |
 | 8 | 32,082 -> 41,877 measured runs; ~1,800 real pods | 32.81–37.50 | verse |
 | 9 | how a request is scored; regret | 37.50–45.00 | verse |
-| 10 | what the model reads (job.py + context chips) | 45.00–52.50 | half |
-| 11 | from_pretrained -> three distributions -> cost curve | 52.50–60.00 | riser |
-| 12 | **lock-in** 768Mi / 1 / none; "Read out by expected cost." | 60.00–67.50 | **drop 1** |
+| 10 | two kinds of model: quantile trees (209 numeric features) beside the 1.7B decision model (the code as text) | 45.00–52.50 | half |
+| 11 | trees *or* 1.7B -> the same calibrated P(cell) per axis (or their pool) -> three distributions -> cost curve | 52.50–60.00 | riser |
+| 12 | **lock-in** 768Mi / 1 / none; "Read out by expected cost." — the same read-out for the trees, the 1.7B model, or their pool | 60.00–67.50 | **drop 1** |
 | 13 | familiar programs: 44.6% vs 6.7–12.8% | 67.50–75.00 | drop |
 | 14 | train on 33 more families: −28 / −11 points | 75.00–82.50 | break, riser from 78.75 |
 | 15 | private holdout: 24.6% vs 12.6%, 7 of 7, p = 0.016 | 82.50–90.00 | **drop 2** |
@@ -64,12 +64,17 @@
 | p = 0.016 | l.42, l.1346 |
 | about half the gain survives a simulator recalibrated in real pods | l.42 |
 | the 1.7B decision model was level with the rule here | l.1360 |
-| unionai/rightsize-bench, unionai/rightsize-decision-qwen3-1.7b; staged | l.2293, l.2297, l.2309 |
+| unionai/rightsize-bench, unionai/rightsize-trees, unionai/rightsize-decision-qwen3-1.7b; staged | l.2293, l.2297, l.2308, l.2309 |
+| quantile trees over 209 scheduler-visible features | l.121, l.817 |
+| 27 inputs/history, 173 code tokens, 4 CUDA + 5 pod-spec flags (trees pane group headers) | l.817–822 |
+| 19 quantiles per axis | l.824 |
+| 1.7B: the code, the spec, the history; 3 pointer heads, one forward pass | l.840–842 |
+| pool: p ∝ p_trees^w · p_LM^(1−w) | l.944–949 |
 | title "Learning Kubernetes resource requests from code" | `paper/main.tex` l.89 |
 
 Illustrative (not results; see README): the kubectl table, the 64Gi / 2–6Gi chart, the
 scoring shot's trace and its 512Mi / 8Gi / 768Mi requests and cost-bar proportions, the
-model's distributions and 768Mi / 1 / none pick, and the `rsz` outputs (0.1.0, `3c91d07`).
+per-axis distributions and 768Mi / 1 / none pick, the trees pane's feature names and values (round 12), and the `rsz` outputs (0.1.0, `3c91d07`).
 
 ## Left rough
 

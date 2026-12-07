@@ -184,7 +184,7 @@
     }
   }
 
-  // ---------- distributions (the model's three heads) ----------
+  // ---------- distributions (either model's three heads) ----------
   const MEM = ['256Mi', '384Mi', '512Mi', '768Mi', '1Gi', '1.5Gi', '2Gi', '3Gi', '4Gi', '6Gi', '8Gi', '12Gi', '16Gi', '24Gi', '32Gi', '48Gi', '64Gi'];
   const MEM_MI = [256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768, 49152, 65536];
   const CPU = ['0.25', '0.5', '0.75', '1', '1.25', '1.5', '1.75', '2', '2.5', '3', '3.5', '4', '5', '6', '7', '8'];
@@ -593,7 +593,7 @@ probs = model.probabilities(messages)`;
         : { from: { fx: 0, fy: 200, z: 210, rx: -3, ry: -9, rz: 0 }, to: { fx: 0, fy: 170, z: 150, rx: -2, ry: -5, rz: 0 } },
     plan(p) {
       const sfx = [{ t: 0, type: 'impact' }, { t: b(1), type: 'slam' }, { t: b(2), type: 'slam' }, { t: b(3), type: 'chime' }];
-      if (p.cap) sfx.push({ t: b(8), type: 'hit' }, { t: b(10), type: 'blip', v: 0.7 });
+      if (p.cap) sfx.push({ t: p.two ? b(6) : b(8), type: 'hit' }, { t: p.two ? b(7) : b(10), type: 'blip', v: 0.7 });
       else sfx.push({ t: BAR, type: 'whooshUp' });
       return { sfx };
     },
@@ -610,7 +610,17 @@ probs = model.probabilities(messages)`;
         ctx.kin.appendChild(d);
         return d;
       });
-      if (ctx.p.cap) st.k = kinBuild(ctx.kin, [
+      if (ctx.p.two) {
+        st.cell.style.display = 'none';
+        st.strip = sourcesStrip(ctx, 84);
+        st.status.style.top = '410px';
+      }
+      if (ctx.p.cap && ctx.p.two) st.k = kinBuild(ctx.kin, [
+        { text: 'Read out by expected cost.', at: b(6) + 0.02, size: 124, top: 150, stagger: 0.08 },
+        { text: 'the same read-out for the trees, the 1.7B model, or their pool', at: b(7), size: 38, top: 320, weight: 600, color: '#cfc6ee', stagger: 0.02, font: 'var(--mono)' },
+        { text: 'an OOM kill retries at double the memory, so the pick leans one cell up', at: b(9), size: 30, top: 380, weight: 500, color: '#a7a1c2', stagger: 0.015, font: 'var(--mono)' },
+      ]);
+      else if (ctx.p.cap) st.k = kinBuild(ctx.kin, [
         { text: 'Read out by expected cost.', at: b(8) + 0.02, size: 124, top: 150, stagger: 0.08 },
         { text: 'an OOM kill retries at double the memory, so the pick leans one cell up', at: b(10), size: 36, top: 320, weight: 600, color: '#cfc6ee', stagger: 0.02, font: 'var(--mono)' },
       ]);
@@ -627,6 +637,7 @@ probs = model.probabilities(messages)`;
         return renderHL(ln.text, ln.cls);
       }).join('\n');
       st.status.textContent = '✓  read out by expected cost';
+      if (st.strip) stripUpdate(st.strip, 10, [0, 0, 0, 0]);
       const picks = [PICK.mem, PICK.cpu, PICK.gpu];
       [st.dm, st.dc, st.dg].forEach((D, i) => {
         distUpdate(D, lt, 1, lt >= b(i) ? picks[i] : -1, i === 0 ? 1 : 0, i * 7 + 1);
@@ -639,10 +650,10 @@ probs = model.probabilities(messages)`;
         const out = st.k ? 1 : 1 - eInOutC(seg(lt, b(3.6), b(4)));
         d.style.opacity = (clamp(e * 1.5) * out).toFixed(3);
         d.style.transform = `translateY(${(60 * (1 - e)).toFixed(1)}px) scale(${(1.5 - 0.5 * e).toFixed(3)})`;
-        const capT = ctx.p.cap ? b(8) : BAR;
+        const capT = ctx.p.cap ? (ctx.p.two ? b(6) : b(8)) : BAR;
         if (st.k) d.style.top = (760 + 40 * eInOutC(seg(lt, capT, capT + 0.5))) + 'px';
       });
-      if (st.k) { const capT = ctx.p.cap ? b(8) : BAR; kinUpdate(st.k, lt); ctx.dim = 0.62 * seg(lt, capT, capT + 0.3); ctx.stageBlur = 3 * seg(lt, capT, capT + 0.3); }
+      if (st.k) { const capT = ctx.p.cap ? (ctx.p.two ? b(6) : b(8)) : BAR; kinUpdate(st.k, lt); ctx.dim = 0.62 * seg(lt, capT, capT + 0.3); ctx.stageBlur = 3 * seg(lt, capT, capT + 0.3); }
       if (!ctx.p.own && !ctx.p.montage && lt < 0.12) ctx.shake = 18 * (1 - lt / 0.12);
     },
   };
@@ -1117,7 +1128,7 @@ async def join_orders_catalog(
     plan: () => ({ sfx: [{ t: 0, type: 'impactBig' }, { t: b(2), type: 'blip', v: 0.7 }, { t: b(4.5), type: 'blip', v: 0.9 }] }),
     build(ctx) {
       const dots = dotsScreen(ctx, 'RightSize Bench');
-      const st = brandBuild(ctx, { word: 'RightSize Bench', size: 150, tag: 'Learning Kubernetes resource requests from code', fine: '<span style="font-size:32px;color:#c3bcdc">a benchmark, and a 1.7B decision model trained on it</span>' });
+      const st = brandBuild(ctx, { word: 'RightSize Bench', size: 150, tag: 'Learning Kubernetes resource requests from code', fine: '<span style="font-size:32px;color:#c3bcdc">a benchmark, and the models trained on it</span>' });
       st.dots = dots;
       return st;
     },
@@ -1399,7 +1410,7 @@ async def join_orders_catalog(
     plan: () => ({ sfx: [{ t: 0, type: 'impactBig' }, { t: b(1.5), type: 'blip', v: 0.7 }, { t: b(3), type: 'blip', v: 0.9 }, { t: b(5), type: 'blip', v: 1 }] }),
     build(ctx) {
       const dots = dotsScreen(ctx, 'RightSize Bench');
-      const pills = `<div class="epills"><div class="epill"><small>PAPER</small><span>RightSize Bench</span></div><div class="epill"><small>DATASET</small><span>unionai/rightsize-bench</span></div><div class="epill"><small>MODEL</small><span>unionai/rightsize-decision-qwen3-1.7b</span></div></div>`;
+      const pills = `<div class="epills"><div class="epill"><small>PAPER</small><span>RightSize Bench</span></div><div class="epill"><small>DATASET</small><span>unionai/rightsize-bench</span></div><div class="epill"><small>MODELS</small><span>unionai/rightsize-trees<br>unionai/rightsize-decision-qwen3-1.7b</span></div></div>`;
       const st = brandBuild(ctx, { word: 'RightSize Bench', size: 140, tag: 'Learning Kubernetes resource requests from code', extra: pills,
         fine: 'Hugging Face Hub release staged · use it through <span style="color:#d9d2f0">rightsizer</span> (design preview)' });
       st.dots = dots;
@@ -1410,6 +1421,116 @@ async def join_orders_catalog(
       dotsUpdate(st.dots, 1);
       ctx.dim = 0.82; ctx.stageBlur = 10;
       ctx.fadeOut = seg(ctx.lt, ctx.dur - 0.9, ctx.dur);
+    },
+  };
+
+  // ---------- two kinds of model (bench cut, round 12) ----------
+  // Feature names are illustrative; the counts (27 + 173 + 4 + 5 = 209) are the paper's (sec. "Gradient-boosted quantile trees").
+  const TREE_FEATS = [
+    ['# 27 input and history features', 'c'],
+    ['input_bytes            24.91 MiB', ''],
+    ['visible_rows           712,510', ''],
+    ['columns                5 · 14', ''],
+    ['earlier_runs           1', ''],
+    ['earlier_peak           668 MiB', ''],
+    ['size_ratio_closest     0.43', ''],
+    ['# 173 code-token features', 'c'],
+    ['tok_read_parquet       1', ''],
+    ['tok_merge              1', ''],
+    ['tok_groupby            1', ''],
+    ['tok_ProcessPoolExecutor 0', ''],
+    ['# 4 CUDA + 5 pod-spec flags', 'c'],
+    ['uses_cuda              0', ''],
+    ['spec_kind_Job          1', ''],
+    ['spec_medium_Memory     1', ''],
+  ];
+  // Excerpt of the paper's example prompt (paper/figures/prompt_user.txt).
+  const LM_PROMPT = [
+    ['### Job code (job.py)', 'h'],
+    ['def join_orders_catalog(orders_path, ...):', ''],
+    ['    orders = pd.read_parquet(orders_path)', ''],
+    ['    joined = orders.merge(catalog, on="sku")', ''],
+    ['    by_brand = joined.groupby("brand") ...', ''],
+    ['### Job manifest', 'h'],
+    ['          resources: {}  # to be decided', ''],
+    ['          emptyDir: {medium: Memory}', ''],
+    ["### This run's inputs", 'h'],
+    ['orders: parquet, 15.48 MiB, 632,510 rows', ''],
+    ['### Earlier runs of this job', 'h'],
+    ['orders 49.05 MiB -> peak memory 668 MiB', ''],
+    ['### Options', 'h'],
+    ['memory: 256Mi, 384Mi, 512Mi, 768Mi, 1Gi, ...', ''],
+  ];
+  const lineSpan = (t, c, op) => `<span class="ln" style="opacity:${op.toFixed(3)};${c === 'c' ? 'color:#6f6a8c;font-style:italic' : c === 'h' ? 'color:#c39bff;font-weight:700' : ''}">${esc(t)}</span>`;
+  S.readers = {
+    cam: () => ({ from: { fx: -420, fy: -40, z: 170, rx: 4, ry: 14, rz: 0 }, to: { fx: 380, fy: 0, z: 160, rx: 2, ry: -12, rz: 0 } }),
+    T: { l: 0.4, r: b(5) },
+    plan() {
+      const T = this.T, sfx = [{ t: 0.05, type: 'line' }, { t: T.l, type: 'blip', v: 0.3 }];
+      for (let i = 0; i < TREE_FEATS.length; i += 2) sfx.push({ t: T.l + 0.2 + i * 0.09, type: 'tick', v: 0.4 + i / 40 });
+      sfx.push({ t: T.r, type: 'whooshUp' }, { t: T.r, type: 'blip', v: 0.7 });
+      for (let i = 0; i < LM_PROMPT.length; i += 2) sfx.push({ t: T.r + 0.2 + i * 0.09, type: 'line' });
+      return { sfx };
+    },
+    build(ctx) {
+      ctx.screen.innerHTML = `<div class="win"><div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">RightSize Bench · what the models read</span></div></div>
+        <div class="hd2" style="top:76px">Two kinds of model</div>
+        <div class="hd3" style="top:140px">trained on the benchmark, reading the same pod before it starts</div>
+        <div class="pane pl" style="left:44px;width:766px"><div class="ph" style="color:#c39bff">QUANTILE TREES <small>gradient-boosted · 209 numeric features</small></div><div class="pc" style="font-size:20px"></div></div>
+        <div class="pane pr2" style="left:838px;width:766px"><div class="ph" style="color:#6ea8ff">1.7B DECISION MODEL <small>Qwen3-1.7B · reads the code as text</small></div><div class="pc" style="font-size:20px"></div></div>`;
+      const q = (s) => ctx.screen.querySelector(s);
+      return { pl: q('.pl .pc'), pr: q('.pr2 .pc'), paneR: q('.pr2') };
+    },
+    update(st, ctx) {
+      const lt = ctx.lt, T = this.T;
+      st.pl.innerHTML = TREE_FEATS.map(([t, c], i) => lineSpan(t, c, eOutC(seg(lt, T.l + 0.2 + i * 0.09, T.l + 0.35 + i * 0.09)))).join('');
+      st.pr.innerHTML = LM_PROMPT.map(([t, c], i) => lineSpan(t, c, eOutC(seg(lt, T.r + 0.2 + i * 0.09, T.r + 0.35 + i * 0.09)))).join('');
+      st.paneR.style.opacity = (0.25 + 0.75 * seg(lt, T.r - 0.15, T.r + 0.1)).toFixed(3);
+    },
+  };
+
+  // the two sources, as a strip over the distributions (dists and lock in the bench cut)
+  function sourcesStrip(ctx, top) {
+    const d = document.createElement('div');
+    d.style.cssText = `position:absolute;left:40px;right:40px;top:${top}px;height:300px`;
+    const card = (x, w, col, t, s) => `<div class="src" style="position:absolute;left:${x}px;top:0;width:${w}px;height:150px;border-radius:14px;padding:22px 26px;background:rgba(255,255,255,.04);border:1px solid ${col}"><div style="font:700 21px var(--sans);letter-spacing:.2em;color:${col}">${t}</div><div style="margin-top:12px;font:500 24px/1.4 var(--mono);color:#e6e3f2">${s}</div></div>`;
+    d.innerHTML = card(0, 690, 'rgba(195,155,255,.8)', 'QUANTILE TREES', '209 numeric features<br><span style="color:#8f8aa8">19 quantiles per axis → a CDF</span>')
+      + card(878, 690, 'rgba(110,168,255,.8)', '1.7B DECISION MODEL', 'the code, the spec, the history<br><span style="color:#8f8aa8">3 pointer heads · one forward pass</span>')
+      + `<div class="plus" style="position:absolute;left:690px;width:188px;top:44px;text-align:center;font:800 48px var(--sans);color:#8f8aa8">or</div>`
+      + `<div class="out" style="position:absolute;left:0;right:0;top:172px;text-align:center;font:600 25px var(--mono);color:#3ddc97">↓  the same calibrated P(cell) on every axis  ↓</div>`
+      + `<div class="pool" style="position:absolute;left:0;right:0;top:218px;text-align:center;font:500 22px var(--mono);color:#a7a1c2">or pool them: p ∝ p_trees^w · p_LM^(1−w)</div>`;
+    ctx.screen.appendChild(d);
+    const q = (s) => d.querySelectorAll(s);
+    return { srcs: [...q('.src')], plus: d.querySelector('.plus'), out: d.querySelector('.out'), pool: d.querySelector('.pool') };
+  }
+  function stripUpdate(S2, lt, t) {
+    S2.srcs.forEach((el, i) => { const e = eOutBack(seg(lt, t[i], t[i] + 0.3)); el.style.opacity = clamp(e * 1.4).toFixed(3); el.style.transform = `translateY(${(30 * (1 - e)).toFixed(1)}px)`; });
+    S2.plus.style.opacity = seg(lt, t[1], t[1] + 0.2).toFixed(2);
+    S2.out.style.opacity = seg(lt, t[2], t[2] + 0.3).toFixed(2);
+    S2.pool.style.opacity = seg(lt, t[3], t[3] + 0.3).toFixed(2);
+  }
+  S.dists = {
+    cam: () => ({ from: { fx: -100, fy: -300, z: 200, rx: 8, ry: 10, rz: 0 }, to: { fx: 20, fy: 140, z: 110, rx: -2, ry: -6, rz: 0 } }),
+    T: { a: 0.2, bb: b(1.2), out: b(2.5), g0: b(4), g1: b(8), s0: b(8.5), s1: b(12.5), pool: b(9) },
+    plan() {
+      const T = this.T, sfx = [{ t: T.a, type: 'blip', v: 0.4 }, { t: T.bb, type: 'blip', v: 0.7 }, { t: T.out, type: 'line' }];
+      for (let k = 0; k < 17; k++) sfx.push({ t: lerp(T.g0, T.g1, k / 17), type: 'tick', v: 0.3 + k / 30 });
+      sfx.push({ t: T.s0, type: 'sweep', d: T.s1 - T.s0 });
+      return { sfx };
+    },
+    build(ctx) {
+      ctx.screen.innerHTML = `<div class="win"><div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">RightSize Bench · one pod, three axes</span></div></div>`;
+      const st = sourcesStrip(ctx, 84);
+      st.dm = distBuild(ctx.screen, 60, 470, 560, 490, 'MEMORY', MEM, P_MEM, [0, 2, 4, 6, 10, 16], true);
+      st.dc = distBuild(ctx.screen, 690, 470, 450, 490, 'CPU', CPU, P_CPU, [0, 3, 7, 11, 15], false);
+      st.dg = distBuild(ctx.screen, 1210, 470, 380, 490, 'GPU', GPU, P_GPU, [0, 11, 17], false);
+      return st;
+    },
+    update(st, ctx) {
+      const lt = ctx.lt, T = this.T;
+      stripUpdate(st, lt, [T.a, T.bb, T.out, T.pool]);
+      const grow = lt < T.g0 ? 0 : seg(lt, T.g0, T.g1);
+      [st.dm, st.dc, st.dg].forEach((D, i) => { D.d.style.opacity = eOutC(seg(lt, T.out, T.out + 0.3)).toFixed(3); distUpdate(D, lt, grow, -1, i === 0 ? seg(lt, T.s0, T.s1) : 0, i * 7 + 1); D.pick.textContent = ''; });
     },
   };
 

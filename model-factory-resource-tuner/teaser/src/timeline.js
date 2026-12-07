@@ -8,7 +8,7 @@
 
   // [shot, startBar, lengthBars, params]
   const CUTS = {
-    // The RightSize Bench cut (round 9): about the benchmark and the decision model; rightsizer only as the
+    // The RightSize Bench cut (round 9): about the benchmark and the models trained on it (round 12: trees + 1.7B side by side); rightsizer only as the
     // interface, near the end. 59 bars = 110.625 s. Built to out/rightsize-bench-teaser.mp4 (see build.sh).
     '110': {
       bars: 59,
@@ -24,9 +24,9 @@
         ['twins', 15, 2.5, { hud: 'RIGHTSIZE BENCH' }],
         ['measure', 17.5, 2.5, { hud: 'RIGHTSIZE BENCH' }],
         ['score', 20, 4, { hud: 'RIGHTSIZE BENCH · SCORING' }],
-        ['code', 24, 4, { hud: 'DECISION MODEL', slow: true, lower: 'It reads what a scheduler sees, before the pod starts.' }],
-        ['model', 28, 4, { hud: 'DECISION MODEL', slow: true, lower: 'One forward pass: a distribution over every memory, CPU and GPU option.', lowerEnd: 4.45 }],
-        ['lock', 32, 4, { hud: 'DECISION MODEL', cap: true }],
+        ['readers', 24, 4, { hud: 'MODELS', lower: 'Both read what a scheduler sees, before the pod starts.' }],
+        ['dists', 28, 4, { hud: 'MODELS', lower: 'Each gives a distribution over every memory, CPU and GPU option.', lowerEnd: 3.9 }],
+        ['lock', 32, 4, { hud: 'MODELS · READ-OUT', cap: true, two: true }],
         ['res1', 36, 4, { hud: 'RESULTS' }],
         ['k8s3', 40, 4, { hud: 'RESULTS · K8S-3' }],
         ['res3', 44, 4, { hud: 'RESULTS · PRIVATE HOLDOUT' }],

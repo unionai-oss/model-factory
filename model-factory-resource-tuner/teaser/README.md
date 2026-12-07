@@ -3,15 +3,17 @@
 Three generated teaser cuts:
 
 - **`out/rightsize-bench-teaser.mp4`** (cut `110`, 110.6 s): about RightSize Bench and
-  the 1.7B decision model. The problem, the benchmark (families, Job/Flyte twins,
-  measured runs, how a request is scored), the model (what it reads, its three
-  distributions, the expected-cost read-out), three results, then `rightsizer` as the
-  interface to use it, and an end card. Poster: `out/rightsize-bench-teaser-poster.png`.
+  the models trained on it. The problem, the benchmark (families, Job/Flyte twins,
+  measured runs, how a request is scored), the two kinds of model side by side
+  (quantile trees reading 209 numeric features, the 1.7B decision model reading the
+  code), the calibrated per-axis distributions either one gives, the one expected-cost
+  read-out that turns either (or their pool) into a request, three results, then
+  `rightsizer` as the interface to use them, and an end card. Poster: `out/rightsize-bench-teaser-poster.png`.
 - `out/rightsizer-teaser-30s.mp4`, `out/rightsizer-teaser-60s.mp4` (cuts `30`, `60`):
   the earlier cuts about the model used on its own or through `rightsizer`.
 
 All are 1080p30, H.264 + AAC, about -14 LUFS, with a poster PNG each. `process/` has
-the ideation, storyboards, critiques and checks (09–11 are the bench cut).
+the ideation, storyboards, critiques and checks (09–12 are the bench cut; 12 is the two-models revision).
 
 Everything is generated: the scenes are HTML/CSS rendered frame by frame in
 headless Chromium, and the music and SFX are synthesized in numpy. There are
@@ -60,13 +62,17 @@ loudness-normalized), `render.js` (frames), then ffmpeg (encode, mux, poster).
   `rs.flyte.RightsizedEnvironment`, `with_runcontext(rightsize=...)`, the
   `[estimator.members]` config) come from its spec, and the end cards say "design
   preview". The Hugging Face Hub repos (`unionai/rightsize-bench`,
-  `unionai/rightsize-decision-qwen3-1.7b`) are staged, not yet public; the bench end card
+  `unionai/rightsize-trees`, `unionai/rightsize-decision-qwen3-1.7b`) are staged, not yet public; the bench end card
   says so.
 - Illustrative, not results: the `kubectl` pod table, the 64Gi-vs-2–6Gi memory chart,
-  the model's three distributions and its 768Mi / 1 CPU / no GPU pick (the pick is
+  the three per-axis distributions and the 768Mi / 1 CPU / no GPU pick (the pick is
   computed from the shown distribution by expected cost, with an OOM retried at double),
   the scoring shot (one measured trace; 512Mi fails at the peak, 8Gi idles, 768Mi is
   the cheapest; the cost bars are proportions chosen to be consistent with the paper's
   pricing, with no numbers on them), and the `rsz` outputs (version, decision id, audit
   rows, PR). The model shots' inputs (15.48 MiB / 9.43 MiB, an earlier run at 49.05 MiB
-  peaking at 668 MiB) are the paper's example prompt.
+  peaking at 668 MiB) are the paper's example prompt. The trees pane's feature names and
+  values are illustrative too: the group counts (27 inputs/history, 173 code tokens,
+  4 CUDA + 5 pod-spec flags) are the paper's, the values are derived from the same
+  example prompt (24.91 MiB = 15.48 + 9.43, 712,510 rows = 632,510 + 80,000), and the
+  names are written for the shot, not read from the feature table.
