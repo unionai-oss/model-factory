@@ -401,14 +401,15 @@ def build(ev):
             r = hz(root, ROOT_OCT[root])
             cut_tail = (kind in ("riser", "fill")) and last  # the one-beat hole before a drop
             # ---- drums ----
-            if kind in ("groove", "drop"):
+            if kind in ("groove", "drop", "verse"):
+                # verse: a lighter groove for long explanatory stretches (softer backbeat and hats, darker reese)
                 for k in range(4):
                     kicks.append(tb + k * BEAT)
                 for k in (1, 3):
-                    drums.add(tb + k * BEAT, C, 0.6 if kind == "drop" else 0.45, 0.05)
+                    drums.add(tb + k * BEAT, C, {"drop": 0.6, "groove": 0.45, "verse": 0.3}[kind], 0.05)
                 for k in range(16):
                     acc = k % 4 == 2
-                    drums.add(tb + k * S16, HO if acc else HC, (0.3 if acc else 0.2) * (1 if kind == "drop" else 0.75), -0.25 if k % 2 else 0.25)
+                    drums.add(tb + k * S16, HO if acc else HC, (0.3 if acc else 0.2) * {"drop": 1, "groove": 0.75, "verse": 0.55}[kind], -0.25 if k % 2 else 0.25)
                 if kind == "drop" and bar_index % 2 == 1:
                     drums.add(tb + 3.75 * BEAT, CL, 0.5, 0.4)
             elif kind == "half":
@@ -436,26 +437,30 @@ def build(ev):
                     drums.add(tb + k * BEAT / 2, HC, 0.08, -0.3)
                 if b == bars - 1:
                     drums.add(tb + 3.5 * BEAT, CL, 0.3, 0.3)
-            elif kind == "outro" and b == 0:
+            elif kind in ("outro", "coda") and b == 0:
                 kicks.append(tb)
                 drums.add(tb, CR, 0.8)
+            # coda: a long end-card tail that decays bar by bar (pads, drone, rain, a sparse arp)
+            decay = (1 - b / bars) ** 1.3 if kind == "coda" else 1.0
             if kind == "drop" and b == 0:
                 drums.add(tb, CR, 0.7)
             # ---- bass: sub everywhere, rolling reese 16ths when the groove is on ----
-            if kind != "outro":
+            if kind == "coda" and b > 1:
+                pass
+            elif kind != "outro":
                 sub = np.sin(2 * np.pi * r * t_(BAR)) * np.clip(t_(BAR) / 0.01, 0, 1) * np.clip((BAR - t_(BAR)) / 0.02, 0, 1)
-                g = {"intro": 0.3, "break": 0.45, "half": 0.45, "build": 0.45}.get(kind, 0.5)
+                g = {"intro": 0.3, "break": 0.45, "half": 0.45, "build": 0.45, "coda": 0.4}.get(kind, 0.5) * decay
                 if not cut_tail:
                     bass.add(tb, sub, g)
-            if kind in ("groove", "drop") or (kind == "riser" and not last):
+            if kind in ("groove", "drop", "verse") or (kind == "riser" and not last):
                 for k in range(16):
                     f = r * (4 if BASS_PAT[k] else 2)
                     x = bass_note(f, S16 * 0.92, k % 4 == 0, kind == "drop")
-                    bass.add(tb + k * S16, x, 0.34 if kind == "drop" else 0.28)
-            if kind in ("intro", "half", "build", "break"):
-                bass.add(tb, drone(r * 2, BAR + 0.05), {"intro": 0.35, "break": 0.3}.get(kind, 0.3))
-            if kind in ("intro", "break", "half"):
-                fx.add(tb, rain(BAR), 0.6)
+                    bass.add(tb + k * S16, x, {"drop": 0.34, "verse": 0.2}.get(kind, 0.28))
+            if kind in ("intro", "half", "build", "break", "coda"):
+                bass.add(tb, drone(r * 2, BAR + 0.05), {"intro": 0.35, "break": 0.3}.get(kind, 0.3) * decay)
+            if kind in ("intro", "break", "half", "coda"):
+                fx.add(tb, rain(BAR), 0.6 * decay)
             # ---- pads ----
             if kind != "outro" or b == 0:
                 pad_d = BAR * (2.5 if kind == "outro" else 1.0) + 0.03
@@ -463,21 +468,23 @@ def build(ev):
                 fade = np.clip(t_(pad_d) / 0.04, 0, 1) * np.clip((pad_d - t_(pad_d)) / 0.03, 0, 1)
                 if kind == "outro":
                     fade *= np.exp(-t_(pad_d) / 1.6)
-                g = {"intro": 0.45, "break": 0.5, "drop": 0.42, "outro": 0.55}.get(kind, 0.38)
+                g = {"intro": 0.45, "break": 0.5, "drop": 0.42, "outro": 0.55, "coda": 0.55}.get(kind, 0.38) * decay
+                if kind == "coda" and b == bars - 1:
+                    fade *= np.exp(-t_(pad_d) / 1.2)
                 if cut_tail:
                     x = x[: int((BAR - BEAT / 2) * SR)]
                     fade = fade[: len(x)]
                 music.add(tb, x * fade, g)
             # ---- arp: 16ths over harmonic-minor chord tones ----
-            if kind in ("drop", "groove", "break", "riser", "half"):
+            if kind in ("drop", "groove", "verse", "break", "riser", "half") or (kind == "coda" and b < bars - 1):
                 tones = [hz(nm, o) for nm, o in ARP[root]]
                 pattern = [0, 2, 1, 3, 2, 0, 3, 1, 0, 2, 1, 3, 2, 3, 1, 2]
-                gain = {"drop": 0.2, "groove": 0.13, "break": 0.15, "riser": 0.12, "half": 0.1}[kind]
+                gain = {"drop": 0.2, "groove": 0.13, "verse": 0.11, "break": 0.15, "riser": 0.12, "half": 0.1, "coda": 0.11}[kind] * decay
                 for k in range(16):
                     tt = tb + k * S16
                     if cut_tail and tt >= tb + BAR - BEAT / 2:
                         break
-                    if kind == "half" and k % 2:
+                    if kind in ("half", "coda") and k % 2:
                         continue
                     music.add(tt, pluck(tones[pattern[k]]), gain, 0.3 if k % 2 else -0.3)
             # ---- drop lead riff ----
@@ -493,8 +500,8 @@ def build(ev):
             fx.add(s["start"], riser(BAR) * 0.6, 0.35)
             cut_curve.append((s["start"], s["end"], 500, 1800))
         else:
-            f = {"intro": 380, "half": 700, "groove": 1400, "drop": 4200, "break": 900, "outro": 2200}[kind]
-            f1 = 350 if kind == "outro" else (1000 if kind == "intro" else f)
+            f = {"intro": 380, "half": 700, "groove": 1400, "verse": 1000, "drop": 4200, "break": 900, "outro": 2200, "coda": 1800}[kind]
+            f1 = 350 if kind in ("outro", "coda") else (1000 if kind == "intro" else f)
             cut_curve.append((s["start"], s["end"], f, f1))
 
     for k in kicks:

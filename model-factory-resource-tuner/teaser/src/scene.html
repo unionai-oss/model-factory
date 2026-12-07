@@ -131,6 +131,44 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .pill { padding: 20px 32px; border-radius: 16px; font: 500 32px var(--mono); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #fff; }
 .pill .ps { color: var(--mint); }
 .fine { margin-top: 44px; font: 500 26px var(--sans); color: #8a84a6; letter-spacing: .04em; }
+
+/* ---------- RightSize Bench cut ---------- */
+.lower { position: absolute; left: 0; right: 0; bottom: 0; height: 270px; pointer-events: none; }
+.lower .band { position: absolute; inset: 0; background: linear-gradient(180deg, transparent, rgba(5,3,12,.86) 58%); }
+.lower .txt { position: absolute; left: 0; right: 0; bottom: 80px; text-align: center; font: 700 46px var(--sans); color: #f1ecff; letter-spacing: -0.01em; text-shadow: 0 2px 24px rgba(0,0,0,.7); }
+.fam { position: absolute; left: 70px; right: 70px; display: flex; flex-wrap: wrap; gap: 12px 12px; }
+.fam span { padding: 8px 15px; border-radius: 10px; font: 400 21px/1.3 var(--mono); color: #e6e3f2; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
+.fam span.m { border-color: rgba(180,140,255,.55); background: rgba(138,79,211,.14); }
+.fam span.c { border-color: rgba(110,168,255,.55); background: rgba(50,108,229,.14); }
+.fam span.g { border-color: rgba(255,181,71,.55); background: rgba(255,181,71,.10); }
+.fam span.n { border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.10); color: #d8fff0; }
+.hd2 { position: absolute; left: 70px; font: 800 50px var(--sans); letter-spacing: -0.02em; color: #fff; white-space: nowrap; }
+.hd3 { position: absolute; left: 70px; font: 500 26px var(--sans); color: var(--mute); white-space: nowrap; }
+.legend { position: absolute; right: 70px; font: 600 20px var(--sans); color: var(--mute); letter-spacing: .08em; display: flex; gap: 22px; align-items: center; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
+.pane { position: absolute; top: 210px; bottom: 96px; border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.09); overflow: hidden; }
+.pane .ph { height: 58px; display: flex; align-items: center; gap: 14px; padding: 0 22px; border-bottom: 1px solid rgba(255,255,255,.07); font: 700 19px var(--sans); letter-spacing: .16em; }
+.pane .ph small { font: 500 19px var(--mono); letter-spacing: 0; color: var(--mute); }
+.pane .pc { padding: 16px 0 0; font: 400 21px/1.62 var(--mono); white-space: pre; color: #e6e3f2; }
+.pane .pc .ln { padding-left: 22px; }
+.costrow { position: absolute; left: 1010px; width: 580px; }
+.costrow .nm { font: 700 26px var(--mono); color: #fff; }
+.costrow .ds { font: 500 21px var(--sans); color: var(--mute); margin-top: 4px; white-space: nowrap; }
+.costrow .bar { position: relative; height: 30px; margin-top: 12px; display: flex; gap: 3px; }
+.costrow .bar div { height: 100%; border-radius: 6px; }
+.formula { position: absolute; left: 1010px; width: 580px; top: 740px; padding: 20px 26px; border-radius: 16px; background: rgba(23,17,44,.92); border: 1px solid rgba(61,220,151,.55); box-shadow: 0 0 40px rgba(61,220,151,.22); }
+.formula .f { font: 700 32px var(--mono); color: #fff; white-space: nowrap; }
+.formula .f b { color: var(--mint); }
+.formula .s { font: 500 20px var(--sans); color: var(--mute); margin-top: 8px; }
+.delta { position: absolute; left: 90px; right: 90px; height: 190px; border-top: 1px solid rgba(255,255,255,.08); }
+.delta .nm { position: absolute; left: 0; top: 46px; font: 700 40px var(--sans); color: #fff; }
+.delta .ds { position: absolute; left: 0; top: 104px; font: 500 25px var(--sans); color: var(--mute); }
+.delta .v { position: absolute; right: 0; top: 22px; font: 800 130px/1 var(--sans); letter-spacing: -0.04em; color: var(--mint); text-shadow: 0 0 30px rgba(61,220,151,.45); }
+.delta .v small { font: 700 34px var(--sans); letter-spacing: 0; color: #9fe9c8; margin-left: 14px; text-shadow: none; }
+.epills { display: flex; gap: 22px; margin-top: 54px; }
+.epill { padding: 16px 26px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); }
+.epill small { display: block; font: 700 17px var(--sans); letter-spacing: .26em; color: var(--purple2); margin-bottom: 6px; }
+.epill span { font: 500 27px var(--mono); color: #fff; white-space: nowrap; }
 </style>
 </head>
 <body>

@@ -8,6 +8,39 @@
 
   // [shot, startBar, lengthBars, params]
   const CUTS = {
+    // The RightSize Bench cut (round 9): about the benchmark and the decision model; rightsizer only as the
+    // interface, near the end. 59 bars = 110.625 s. Built to out/rightsize-bench-teaser.mp4 (see build.sh).
+    '110': {
+      bars: 59,
+      mono: 'Menlo, monospace', // system font; no SF Mono from Terminal.app in this cut
+      steady: true, // no kick-synced camera/leak pulse, no looping shimmer on the distributions
+      shots: [
+        ['kubectl', 0, 2, {}],
+        ['oomTitle', 2, 1.5, {}],
+        ['idle', 3.5, 2.5, { slow: true }],
+        ['asks', 6, 2, {}],
+        ['benchTitle', 8, 3, {}],
+        ['families', 11, 4, { hud: 'RIGHTSIZE BENCH' }],
+        ['twins', 15, 2.5, { hud: 'RIGHTSIZE BENCH' }],
+        ['measure', 17.5, 2.5, { hud: 'RIGHTSIZE BENCH' }],
+        ['score', 20, 4, { hud: 'RIGHTSIZE BENCH · SCORING' }],
+        ['code', 24, 4, { hud: 'DECISION MODEL', slow: true, lower: 'It reads what a scheduler sees, before the pod starts.' }],
+        ['model', 28, 4, { hud: 'DECISION MODEL', slow: true, lower: 'One forward pass: a distribution over every memory, CPU and GPU option.', lowerEnd: 4.45 }],
+        ['lock', 32, 4, { hud: 'DECISION MODEL', cap: true }],
+        ['res1', 36, 4, { hud: 'RESULTS' }],
+        ['k8s3', 40, 4, { hud: 'RESULTS · K8S-3' }],
+        ['res3', 44, 4, { hud: 'RESULTS · PRIVATE HOLDOUT' }],
+        ['iface', 48, 3, { hud: 'VIA RIGHTSIZER' }],
+        ['flyte', 51, 3, { hud: 'VIA RIGHTSIZER · FLYTE', slow: true }],
+        ['benchEnd', 54, 5, {}],
+      ],
+      captions: [],
+      music: [
+        [0, 4, 'intro'], [4, 2, 'half'], [6, 2, 'build'], [8, 4, 'break'], [12, 12, 'verse'],
+        [24, 4, 'half'], [28, 4, 'riser'], [32, 8, 'drop'], [40, 2, 'break'], [42, 2, 'riser'],
+        [44, 4, 'drop'], [48, 6, 'groove'], [54, 5, 'coda'],
+      ],
+    },
     '60': {
       bars: 32,
       shots: [
@@ -79,7 +112,7 @@
     }));
     const captions = (c.captions || []).map((k) => ({ ...k, start: k.start * BAR, end: k.end * BAR }));
     const music = c.music.map(([b, n, kind]) => ({ start: b * BAR, end: (b + n) * BAR, bar0: b, bars: n, kind }));
-    return { name, duration: c.bars * BAR, bars: c.bars, shots, captions, music };
+    return { name, duration: c.bars * BAR, bars: c.bars, shots, captions, music, mono: c.mono || null, steady: !!c.steady };
   }
 
   // kick-driven pulse for visuals: 1 on each kick, decaying
@@ -88,12 +121,12 @@
     for (const s of tl.music) {
       for (let b = 0; b < s.bars; b++) {
         const t0 = s.start + b * BAR;
-        if (s.kind === 'drop' || s.kind === 'groove') for (let k = 0; k < 4; k++) out.push(t0 + k * BEAT);
+        if (s.kind === 'drop' || s.kind === 'groove' || s.kind === 'verse') for (let k = 0; k < 4; k++) out.push(t0 + k * BEAT);
         if (s.kind === 'half') out.push(t0, t0 + 2 * BEAT);
         if (s.kind === 'build') out.push(t0, t0 + 2 * BEAT);
         if (s.kind === 'riser' && b < s.bars - 1) for (let k = 0; k < 4; k++) out.push(t0 + k * BEAT);
         if (s.kind === 'fill') out.push(t0, t0 + BEAT);
-        if (s.kind === 'outro' && b === 0) out.push(t0);
+        if ((s.kind === 'outro' || s.kind === 'coda') && b === 0) out.push(t0);
       }
     }
     return out;

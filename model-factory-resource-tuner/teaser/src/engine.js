@@ -38,7 +38,11 @@
 
   window.setup = (cutName) => {
     TLc = TL.cut(cutName);
-    kicks = TL.kickTimes(TLc);
+    // steady cuts: no kick pulse (camera scale bump, leak flicker) and no looping bar shimmer
+    kicks = TLc.steady ? [] : TL.kickTimes(TLc);
+    SC.OPT.shimmer = TLc.steady ? 0 : 1;
+    // per-cut monospace font (the bench cut uses Menlo instead of SF Mono)
+    if (TLc.mono) document.documentElement.style.setProperty('--mono', TLc.mono);
     cap.innerHTML = '';
     capEls = TLc.captions.map((c) => {
       const lines = c.text.split('|');
@@ -66,7 +70,14 @@
     const ctx = { screen, kin, p, lt, dur: t0 + sh.dur, dim: 0, stageBlur: 0, shake: 0, tint: null, fadeOut: 0 };
     if (cur.idx !== i) {
       screen.innerHTML = ''; kin.innerHTML = '';
-      cur = { idx: i, st: def.build(ctx) };
+      cur = { idx: i, st: def.build(ctx), lower: null };
+      if (p.lower) {
+        const d = document.createElement('div');
+        d.className = 'lower';
+        d.innerHTML = `<div class="band"></div><div class="txt">${p.lower}</div>`;
+        kin.appendChild(d);
+        cur.lower = d;
+      }
     }
     def.update(cur.st, ctx);
 
@@ -110,9 +121,17 @@
     leak.style.opacity = (0.16 + 0.4 * spike + 0.07 * pulse).toFixed(3);
 
     let fl = 0;
-    if ((sh.shot === 'lock' && !p.own && !p.montage) || sh.shot === 'end') fl = 0.8 * Math.exp(-lt0 / 0.05);
+    if ((sh.shot === 'lock' && !p.own && !p.montage) || sh.shot === 'end' || sh.shot === 'benchEnd' || sh.shot === 'benchTitle') fl = 0.8 * Math.exp(-lt0 / 0.05);
     else if (p.montage) fl = 0.35 * Math.exp(-lt0 / 0.04);
     flash.style.opacity = fl.toFixed(3);
+
+    // lower third: fades in after the whip, out just before the cut
+    if (cur.lower) {
+      const le = p.lowerEnd !== undefined ? p.lowerEnd : sh.dur;
+      const e = eOutExpo(seg(lt0, 0.35, 0.85)), o = 1 - seg(lt0, le - 0.25, le);
+      cur.lower.style.opacity = (e * o).toFixed(3);
+      cur.lower.querySelector('.txt').style.transform = `translateY(${(24 * (1 - e)).toFixed(1)}px)`;
+    }
 
     // HUD
     if (p.hud) { hud.style.display = 'flex'; hud.querySelector('span').textContent = p.hud; hud.style.opacity = (1 - whip * 0.8).toFixed(2); }
