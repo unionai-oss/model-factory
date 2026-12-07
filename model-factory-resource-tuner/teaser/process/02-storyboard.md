@@ -1,6 +1,6 @@
 # Round 2: storyboard (first draft)
 
-Music: original track, **128 BPM, A minor** (i–VI–III–VII: Am–F–C–G, one
+Music (v1; replaced by a darker track, see 08-music-v2.md): original track, **128 BPM, A minor** (i–VI–III–VII: Am–F–C–G, one
 chord per bar). One beat = 0.469 s, one bar = 1.875 s, so **30 s = 16 bars
 and 60 s = 32 bars exactly**: every cut lands on a bar or beat line.
 
