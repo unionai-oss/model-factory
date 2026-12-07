@@ -10,6 +10,7 @@ TikZ diagrams converted from their PDFs with pdftocairo. Their colors are
 mapped to the report's CSS variables, so they follow its light and dark themes.
 """
 import html
+import json
 import os
 import re
 import subprocess
@@ -17,6 +18,9 @@ import sys
 import tempfile
 
 import pypandoc
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import report_data  # noqa: E402
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 STYLE_SRC, OUT = sys.argv[1], sys.argv[2]
@@ -64,8 +68,55 @@ def expand(text):
     return re.sub(r"\\input\{([^}]+)\}", inp, text)
 
 
+#: code listings, set aside before pandoc and put back highlighted (see code_html)
+CODE = []
+#: lstlisting style -> highlighting language (main.tex defines the same styles for the PDF)
+LANG = {"python": "python", "yaml": "yaml", "prompt": "prompt", "pseudo": "pseudo"}
+
+
+def _listing(opts, text):
+    style = re.search(r"(?:style|language)=(\w+)", opts or "")
+    CODE.append((LANG.get(style.group(1).lower(), "text") if style else "text", text.strip("\n")))
+    return f"\n\nXCODEBLOCK{len(CODE) - 1}X\n\n"
+
+
 def verbatim(m):
-    return "\\begin{verbatim}\n" + read(m.group(1)).rstrip() + "\n\\end{verbatim}"
+    return _listing(m.group(1), read(m.group(2)).rstrip())
+
+
+def _pandoc_code(lang, text):
+    """Pandoc's own highlighting (skylighting): the same token classes for every language it knows."""
+    out = pypandoc.convert_text(f"~~~{lang}\n{text}\n~~~\n", "html5", format="markdown")
+    out = re.sub(r'<a href="#cb\d+-\d+" aria-hidden="true" tabindex="-1"></a>', "", out)
+    out = re.sub(r'<span id="cb\d+-\d+">', "<span>", out)
+    out = re.sub(r'\sid="cb\d+"', "", out)
+    return out[out.index("<code"):out.rindex("</code>") + 7]
+
+
+def code_html(lang, text):
+    if lang in ("python", "yaml"):
+        inner = _pandoc_code(lang, text)
+    elif lang == "prompt":  # markdown headings, and the code fences inside the prompt highlighted as code
+        parts, inner, fence = re.split(r"(```\w*\n.*?```)", text, flags=re.S), "", None
+        for part in parts:
+            fence = re.match(r"```(\w*)\n(.*?)```$", part, re.S)
+            if fence and fence.group(1) in ("python", "yaml"):
+                code = _pandoc_code(fence.group(1), fence.group(2).rstrip("\n"))
+                code = re.sub(r"^<code[^>]*>|</code>$", "", code)
+                inner += f'```{fence.group(1)}\n<span class="{fence.group(1)}">{code}</span>\n```'
+            else:
+                inner += re.sub(r"(?m)^(###[^\n]*)$", r'<span class="hd">\1</span>', html.escape(part, quote=False))
+        inner = f"<code>{inner}</code>"
+    elif lang == "pseudo":  # comments and a few control words, as in the PDF
+        lines = []
+        for line in html.escape(text, quote=False).split("\n"):
+            code, _, com = line.partition("#")
+            code = re.sub(r"\b(for|each|in|if|else)\b", r'<span class="kw">\1</span>', code)
+            lines.append(code + (f'<span class="co">#{com}</span>' if _ else ""))
+        inner = "<code>" + "\n".join(lines) + "</code>"
+    else:
+        inner = f"<code>{html.escape(text, quote=False)}</code>"
+    return f'<div class="code-block {lang}" data-lang="{lang}"><pre>{inner}</pre></div>'
 
 
 main = read("main.tex")
@@ -124,8 +175,8 @@ def number_captions(t):
 def simplify(t):
     t = number_captions(t)
     t = re.sub(r"\\cmidrule(\([^)]*\))?\{[^}]*\}", "", t)
-    t = re.sub(r"\\lstinputlisting(?:\[[^\]]*\])?\{([^}]+)\}", verbatim, t)
-    t = t.replace("\\begin{lstlisting}", "\\begin{verbatim}").replace("\\end{lstlisting}", "\\end{verbatim}")
+    t = re.sub(r"\\lstinputlisting(?:\[([^\]]*)\])?\{([^}]+)\}", verbatim, t)
+    t = re.sub(r"\\begin\{lstlisting\}(?:\[([^\]]*)\])?\n(.*?)\\end\{lstlisting\}", lambda m: _listing(m.group(1), m.group(2)), t, flags=re.S)
     t = unwrap(t, "\\resizebox{\\linewidth}{!}{")
     t = re.sub(r"\\(C|c)ref\{([^}]+)\}", cref, t)
     t = re.sub(r"\\citep\{([^}]+)\}", citep, t)
@@ -174,10 +225,21 @@ def scope_ids(svg, prefix):
     return svg
 
 
+def mark_flows(svg):
+    """TikZ connectors (two-point, unfilled, muted strokes) get class="flow" so the page can animate them."""
+    def sub(m):
+        tag = m.group(0)
+        if re.search(r'd="M [-\d.]+ [-\d.]+ L [-\d.]+ [-\d.]+ ?"', tag) and "var(--muted)" in tag:
+            return tag.replace("<path ", '<path class="flow" ', 1)
+        return tag
+    return re.sub(r'<path fill="none"[^>]*>', sub, svg)
+
+
 def svg_for(path, n):
     """path: figures/fig_x.pdf (a chart: its .svg) or figures/diagrams/x.pdf (converted)."""
     svg_path = os.path.join(HERE, path[:-4] + ".svg")
-    if "/diagrams/" in path or not os.path.exists(svg_path):
+    diagram = "/diagrams/" in path or not os.path.exists(svg_path)
+    if diagram:
         out = os.path.join(tempfile.mkdtemp(), "d.svg")
         subprocess.run(["pdftocairo", "-svg", os.path.join(HERE, path), out], check=True)
         svg_path = out
@@ -185,8 +247,23 @@ def svg_for(path, n):
     svg = svg[svg.index("<svg"):]
     svg = re.sub(r'<svg([^>]*?)\swidth="[^"]*"', r"<svg\1", svg, count=1)
     svg = re.sub(r'<svg([^>]*?)\sheight="[^"]*"', r"<svg\1", svg, count=1)
+    if diagram:
+        # natural size: 1pt = 4/3 px; let it grow to 1.25x on a wide column, never more
+        vb = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', svg)
+        style = f' style="--natural: {float(vb.group(1)) * 4 / 3 * 1.25:.0f}px"' if vb else ""
+        svg = svg.replace("<svg", f'<svg class="fig diagram"{style} role="img"', 1)
+        return mark_flows(scope_ids(tokenize(svg), f"f{n}-"))
     svg = svg.replace("<svg", '<svg class="fig" role="img"', 1)
     return scope_ids(tokenize(svg), f"f{n}-")
+
+
+def chart_for(path, n):
+    """A chart the page draws from its numbers (scripts/report.js); the matplotlib SVG stays as the no-script fallback."""
+    name = os.path.basename(path)[:-4]
+    data = json.dumps(report_data.CHARTS[name](), ensure_ascii=False).replace("</", "<\\/")
+    return (f'<div class="chart" data-chart="{name}" id="chart-{name}">'
+            f'<script type="application/json">{data}</script>'
+            f'<div class="chart-fallback">{svg_for(path, n)}</div></div>')
 
 
 _n = [0]
@@ -194,6 +271,8 @@ _n = [0]
 
 def inline(m):
     _n[0] += 1
+    if os.path.basename(m.group(1))[:-4] in report_data.CHARTS:
+        return chart_for(m.group(1), _n[0])
     return svg_for(m.group(1), _n[0])
 
 
@@ -201,8 +280,11 @@ body_html = re.sub(r'<img src="(figures/[^"]+\.pdf)"[^>]*/?>', inline, body_html
 body_html = re.sub(r'<embed src="(figures/[^"]+\.pdf)"[^>]*/?>', inline, body_html)
 
 # ── house styling ───────────────────────────────────────────────────────
-body_html = body_html.replace("<table>", '<div class="table-wrap"><table class="num">').replace("</table>", "</table></div>")
+# every table scrolls inside its own wrapper (some carry attributes, e.g. a width from \resizebox)
+body_html = re.sub(r"<table(?:\s[^>]*)?>", '<div class="table-wrap"><table class="num">', body_html).replace("</table>", "</table></div>")
 body_html = body_html.replace("<pre>", '<pre class="block">')
+body_html = re.sub(r"<p>\s*XCODEBLOCK(\d+)X\s*</p>", lambda m: code_html(*CODE[int(m.group(1))]), body_html)
+assert "XCODEBLOCK" not in body_html, "a code listing was not put back"
 body_html = re.sub(r'<section id="([^"]+)" class="level1">', r'<section id="\1" class="level1">', body_html)
 refs = re.findall(r"\\bibitem\[[^\]]*\]\{([^}]+)\}(.*?)(?=\\bibitem|\\end\{thebibliography\})", read("main.bbl"), re.S)
 ref_items = []
@@ -232,25 +314,30 @@ h2 { margin-top: 6px; }
 figure { margin: 0; display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; min-width: 0; }
 figcaption { font-size: 13px; color: var(--muted); }
 figure pre.block { font-size: 11.5px; }
-svg.fig { width: 100%; height: auto; display: block; }
-:root { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #6250d6; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #9085e9; } }
-:root[data-theme="dark"] { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #9085e9; }
 svg.fig text { font-family: var(--font-body); fill: var(--ink); }
 ol.refs { font-size: 14px; max-width: none; }
 math { font-size: 1.05em; }
 .displaymath, math[display="block"] { overflow-x: auto; max-width: 100%; }
 p { max-width: 72ch; }
-</style>""")
+""" + read("scripts/report.css") + "</style>")
 head = src[:src.index("<style>")].replace("<title>RightSize Bench K8s</title>", "<title>RightSize Bench K8s</title>")
+# apply a stored theme before first paint (the toggle in report.js writes it)
+head += ("<script>try{var t=localStorage.getItem('rsb-theme');if(t==='dark'||t==='light')"
+         "document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>\n")
+SCRIPTS = "<script>" + read("scripts/report.js") + "</script>\n<script>" + read("scripts/model_widget.js") + "</script>"
+TOOLBAR = """<div class="toolbar">
+  <button type="button" class="model-btn" data-open-model aria-label="How the model works" aria-haspopup="dialog" aria-controls="model-drawer"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="9" width="3" height="5.5" rx="1" fill="currentColor"/><rect x="6.5" y="3" width="3" height="11.5" rx="1" fill="currentColor"/><rect x="11.5" y="6.5" width="3" height="8" rx="1" fill="currentColor"/></svg><span>How the model works</span></button>
+  <button type="button" id="theme-btn" onclick="rsbToggleTheme()" aria-label="Switch theme"><svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 16 16" aria-hidden="true" style="display:none"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.8M8 13.2V15M1 8h1.8M13.2 8H15M3 3l1.3 1.3M11.7 11.7 13 13M3 13l1.3-1.3M11.7 4.3 13 3"/></g></svg><span class="tl">Dark</span></button>
+</div>"""
 _m = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}", read("generated/num_main.tex")))
 FACT_TEST, FACT_UNSEEN = _m["rTestPoolDec"], _m["rUnseenSized"]
 page = f"""{head}{style}
 
+{TOOLBAR}
 <div class="wrap">
   <header>
     <div class="eyebrow">Union model factory · resource right-sizing · round 24 · November 2026</div>
-    <h1>RightSize Bench: learning Kubernetes resource requests from code</h1>
+    <h1>RightSize Bench: <span class="sub">learning Kubernetes resource requests from code</span></h1>
     <p class="lede">How much memory, CPU and GPU should a batch pod ask for before it runs? We measured 32,082 runs of
     33 families of Python tasks, presented each one as a raw Kubernetes Job and as a Flyte task, checked the labels in
     real pods, and scored each approach by what its requests cost against the cheapest request that would have run.</p>
@@ -270,6 +357,7 @@ page = f"""{head}{style}
     <span>Reproduce: <span class="mono">flyte factory materialize rightsize-k8s-bench rt-k8sbench-leaderboard --partition release=k8s-2 --partition arm=static,rules,rules-sized,gbt-dist,gbt-dist-flyte,gbt-dist-k8s,zeroshot-27b,zeroshot-27b-json,jev-pointer,jev-pointer-flyte,jev-pointer-k8s</span></span>
   </footer>
 </div>
+{SCRIPTS}
 """
 with open(OUT, "w") as f:
     f.write(page)

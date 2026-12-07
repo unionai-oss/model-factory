@@ -1,0 +1,7 @@
+# intermediates: frames, stills, review grabs, audio and event dumps
+out/*
+!out/rightsizer-teaser-30s.mp4
+!out/rightsizer-teaser-60s.mp4
+!out/rightsizer-teaser-30s-poster.png
+!out/rightsizer-teaser-60s-poster.png
+src/node_modules/

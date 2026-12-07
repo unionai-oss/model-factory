@@ -469,13 +469,13 @@ decided. @Fig:twin shows one task written both ways.
 \centering
 \begin{minipage}[t]{0.48\linewidth}
 \textbf{\small Flyte task}
-\lstinputlisting[language=Python]{figures/ex_flyte.py}
+\lstinputlisting[style=python]{figures/ex_flyte.py}
 \textbf{\small Job manifest (boto3-tmpfs)}
-\lstinputlisting{figures/ex_manifest.yaml}
+\lstinputlisting[style=yaml]{figures/ex_manifest.yaml}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.50\linewidth}
 \textbf{\small \code{job.py} (boto3 staging)}
-\lstinputlisting[language=Python]{figures/ex_job.py}
+\lstinputlisting[style=python]{figures/ex_job.py}
 \end{minipage}
 ```
 One RightSizeMem task, as a Flyte task and as a raw Job. The disk staging
@@ -925,7 +925,7 @@ so at most 0.14% of the 16-sample groups on such prompts contain a GPU sample.
 
 ::: figure [tbp] {#alg:grpo}
 ```latex
-\begin{lstlisting}
+\begin{lstlisting}[style=pseudo]
 pi_ref = the supervised model's distributions, computed once before any update
 for each batch of 8 prompts:
     one forward pass -> pi(.|x) on each axis
@@ -2547,9 +2547,9 @@ module in place of `job.py` and the manifest, and reports history peaks with the
 runtime included.
 
 \noindent**\small System**
-\lstinputlisting{figures/prompt_system.txt}
+\lstinputlisting[style=prompt]{figures/prompt_system.txt}
 \noindent**\small User**
-\lstinputlisting{figures/prompt_user.txt}
+\lstinputlisting[style=prompt]{figures/prompt_user.txt}
 
 # Hyperparameters and tuned settings {#app:hyper}
 
