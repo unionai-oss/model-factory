@@ -9,5 +9,6 @@ The probes live in `resource_tuner/bench_all/k8s_probe.py`.
 """
 
 from resource_tuner.bench_all.k8s_probe import (  # noqa: F401
-    staging_probe, train_timing, upload_inputs, validate, validate_pods, validate_shard)
+    duckdb_limit_probe, k8sval3, staging_probe, train_timing, upload_inputs, validate, validate_pods, validate_shard)
+from resource_tuner.bench_all.pod_probe import multi_job_pod  # noqa: F401  (round 25, C-1: rt-k8sval-3)
 from resource_tuner.bench_all.paper import paper_export  # noqa: F401,E402

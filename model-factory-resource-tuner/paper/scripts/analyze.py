@@ -147,6 +147,8 @@ def regret(variant, rs, s="base"):
             "geo_regret": [float(np.exp(x)) - 1 for x in boot(lr, cl)],
             "capped_regret": [x - 1 for x in boot(np.minimum(ratios, 20.0), cl)],
             "first_ok": float(np.mean([raw(r["run_id"], *p[r["run_id"]][:3])[1] == 1 for r in rs])),
+            # exhaust rate: the request ran out of attempts (round 25, B-07)
+            "fail_rate": float(np.mean([raw(r["run_id"], *p[r["run_id"]][:3])[3] for r in rs])),
             "dollar_regret": boot_ratio([c for c, _ in cs], [b for _, b in cs], cl),
             "cost_per_1k": 1000 * float(np.mean([c for c, _ in cs])),
             "oracle_per_1k": 1000 * float(np.mean([b for _, b in cs]))}

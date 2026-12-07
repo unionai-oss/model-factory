@@ -7,30 +7,43 @@ raw Job and a Flyte task, as long as the accounting for the pod's edges is right
 Sibling processes in one pod confirmed the arithmetic. Only per-container cgroups showed where tmpfs pages are
 charged, that the first release's init containers could not hold their inputs, and that the Flyte runtime was less
 than half the size we had assumed. Labels derived this way should be checked against the cgroup, since a second RSS
-measurement repeats the first one's biases.
+measurement repeats the first one's biases. Replaying requests in plain pods showed that this is not only a
+check: \code{ru\_maxrss} itself over-states the cgroup's charge for a third to two fifths of runs, so the next release
+should label from the cgroup peak.
 
 \paragraph{What a model learns from Jobs.}
 A model trained on Jobs reads the manifest. It changes its memory request when the volume medium changes, on first
-runs where nothing else gives the staging away. Flyte tasks add little to that model's accuracy on Jobs, and a
-Flyte-only model transfers poorly; an adapter that applies the accounting helps only when it can also see the run's
-Flyte task. For a team that submits pods both ways, the practical advice is to train on the pods it actually runs.
+runs where nothing else gives the staging away, by exactly the label's change about half the time, and on new code
+it also changes it, on many pods, when it should not. Flyte tasks add little to that model's accuracy on Jobs, and a
+Flyte-only model transfers poorly; an adapter that applies the memory accounting closes part of the gap, and the
+rest is on CPU and GPU, which it does not adapt. For a team that submits pods both ways, the practical advice is to
+train on the pods it actually runs.
 
 \paragraph{Familiar code, new programs and new families.}
 The benchmark separates three levels of novelty, and the models handle them differently. Most familiar-family test
-tasks repeat a training program at a new input size, which every trained approach handles well. New programs from
+tasks repeat a training program at a new input size, which every trained approach handles well, and better than
+copying the request of the same program, except on RightSizeCPU, where copying is as good. New programs from
 familiar families cost the decision model the most and the pooled RL model almost nothing. New families cost every
-approach, and there a rule that reads input sizes and the pod spec is as good as anything we trained. Pooling the
-trees with a language model helps on familiar code and hurts on new families, because the pool's weight is tuned
-on familiar families. A gate can recover the better approach on each split when its detector works, and on this
-benchmark the detector's job is easy. A benchmark with held-out families built only from familiar code tokens
-would test it properly.
+trained approach. Holding out each of the 33 families in turn, a rule that reads input sizes and the pod spec beats
+the trees on most of them, and selecting a learned approach on familiar families is what makes it lose. Against the
+language models, which only seven families can test, the answer turns on the read-out and on the cost model: with
+the read-outs validation chose the rule leads in most of the constant space and in real pods, and with a read-out by
+expected cost the decision model leads in simulation. On seven private families, scored once, tree distributions
+read by expected cost, and a residual on the rule read that way, beat the rule on every family. Pooling the trees with a language model helps on familiar
+code and hurts on new families, because the pool's weight is tuned on familiar families. A gate can recover the
+better approach on each split when its detector works, and on this benchmark the detector's job is easy: it detects
+each family's fingerprint. A benchmark with held-out families built only from familiar code tokens would test it
+properly.
 
 \paragraph{Cost, not accuracy.}
-The read-out that matches labels best is not the one that costs least. Cost-aware decoding over-asks memory on purpose. The
-label itself is not the cheapest request: one CPU cell below the busiest window is often cheaper, which is why
-our first release, scored against the label, reported negative regret. And the ranking on new code flips when
-retries get expensive. A benchmark for this
-decision has to score money, and it has to say what a failure costs.
+The read-out that matches labels best is not the one that costs least. Decoding the same distributions by expected
+cost removes most of the regret on familiar code, and removes the advantage RL training appeared to give; an
+evaluation that compares training methods has to hold the read-out fixed, or optimize it for each. The label itself
+is not the cheapest request: one CPU cell below the busiest window is often cheaper, which is why our first release,
+scored against the label, reported negative regret, though real pods show that the throttling this relies on costs
+more than the fluid model says. And the ranking on new code moves with the price of delay, the cost of a failure,
+the escalation policy and the throttle model. A benchmark for this decision has to score money, say what a failure
+costs, and show which conclusions survive when those prices change.
 
 \section{Limitations}
 \label{sec:limitations}
@@ -41,33 +54,68 @@ random, and runs take seconds to minutes. Several families have only a handful o
 familiar-family test split repeats training code. The seven held-out families were chosen by hand, two of them are
 DuckDB families from different corpora, and only DuckDB is a library the training families never import. The code
 names the family through task names, function names and input schemas; the neutral-name test removes only the
-first. The people who wrote the generators also wrote the tree features and the rules.
+first. The people who wrote the generators also wrote the tree features and the rules. Inputs are random data whose
+compressibility is the same across tasks, which flatters rules that read bytes; a per-task compression factor costs
+the rules' cold start 6--7 points on familiar code and does not reorder the unseen comparison (\cref{sec:res-robust}).
 
 \paragraph{The labels.}
-The \code{ru\_maxrss} floor and memory-mapped inputs make about a third of memory labels one cell larger than needed;
-on tmpfs stagings a mapped input may be counted twice. Process pools are labelled by their largest process, which is
-why two of 100 real pods failed at their label. RightSizeMem has no per-second CPU series, so its throttling is
-modelled from mean cores. The Job labels and the Job history are derived from the workload measurement with the
-same accounting, and were checked on 100 runs in real pods and 176 in one pod; no Flyte pod was run with its limit at
-its label, and GPU runs were not re-measured as Jobs. Most multi-GPU runs were censored because the cluster had no
-capacity for them, single-GPU runs that outgrew a T4 were measured on an L40S, and fits on unmeasured machines are
-modelled, so the GPU labels above a T4 rest partly on the fit model.
+\code{ru\_maxrss} exceeds the container cgroup's charge, so a third to two fifths of the memory labels above the bottom
+cell are at least a cell larger than the cgroup needs, and 43\% of plain pods one cell below their label run
+(\cref{sec:sim2real}); on tmpfs stagings a mapped input may be counted twice. Process pools are labelled by their largest
+process, so their pods fail at the label (two of 100 real pods in the first probe, nine of 225 in the second). DuckDB
+sizes its own memory limit to 80\% of the container's, and spills. RightSizeMem has no per-second CPU series, so its
+throttling is modelled from mean cores, and its CPU label is the noisy part of a re-measure (3.1 regret points of
+test--retest noise, against 0.8 for RightSizeCPU). The Job labels and the Job history are derived from the workload
+measurement with the same accounting, and were checked on 100 runs in real pods, 176 in one pod and 300 more in plain
+pods; no Flyte pod was run with its limit at its label, and GPU runs were not re-measured as Jobs. Most multi-GPU
+runs were censored because the cluster had no capacity for them, single-GPU runs that outgrew a T4 were measured on
+an L40S, and fits on unmeasured machines are modelled, so the GPU labels above a T4 rest partly on the fit model;
+excluding the pods whose label device was modelled lowers every approach's unseen regret by 6--7 points and swaps no
+separable pair.
 
 \paragraph{The evaluation.}
 The cost model uses list prices with no spot discounts or bin-packing, and every approach was tuned at a retry penalty
-of 1; we re-priced fixed requests at other penalties without re-tuning. Generalization to new kinds of code rests on
-seven families, so family-clustered intervals on the unseen split are wide, and the gate's members were chosen with
-those families in view. The RL model's calibration temperature sits at its search bound. We trained three times,
-enough to show that rankings on new code within about ten points are not stable and not enough to bound that
-variation. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.
+of 1. We varied its constants afterwards (\cref{sec:res-robust}), and the unseen ranking between rules-sized and the best
+trained approach moves with the delay price, the escalation policy and the throttle model. The simulator's throttle
+model is optimistic below the busiest window and its failure line is a cell strict for many pods (\cref{sec:sim2real}); a
+recalibrated re-score is pending. The k8s-2 tables and the later analyses use two versions of the scorer that differ
+on GPU pods by up to 0.8 points (\cref{sec:cost}). History in the benchmark is an oracle history; rebuilt from the rules'
+own requests it costs rules-sized about a point, and the language models' self-generated history was not rebuilt.
+Each run is sized afresh, which a deployment that sizes a task once would not do (\cref{sec:problem}). Through k8s-2, the
+Job URIs carried a run index that reveals a failed earlier run for 1.9\% of evaluated Job pods (2.9\% of unseen, 6.4\%
+of unseen GPU pods); later prompts hash it. Generalization to new kinds of code rests on seven families for the
+language models and on 33 for the trees and rules, so family-clustered intervals on the unseen split are wide. The
+unseen split is also a reused holdout: it has been scored in every round since the first RightSize Bench release, and
+several design choices were made after its results were seen, namely the gate's members and its distance signal,
+reading the gate's outer member by decoding, the rules-sized baseline, scoring against the cheapest request rather
+than the label, the history router, and the expected-cost read-out. No interval accounts for that adaptive analysis.
+The private holdout (\cref{sec:res-private}) does for one comparison, but it has seven families, all on CPU nodes, written
+by the same people as the training families, and one look; its result is about half as large under the recalibrated
+scorer. The RL model's calibration temperature sits at its search bound, and validation
+regret would choose a different one. We trained three times, enough to show that rankings on new code within about
+ten points are not stable and not enough to bound that variation; intervals on three-training means do not include
+training variance. The zero-shot model was scored once, on 130 test and 150 unseen Job pods.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-RightSize Bench scores the request a scheduler makes before a Kubernetes pod runs, in dollars against the cheapest
-request, across 33 families of task code submitted both as raw Jobs and through Flyte. Checking its labels in real
-pods fixed two errors and measured Flyte's runtime at about 70\,MiB. Gradient-boosted trees pooled with a small decision
-model trained on Jobs come within 12\% of the cheapest request on familiar code, and the decision model reads the
-manifest. On held-out families a careful rule does as well as any model we trained, and it holds up best when
-failures are expensive. The open problems are new programs and new families, and a benchmark whose held-out code
-does not announce itself through new tokens. The dataset, the models and the factory that builds them are public.
+RightSize Bench scores the request a scheduler makes before a Kubernetes pod runs, by its simulated cost against
+the cheapest request, across 33 families of task code submitted both as raw Jobs and through Flyte. Checking its
+labels in real pods fixed two errors and measured Flyte's runtime at about 70\,MiB; replaying requests in real pods
+showed that labels should come from the container's cgroup peak and that the simulator under-prices throttling
+below the busiest window. Gradient-boosted trees pooled with a small decision model have the lowest mean per-pod
+regret on familiar programs at new sizes, 12\% over three trainings (31\% in total dollars), though by family they
+cannot be separated from two other trained approaches, and the decision model reads the manifest. Read out by
+expected cost, the supervised model alone does better still, and the gain we had credited to RL training came from
+its read-out. On held-out families, holding out each of the 33 families in turn puts a careful rule well ahead of
+the trees. Whether it is ahead of the language models depends on the read-out, on the cost model's constants (it
+leads in 82\% of the space we sampled with the read-outs validation chose, and 64\% with the expected-cost read-out)
+and on whether cost is simulated or measured, where real pods favour the rule. Re-priced without re-tuning, the rule
+has the lowest regret on held-out families when retries cost 5 to 20 times more, clustered by task but not by
+family, and when a failed Job is resubmitted by a person instead of retried with doubled memory. On seven new
+families kept private and scored once under a pre-registered protocol, trees that predict a correction to the rule
+and are read out by expected cost beat it on every family, by 12 points in simulation and about 7 under the
+recalibrated scorer. The open problems are GPU families and families written by other people for a private holdout,
+a benchmark whose held-out code does not announce itself through new tokens, and a simulator calibrated in real
+pods. The factory
+that builds the benchmark is public, and the dataset and the models will be released with it.

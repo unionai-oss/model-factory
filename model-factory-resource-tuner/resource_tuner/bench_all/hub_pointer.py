@@ -15,11 +15,16 @@ so it depends only on torch, transformers, peft, safetensors and huggingface_hub
 The model scores the options written at the end of the prompt (memory, cpu,
 gpu). It is a Qwen3-1.7B torso with a LoRA adapter and three pointer heads: for
 each axis, the hidden state at the prompt's last token is compared with the
-hidden state at each option's last token. ``request`` is the argmax read-out
-(the ``-argmax`` rows of the benchmark). The paper's cost-aware read-out, which
-picks the memory cell with the lowest expected cost, lives in
+hidden state at each option's last token. ``request`` follows the read-out the
+release chose on the validation split (``rightsize_config.json``: ``readout``):
+``"argmax"`` (the most likely option per axis, the ``-argmax`` rows of the
+benchmark) or ``"decoded"`` (the benchmark's cost-aware read-out,
 ``resource_tuner.bench_all.scoring.decode`` in
-https://github.com/unionai-oss/model-factory.
+https://github.com/unionai-oss/model-factory: no GPU when P(none) >= the tuned
+``gpu_threshold``, memory by the lowest expected cost under ``decoder.mem_cost``,
+CPU and the GPU cell by the highest chance of landing within margin of the need,
+``decoder.cpu_hit`` / ``decoder.gpu_hit``). A config without ``readout`` (releases
+through k8s-2) reads out argmax.
 
 Imports are inside functions so that the module can be imported (and copied)
 without the model stack installed.
@@ -92,6 +97,30 @@ def head_module(hidden: int, n_axes: int = 3, d: int = 256):
     return TriPointer()
 
 
+def _matvec(M: list[list[float]], p: list[float]) -> list[float]:
+    return [sum(a * b for a, b in zip(row, p)) for row in M]
+
+
+def _normalized(p: list[float]) -> list[float]:
+    s = sum(p)
+    return [x / max(s, 1e-12) for x in p]
+
+
+def decode(probs: list[list[float]], config: dict) -> list[int]:
+    """The decoded read-out: option indices (memory, cpu, gpu) from P(option) per axis,
+    as ``bench_all.scoring.decode`` with the release's matrices and threshold."""
+    dec = config["decoder"]
+    pm, pc, pg = (_normalized(list(p)) for p in probs)
+    em = _matvec(dec["mem_cost"], pm)
+    m = min(range(len(em)), key=em.__getitem__)
+    hc = _matvec(dec["cpu_hit"], pc)
+    c = max(range(len(hc)), key=lambda i: hc[i] + 1e-6 * i)
+    if pg[0] >= config["gpu_threshold"]:
+        return [m, c, 0]
+    hg = _matvec(dec["gpu_hit"], _normalized(pg[1:]))
+    return [m, c, 1 + max(range(len(hg)), key=lambda i: hg[i] + 1e-6 * i)]
+
+
 class RightSizePointer:
     def __init__(self, tok, model, head, config: dict, device):
         self.tok, self.model, self.head, self.config, self.device = tok, model, head, config, device
@@ -148,8 +177,16 @@ class RightSizePointer:
             out[key] = torch.softmax(torch.tensor(z) / t, dim=0).tolist()
         return out
 
-    def request(self, messages: list[dict]) -> dict[str, str]:
-        """The most likely option on each axis."""
+    def request(self, messages: list[dict], readout: str | None = None) -> dict[str, str]:
+        """The request, read out as the release chose on validation (``config["readout"]``),
+        or as ``readout`` says: ``"decoded"`` or ``"argmax"`` (the most likely option per axis)."""
+        readout = readout or self.config.get("readout", "argmax")
         probs = self.probabilities(messages)
-        return {key: opts[max(range(len(opts)), key=probs[key].__getitem__)]
-                for key, opts in zip(self.config["keys"], self.config["options"])}
+        keys, options = self.config["keys"], self.config["options"]
+        if readout == "decoded":
+            idx = decode([probs[k] for k in keys], self.config)
+        elif readout == "argmax":
+            idx = [max(range(len(opts)), key=probs[k].__getitem__) for k, opts in zip(keys, options)]
+        else:
+            raise ValueError(f"unknown readout {readout!r}")
+        return {k: opts[i] for k, opts, i in zip(keys, options, idx)}

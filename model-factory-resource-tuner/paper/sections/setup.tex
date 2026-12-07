@@ -17,7 +17,13 @@ factories; every box below them is a cached task whose output is a versioned art
 
 We trained k8s-2 three times on the same data (\code{rsk-k8s-2}, \code{-s2} and \code{-s3}). The seed controls
 data order, LoRA initialization and RL sampling; GPU kernels are not bit-for-bit deterministic, so even the same
-seed would not reproduce a model exactly. The zero-shot model is scored once. Tables show seed 1 with its
-bootstrap interval unless they say otherwise, and the leaderboard adds the mean and range over the three seeds.
-Seed 1 is the best or tied-best test seed for most trained approaches, so its numbers are slightly optimistic;
-\cref{sec:res-seeds} reports all three. \Cref{app:runs} lists every cluster run.
+seed would not reproduce a model exactly. The zero-shot model is scored once. The text quotes means over the
+three trainings and states a ranking only where it holds on all three. The tables generated from the k8s-2
+analysis show seed 1 with its bootstrap interval unless they say otherwise, and the leaderboard adds the mean and
+range over the three seeds; the tables added in the re-analysis show three-training means. Seed 1 is the best or
+tied-best test seed for 6 of the 11 trained read-outs, and on unseen it is the worst seed for the gate and for
+decoded RL; \cref{sec:res-seeds} reports all three. \Cref{app:runs} lists every cluster run.
+
+The analyses after the leaderboard re-read what the trainings stored: each approach's request for every pod and
+each model's per-pod distributions, at five decimals. They re-price, re-decode and re-tune without retraining any
+language model, in small read-only tasks on the same cluster.

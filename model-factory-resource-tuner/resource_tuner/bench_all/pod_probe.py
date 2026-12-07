@@ -249,3 +249,181 @@ async def job_pod(run_id: str, deadline_s: int = 1800) -> str:
             out["init"] = json.load(f)
     out["waited_s"] = time.time() - t0
     return json.dumps(out)
+
+
+# ── round 25, C-1 (rt-k8sval-3): many single-job containers per pod ─────
+#
+# Each measured run is one container of its own, with its own memory and CPU limit: its
+# cgroup is the Job's. The run stages its own inputs (init stagings: a separate process
+# first, timed apart from the job; boto3 stagings: job.py itself), so every page it stages
+# is charged to its container -- the label's model -- and no pod-level slack (the waiting
+# primary's, or an init container's) can hide a page (A-M1). A pod carries several such
+# containers; the primary only waits for them and reports. A container the kernel
+# OOM-kills dies whole (cgroup v2 group kill: the wrapper with the job), so its last
+# heartbeat is the record: phase, elapsed job time and peak so far.
+
+#: The job container's entrypoint: write the wrapper from the env and exec it.
+BOOT2 = ("import os, sys\n"
+         "open('/tmp/wrap.py', 'w').write(os.environ['WRAP_SRC'])\n"
+         "os.execvp(sys.executable, [sys.executable, '/tmp/wrap.py'])\n")
+
+WRAP2 = r'''
+import json, os, subprocess, sys, threading, time
+CG = "/sys/fs/cgroup"
+def kv(p):
+    d = {}
+    try:
+        for ln in open(p):
+            k, v = ln.split(); d[k] = int(v)
+    except Exception:
+        pass
+    return d
+def rd(p):
+    try:
+        return int(open(p).read().strip())
+    except Exception:
+        return -1
+spec = json.loads(os.environ["RSK_SPEC"])
+pd = "/data/_rsk"
+os.makedirs(pd, exist_ok=True)
+open("/tmp/job.py", "w").write(os.environ["JOB_SRC"])
+S = {"phase": "start", "job_t0": None, "series": [], "stage_peak": None,
+     "peak": {"anon": 0, "shmem": 0, "anon_shmem": 0, "file": 0}}
+base = kv(f"{CG}/memory.stat")
+done = threading.Event()
+def beat():
+    b = {"phase": S["phase"], "t": time.time(),
+         "job_elapsed": (time.monotonic() - S["job_t0"]) if S["job_t0"] is not None else None,
+         "peak": S["peak"], "current": rd(f"{CG}/memory.current"), "memory_peak": rd(f"{CG}/memory.peak")}
+    with open(pd + "/beat.tmp", "w") as f:
+        json.dump(b, f)
+    os.replace(pd + "/beat.tmp", pd + "/beat.json")
+def sample():
+    last_u, last_t, n = None, None, 0
+    while not done.is_set():
+        s = kv(f"{CG}/memory.stat"); a, sh = s.get("anon", 0), s.get("shmem", 0)
+        for k, v in (("anon", a), ("shmem", sh), ("anon_shmem", a + sh), ("file", s.get("file", 0))):
+            if v > S["peak"][k]:
+                S["peak"][k] = v
+        if S["job_t0"] is not None:
+            now = time.monotonic()
+            if last_t is None or now - last_t >= 1.0:
+                u = kv(f"{CG}/cpu.stat").get("usage_usec", 0)
+                if last_t is not None:
+                    S["series"].append(round((u - last_u) / 1e6 / (now - last_t), 3))
+                last_u, last_t = u, now
+        n += 1
+        if n % 10 == 0:
+            beat()
+        time.sleep(0.05)
+th = threading.Thread(target=sample, daemon=True); th.start()
+out = {"key": spec["key"], "base": {k: base.get(k, 0) for k in ("anon", "shmem", "file")},
+       "memory_max": open(f"{CG}/memory.max").read().strip(), "cpu_max": open(f"{CG}/cpu.max").read().strip()}
+stage_s, cpu0 = 0.0, kv(f"{CG}/cpu.stat")
+if spec.get("stage"):
+    S["phase"] = "stage"; beat()
+    t = time.monotonic()
+    p = subprocess.run([sys.executable, "-c", os.environ["STAGE_SRC"], *spec["stage"]], capture_output=True, text=True)
+    stage_s = time.monotonic() - t
+    S["stage_peak"] = dict(S["peak"])
+    if p.returncode != 0:
+        done.set(); th.join(2)
+        out.update(rc=None, stage_rc=p.returncode, stage_err=p.stderr[-600:], phase="stage", stage_s=stage_s,
+                   stage_peak=S["stage_peak"])
+        json.dump(out, open(pd + "/res.tmp", "w")); os.replace(pd + "/res.tmp", pd + "/res.json")
+        sys.exit(0)
+cpu1 = kv(f"{CG}/cpu.stat")
+shmem_staged = kv(f"{CG}/memory.stat").get("shmem", 0)
+env = dict(os.environ, RSK_HWM_FILE=pd + "/hwm")
+S["phase"] = "job"; S["job_t0"] = time.monotonic(); beat()
+p = subprocess.Popen([sys.executable, "/tmp/job.py", *spec.get("args", [])], stderr=subprocess.PIPE, text=True, env=env)
+_, err = p.communicate()
+wall = time.monotonic() - S["job_t0"]
+cpu2 = kv(f"{CG}/cpu.stat")
+done.set(); th.join(2)
+hwm = 0.0
+try:
+    hwm = float(open(pd + "/hwm").read().strip() or 0) / 1024
+except Exception:
+    pass
+try:  # the job's own result: RightSizeCPU workloads run for a time budget and report the work done (passes)
+    out["result"] = json.loads(open("/data/out/result.json").read()[:4000])
+except Exception:
+    pass
+out.update(rc=p.returncode, phase="job", wall_s=wall, stage_s=stage_s, stderr=(err or "")[-600:], own_hwm_mib=hwm,
+           peak=S["peak"], stage_peak=S["stage_peak"], shmem_staged=shmem_staged, series=S["series"],
+           memory_peak=rd(f"{CG}/memory.peak"), events=kv(f"{CG}/memory.events"),
+           cpu_stage={k: cpu1.get(k, 0) - cpu0.get(k, 0) for k in ("usage_usec", "nr_periods", "nr_throttled", "throttled_usec")},
+           cpu_job={k: cpu2.get(k, 0) - cpu1.get(k, 0) for k in ("usage_usec", "nr_periods", "nr_throttled", "throttled_usec")})
+json.dump(out, open(pd + "/res.tmp", "w")); os.replace(pd + "/res.tmp", pd + "/res.json")
+'''
+
+#: The init stagings' download, run by the job container before the job (``aws s3 cp``, as boto3).
+STAGE = r'''
+import sys, boto3
+s3 = boto3.client("s3")
+for uri, path in zip(sys.argv[1::2], sys.argv[2::2]):
+    bucket, key = uri.removeprefix("s3://").split("/", 1)
+    s3.download_file(bucket, key, path)
+'''
+
+
+def _put_s3(uri: str, body: str) -> None:
+    import boto3
+
+    bucket, key = uri.removeprefix("s3://").split("/", 1)
+    boto3.client("s3").put_object(Bucket=bucket, Key=key, Body=body.encode())
+
+
+@k8s_pod_env.task(retries=0)
+async def multi_job_pod(pod_id: str, containers_json: str, result_uri: str, deadline_s: int = 1800,
+                        stale_s: int = 40, start_s: int = 1200) -> str:
+    """The primary of a C-1 pod (``k8s_probe.multi_template``): wait for every job
+    container's result on its volume, and write them all to ``result_uri`` before
+    returning -- a container the kernel OOM-killed fails the pod, and with it this
+    task's output, so the object store is the record (``k8s_probe`` reads it back).
+
+    ``containers_json``: {container name: volume ("disk" | "mem")}. Per container:
+    ``status`` done (its result), killed (heartbeat stale: the last beat is kept),
+    never-started, or timeout."""
+    names = json.loads(containers_json)
+    t0 = time.time()
+    out: dict = {"pod_id": pod_id, "containers": {}}
+    pending = dict(names)
+    while pending:
+        for c, vol in list(pending.items()):
+            d = f"/vol-{vol}/{c}/_rsk"
+            res, beat = os.path.join(d, "res.json"), os.path.join(d, "beat.json")
+            rec = None
+            if os.path.exists(res):
+                with open(res) as f:
+                    rec = {"status": "done", **json.load(f)}
+            elif os.path.exists(beat):
+                if time.time() - os.path.getmtime(beat) > stale_s:
+                    try:
+                        with open(beat) as f:
+                            b = json.load(f)
+                    except Exception:  # noqa: BLE001
+                        b = {}
+                    rec = {"status": "killed", "phase": b.get("phase"), "last_beat": b}
+                elif time.time() - t0 > deadline_s:
+                    rec = {"status": "timeout"}
+            elif time.time() - t0 > start_s:
+                rec = {"status": "never-started"}
+            if rec is not None:
+                rec["seen_at_s"] = time.time() - t0
+                out["containers"][c] = rec
+                pending.pop(c)
+        if pending:
+            await asyncio.sleep(1.0)
+    out["waited_s"] = time.time() - t0
+    body = json.dumps(out)
+    for _ in range(3):
+        try:
+            await asyncio.to_thread(_put_s3, result_uri, body)
+            out["stored"] = True
+            break
+        except Exception as e:  # noqa: BLE001
+            out["store_error"] = f"{type(e).__name__}: {e}"[:300]
+            await asyncio.sleep(2.0)
+    return json.dumps(out)

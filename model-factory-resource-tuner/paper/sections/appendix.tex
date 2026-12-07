@@ -13,6 +13,67 @@ length of the sample's function body.
 \resizebox{\linewidth}{!}{\input{generated/tab_families}}
 \end{table}
 
+\Cref{tab:vocab} shows how distinct each family's code is. Every family renders exactly one function name, and every
+held-out family has core tokens that no other family uses: \code{.fetchall} and \code{ledger\_path} for DuckDB in
+RightSizeCPU, \code{.df} in RightSizeMem; \code{.ReadOptions}, \code{block\_size=} and \code{use\_threads=} for \code{pyarrow\_csv};
+\code{.cdist}, \code{.topk} and \code{largest=} for \code{knn\_search}; \code{caches} and \code{prompts\_path} for \code{llm\_generate};
+\code{.SparseAdam}, \code{RowSharded} and \code{sparse=} for \code{recsys\_train}; and \code{.bincount} and \code{minlength=} for
+\code{image\_batch}. The held-out families share 0.54--0.85 of their core vocabulary with the training families, against
+a median of 0.77 for a training family's share with the other training families, so they are no more lexically new
+than the training families are to each other. What sets each family apart is a small fingerprint of its own
+tokens, which is what the gate's code-token distance detects (\cref{sec:res-gate}).
+
+\begin{table}[h]
+\centering\small
+\caption{How distinct each family's code is. Programs: distinct task programs among the family's regenerated tasks, before
+the usability filter (so \code{torch\_train} shows 340 where its usable runs have 327). Core tokens: identifiers,
+attributes, keywords and short string constants that appear in at least 20\% of a sample of the family's tasks
+(60 regenerated tasks per family). Shared with training: the share of those core tokens that also appear in the core
+of some training family other than this one. Every family renders a single function name.}
+\label{tab:vocab}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+corpus & family & programs & core tokens & shared with training \\
+\midrule
+RightSizeMem & \code{csv\_chunked} & 16 & 26 & 0.65 \\
+ & \code{jsonl\_records} & 4 & 33 & 0.67 \\
+ & \code{numpy\_linalg} & 14 & 35 & 0.77 \\
+ & \code{pandas\_groupby} & 117 & 48 & 0.58 \\
+ & \code{pandas\_join} & 8 & 36 & 0.53 \\
+ & \code{polars\_pipeline} & 9 & 31 & 0.77 \\
+ & \code{python\_grouping} & 3 & 24 & 0.50 \\
+ & \code{sklearn\_fit} & 35 & 38 & 0.79 \\
+ & \code{tfidf\_text} & 18 & 33 & 0.58 \\
+ & \code{torch\_train} & 340 & 75 & 0.69 \\
+ & \code{duckdb\_sql (unseen)} & 76 & 19 & 0.63 \\
+ & \code{image\_batch (unseen)} & 8 & 35 & 0.74 \\
+\midrule
+RightSizeCPU & \code{io\_bound} & 60 & 30 & 0.83 \\
+ & \code{mixed\_phases} & 36 & 26 & 0.96 \\
+ & \code{numpy\_blas} & 72 & 42 & 0.67 \\
+ & \code{pandas\_serial} & 12 & 42 & 0.71 \\
+ & \code{polars\_groupby} & 45 & 37 & 0.81 \\
+ & \code{process\_pool} & 71 & 32 & 0.72 \\
+ & \code{python\_threadpool} & 48 & 33 & 0.73 \\
+ & \code{sklearn\_ensemble} & 118 & 35 & 0.86 \\
+ & \code{torch\_cpu} & 129 & 47 & 0.98 \\
+ & \code{duckdb\_sql (unseen)} & 45 & 24 & 0.54 \\
+ & \code{pyarrow\_csv (unseen)} & 30 & 32 & 0.62 \\
+\midrule
+RightSizeGPU & \code{blocked\_gemm} & 30 & 37 & 0.86 \\
+ & \code{cnn\_train} & 368 & 71 & 0.90 \\
+ & \code{encoder\_infer} & 405 & 57 & 0.74 \\
+ & \code{gpt\_train} & 482 & 100 & 0.89 \\
+ & \code{lm\_finetune} & 492 & 113 & 0.82 \\
+ & \code{loader\_bound} & 206 & 78 & 0.79 \\
+ & \code{mlp\_tabular} & 426 & 70 & 0.99 \\
+ & \code{knn\_search (unseen)} & 36 & 40 & 0.70 \\
+ & \code{llm\_generate (unseen)} & 417 & 92 & 0.85 \\
+ & \code{recsys\_train (unseen)} & 339 & 87 & 0.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{A complete prompt}
 \label{app:prompt}
 
@@ -49,10 +110,10 @@ decision & head & shared LayerNorm; per axis $W_q, W_k$: 2,048 $\to$ 256 \\
 decision & optimization & 1 epoch over 27,936 rows (2 epochs over 13,968 for single-pod-type ablations); batch 8$\times$2; AdamW $2\times10^{-4}$ (LoRA) / $10^{-3}$ (head); 5\% warm-up, cosine; the three cross-entropies summed with equal weight \\
 decision & calibration & $T$ = 1.09 / 1.04 / 1.04 (memory / CPU / GPU); seed 2: 1.14 / 1.14 / 1.09; seed 3: 1.04 / 1.09 / 1.09; $\theta=0.3$ \\
 RL & group-normalized REINFORCE & $K=16$, 6,000 prompts, 1 epoch, batch 8$\times$2, AdamW $3\times10^{-5}$ / $10^{-4}$, KL $\beta$ 0.05, reward cap 20 (fixed, not tuned) \\
-RL & calibration & $T$ = 5.0 / 5.0 / 5.0, the top of the search range $[0.3, 5]$ (seed 2's GPU: 4.13) \\
+RL & calibration & $T$ = 5.0 / 5.0 / 5.0, the top of the search range $[0.3, 5]$ (seed 2's GPU: 4.13); validation regret would choose 1.0 for the decoded read-out \\
 pools & $w$ on trees (tuned) & $\times$ decision 0.5; $\times$ RL 0.6 (seed 3: 0.8); $\times$ Job-only 0.6 (seed 2: 0.4); $\times$ Flyte-only 0.4; $\theta=0.3$ \\
 gate & signal & kNN, $k=10$, Euclidean on train-standardized features; $q=0.95$ of validation \\
-cost & constants & CPU node: 0.02\,h per attempt, 8 attempts; GPU node: 0.05\,h per attempt, 4 attempts; OOM and delay penalties 1 (in label-request costs); no-GPU failure 0.05\,h \\
+cost & constants & CPU node: 0.02\,h per attempt, 8 attempts; GPU node: 0.05\,h per attempt, 4 attempts in the k8s-2 tables and 6 in the later analyses; OOM and delay penalties 1 (in label-request costs); no-GPU failure 0.05\,h \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -80,7 +141,14 @@ run & what \\
 \code{rsk-k8s-2-s2}, \code{-s3} & k8s-2, seeds 2 and 3: every approach except zero-shot \\
 \code{rt-paper-k2s*} & exports of every request per pod, for the offline analysis \\
 \code{rt-paper-k2s1-audit} & code audit: which test tasks repeat a training program, and what each family imports \\
-\code{rt-hub-k8s-2-*} & staging and publishing the release to the Hugging Face Hub (\cref{sec:release}) \\
+\code{rt-hub-k8s-2-*} & staging the release for the Hugging Face Hub (\cref{sec:release}); not yet pushed \\
+\code{rt-paper-k2s*-probs} & every model's per-pod distributions, requests and costs, for the re-analysis \\
+\code{rt-osim-*} & re-pricing under one changed constant at a time (\cref{sec:res-robust}) \\
+\code{rt-omet-*} & metrics, families, program clusters and the code-lookup baseline \\
+\code{rt-o12-*} & read-outs, temperatures and the counterfactual re-scored (\cref{sec:res-decode}) \\
+\code{rt-olofo-*} & every family held out in turn, compressibility, OOM control (\cref{sec:res-lofo,sec:res-oom}) \\
+\code{rt-ocost-*} & the constant space, escalation, self-generated history (\cref{sec:res-robust,sec:res-cold}) \\
+\code{rt-k8sval-3-*} & replaying requests in about 1,300 plain pods, and 669 more for throughput (\cref{sec:sim2real}) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -152,4 +220,145 @@ same way. ``Unmoved, kept'': among pairs whose label stayed, the share where the
 the first measure for a switch from an init container to boto3.}
 \label{tab:cf}
 \resizebox{\linewidth}{!}{\input{generated/tab_cf}}
+\end{table}
+
+\section{The re-analysis in detail}
+\label{app:reanalysis}
+
+The tables below support \cref{sec:res-lead} to \cref{sec:res-oom}. They are three-training means under the six-attempt
+scorer unless a caption says otherwise: each pod's regret ratio is averaged over the three trainings before the
+cluster bootstrap, so the intervals do not include training variance. The zero-shot model ran once.
+
+\begin{table}[h]
+\centering\small
+\caption{Job regret (\%) on test pods whose task code appears in training (seen) and on those whose code does
+not (new), by corpus, with the number of pods in each cell.}
+\label{tab:seencorpus}
+\resizebox{\linewidth}{!}{\input{generated/tab_o6_seen_corpus}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Test Job regret (\%) with 95\% intervals clustered by task (2,186 clusters), by program (1,107) and by
+family (26).}
+\label{tab:clusters}
+\input{generated/tab_o6_clusters}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Companions to \cref{tab:metrics}, Job pods. Capped: regret with each pod's cost ratio capped at 20. Geo: geometric-mean
+regret. OOM 1st: share of pods whose first attempt is OOM-killed. Exhaust: share that exhaust their attempts under
+the six-attempt scorer, and (exh. HEAD) under the four-attempt scorer of the k8s-2 tables. GPU/CPU: share of CPU
+tasks given a GPU.}
+\label{tab:risk}
+\resizebox{\linewidth}{!}{\input{generated/tab_o4_risk}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Where the regret sits, Job pods: the regret each approach loses when one axis at a time is set to the
+cheapest request's cell. The three need not sum to the total.}
+\label{tab:axis}
+\resizebox{\linewidth}{!}{\input{generated/tab_o21_axis}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Calibration of each model's distributions against the label cell, Job pods: negative log-likelihood (nats),
+expected calibration error (\%), and the share of labels inside the central 80\% and 95\% intervals; for GPU need, the
+Brier score of needing a GPU at all. RL is at its fitted temperature, the top of its search range.}
+\label{tab:calib}
+\resizebox{\linewidth}{!}{\input{generated/tab_o21_calib}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Job regret (\%) on first runs and on runs with history, with intervals clustered by task on test and by
+family on unseen.}
+\label{tab:cold3}
+\resizebox{\linewidth}{!}{\input{generated/tab_o22_cold}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Job regret (\%) when each OOM retry costs 5 or 20 times the label request's cost, with intervals clustered by
+task on test and by family on unseen.}
+\label{tab:sens3}
+\resizebox{\linewidth}{!}{\input{generated/tab_o22_sens}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Job regret (\%) by family on the test split. Bold: the lowest in the row. The last row is each approach's
+worst family.}
+\label{tab:famtest}
+\resizebox{\linewidth}{!}{\input{generated/tab_o5_family_test}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Job regret (\%) by family on the unseen split. Bold: the lowest in the row. The last row is each approach's
+worst family.}
+\label{tab:famunseen}
+\resizebox{\linewidth}{!}{\input{generated/tab_o5_family_unseen}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Mean and dollar regret (\%) of every approach on the zero-shot model's sample (130 test and 150 unseen Job
+pods), seed 1, six-attempt scorer; on unseen the dollar regret has an interval clustered by family.}
+\label{tab:zsdollar}
+\input{generated/tab_o4_zs}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Every family held out in turn (\cref{sec:res-lofo}), Job regret (\%), six-attempt scorer. Nested: refit without the
+family, every choice re-made by an inner family-grouped cross-validation. Chosen: the approach the inner
+cross-validation deploys (``router'': rules-sized on runs with history, the trees-to-rules-sized gate otherwise).
+Flat: the paper's protocol, choices made on validation. $^*$One of the seven unseen families.}
+\label{tab:lofofam}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrlrr@{}}
+\toprule
+& \multicolumn{6}{c}{nested} & \multicolumn{2}{c}{flat} \\
+\cmidrule(lr){2-7}\cmidrule(l){8-9}
+family & static & rules & rules-sized & trees & chosen & which & rules-sized & trees \\
+\midrule
+\code{cpu:duckdb\_sql}$^*$ & 114.1 & 17.4 & 17.4 & 15.0 & 17.4 & rules-sized & 17.4 & 11.8 \\
+\code{cpu:io\_bound} & 213.5 & 499.0 & 452.8 & 574.5 & 452.8 & router & 452.8 & 540.8 \\
+\code{cpu:mixed\_phases} & 52.1 & 24.7 & 24.7 & 15.5 & 24.7 & router & 24.7 & 18.6 \\
+\code{cpu:numpy\_blas} & 163.2 & 17.8 & 17.9 & 43.3 & 17.9 & router & 17.9 & 44.9 \\
+\code{cpu:pandas\_serial} & 23.2 & 5.7 & 5.7 & 13.5 & 5.7 & router & 5.7 & 22.2 \\
+\code{cpu:polars\_groupby} & 126.7 & 14.2 & 14.4 & 46.1 & 31.3 & router & 14.4 & 54.8 \\
+\code{cpu:process\_pool} & 127.2 & 20.2 & 20.2 & 13.9 & 20.2 & router & 20.2 & 23.9 \\
+\code{cpu:pyarrow\_csv}$^*$ & 158.1 & 32.3 & 31.6 & 152.7 & 31.6 & router & 31.6 & 162.7 \\
+\code{cpu:python\_threadpool} & 126.5 & 53.0 & 53.0 & 380.0 & 53.0 & router & 53.0 & 328.1 \\
+\code{cpu:sklearn\_ensemble} & 132.0 & 10.6 & 10.6 & 14.7 & 10.6 & router & 10.6 & 13.2 \\
+\code{cpu:torch\_cpu} & 192.5 & 3.5 & 12.5 & 27.4 & 12.5 & router & 12.5 & 25.1 \\
+\code{gpu:blocked\_gemm} & 147.6 & 44.2 & 44.2 & 40.9 & 44.2 & rules-sized & 44.2 & 40.9 \\
+\code{gpu:cnn\_train} & 157.0 & 28.6 & 28.6 & 39.9 & 28.6 & rules-sized & 28.6 & 39.2 \\
+\code{gpu:encoder\_infer} & 144.1 & 21.8 & 21.8 & 32.1 & 21.8 & rules-sized & 21.8 & 32.2 \\
+\code{gpu:gpt\_train} & 153.3 & 26.5 & 26.5 & 34.7 & 26.5 & rules-sized & 26.5 & 30.8 \\
+\code{gpu:knn\_search}$^*$ & 125.5 & 24.2 & 24.2 & 52.2 & 24.2 & rules-sized & 24.2 & 47.5 \\
+\code{gpu:llm\_generate}$^*$ & 233.8 & 99.2 & 99.2 & 86.8 & 99.2 & rules-sized & 99.2 & 121.8 \\
+\code{gpu:lm\_finetune} & 231.6 & 98.8 & 98.8 & 103.5 & 98.8 & rules-sized & 98.8 & 91.4 \\
+\code{gpu:loader\_bound} & 100.5 & 0.0 & 0.0 & 0.0 & 0.0 & rules-sized & 0.0 & 0.0 \\
+\code{gpu:mlp\_tabular} & 129.2 & 15.0 & 15.0 & 19.2 & 15.0 & rules-sized & 15.0 & 22.6 \\
+\code{gpu:recsys\_train}$^*$ & 161.3 & 45.0 & 45.0 & 350.3 & 45.0 & rules-sized & 45.0 & 159.0 \\
+\code{mem:csv\_chunked} & 22.0 & 27.5 & 23.5 & 12.3 & 23.5 & router & 23.5 & 12.4 \\
+\code{mem:duckdb\_sql}$^*$ & 28.7 & 45.1 & 46.3 & 32.1 & 46.1 & gate & 46.3 & 17.0 \\
+\code{mem:image\_batch}$^*$ & 80.1 & 119.8 & 55.9 & 49.3 & 55.9 & router & 55.9 & 52.5 \\
+\code{mem:jsonl\_records} & 39.2 & 44.7 & 27.4 & 93.2 & 27.4 & router & 27.4 & 97.9 \\
+\code{mem:numpy\_linalg} & 84.3 & 94.8 & 48.3 & 48.1 & 47.9 & router & 55.2 & 102.7 \\
+\code{mem:pandas\_groupby} & 28.4 & 45.1 & 26.8 & 15.1 & 26.8 & router & 26.8 & 12.3 \\
+\code{mem:pandas\_join} & 21.8 & 32.6 & 19.9 & 42.3 & 19.9 & gate & 19.9 & 43.3 \\
+\code{mem:polars\_pipeline} & 43.8 & 54.7 & 38.4 & 27.9 & 34.9 & router & 38.4 & 35.5 \\
+\code{mem:python\_grouping} & 18.5 & 21.2 & 11.2 & 22.3 & 11.2 & gate & 11.2 & 26.0 \\
+\code{mem:sklearn\_fit} & 34.7 & 37.0 & 35.3 & 14.3 & 35.3 & gate & 35.3 & 19.7 \\
+\code{mem:tfidf\_text} & 79.5 & 73.4 & 96.0 & 224.7 & 96.0 & gate & 101.7 & 220.1 \\
+\code{mem:torch\_train} & 93.6 & 61.8 & 111.8 & 120.4 & 111.8 & gate & 111.8 & 127.1 \\
+\bottomrule
+\end{tabular}}
 \end{table}

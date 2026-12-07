@@ -14,7 +14,8 @@ services. Batch work is harder, because the first run of a batch task has no his
 see inputs of a different size. Much of what decides the right request is still known before the pod
 starts. A scheduler can read the code the pod will run, the size and format of its inputs, the way the
 pod spec stages those inputs, and what earlier runs of the same task used. This paper asks how well
-different approaches turn that information into a request, and measures the answer in dollars.
+different approaches turn that information into a request, and measures the answer as simulated cost against
+the cheapest request.
 
 \begin{figure}[t]
 \centering
@@ -32,32 +33,62 @@ turns a function into a pod and adds typed inputs and outputs, caching, retries 
 both cases the same user code runs in the same kind of pod. What differs is how inputs arrive, what else
 shares the container, and what the monitoring history reports.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_regret.pdf}
+\caption{Mean per-pod regret against the cheapest request for every approach, on familiar families at new sizes (left), on
+the seven reused held-out families (middle), and on seven new families kept private and scored once
+(right; \cref{sec:res-private}, seed 1). Job pods, six-attempt scorer; points are means over three trainings and shaded
+bars the range across them. ``Stored read-out'' is the read-out each model was released with,
+``expected cost'' decodes the same stored distributions by expected cost (\cref{sec:res-decode}), and ``residual on the
+rule'' predicts a correction to the rules-sized request (\cref{sec:res-decode}; $^*$one training). The dashed line is
+rules-sized. Bold: the lowest in each panel. Zero-shot is left out (scored on a sample; \cref{sec:res-zs}). Trained
+approaches cut regret on familiar code by a factor of three to seven. On the reused held-out families the best of
+them are about 13 points below the rule, a lead that does not hold up when each family is held out in turn
+(\cref{sec:res-lofo}); on the private families the residual on the rule is 12 points below it, on every family.}
+\label{fig:regret}
+\end{figure}
+
 The contributions are a benchmark and a first set of models trained on it (\cref{fig:overview}).
 \begin{enumerate}
   \item \textbf{RightSize Bench.} 32,082 measured runs of 33 families of generated Python tasks covering
   dataframes, SQL, linear algebra, classical ML, PyTorch training and inference, and sharded language models,
-  with measured peak memory, CPU use at the 15-second resolution of cluster monitoring, and peak GPU memory
+  with measured peak memory, CPU use (the busiest 15 seconds, the resolution of cluster monitoring, for
+  RightSizeCPU; mean cores for RightSizeMem), and peak GPU memory
   across seven machine shapes (\cref{sec:dataset}). Every run is presented as a raw Kubernetes Job, with one
   of four ways of staging its inputs, and as a Flyte task: 64,164 pods in all (\cref{sec:twins}).
-  \item \textbf{Labels checked in real pods.} We checked the derived Job labels in about 480 pods, reading
+  \item \textbf{Labels checked in real pods.} We checked the derived labels in about 480 pods, reading
   each container's own cgroup counters (\cref{sec:validation}). The check found two errors in our first
   release: the Flyte runtime constant was 2.6 times too large, and some init containers were too small to
-  hold the inputs they staged.
+  hold the inputs they staged. A second probe replayed the approaches' own requests for 300 runs in about
+  1,300 plain pods (\cref{sec:sim2real}). It shows that labels and the simulator's failure line should follow the
+  container's cgroup peak rather than \code{ru\_maxrss}, and that the simulator under-prices throttling.
   \item \textbf{A cost-based evaluation.} One cost model covers memory, CPU and GPU together, and regret is
   measured against the cheapest request under that model (\cref{sec:cost}). Results carry intervals
   clustered by task and, for held-out families, by family; each approach's read-out is chosen on
-  validation; and every trained approach is trained three times.
+  validation, except the gate's outer member; and every trained approach is trained three times, with
+  headline numbers averaged over the three. We test the generalization claim by holding out each of the 33
+  families in turn (\cref{sec:res-lofo}), and every ranking against 256 settings of the cost model's constants
+  (\cref{sec:res-robust}).
   \item \textbf{Baseline models.} Gradient-boosted quantile trees over 209 scheduler-visible features, and a
   decision model that puts three pointer heads on Qwen3-1.7B so that one forward pass scores every option
   written in the prompt, trained with cross-entropy and then with reinforcement learning against the cost
   (\cref{sec:methods}). We compare them with static requests, two rules, a zero-shot 27B model, opinion
-  pools and a novelty gate (\cref{sec:results}).
+  pools and a novelty gate (\cref{sec:results}). Read out by expected cost, the supervised model does better than
+  the RL model, and so does every cost-targeted fine-tuning we tried, so RL is a baseline here, not an
+  improvement (\cref{sec:res-decode}).
   \item \textbf{An open release.} The dataset, with prompts, features and every approach's requests, and the
-  trained models, with standalone inference code, are on the Hugging Face Hub, and the benchmark itself is a
-  Flyte factory that rebuilds only what changed (\cref{sec:release}).
+  trained models, with standalone inference code, will be released on the Hugging Face Hub, and the benchmark
+  itself is a Flyte factory that rebuilds only what changed (\cref{sec:release}).
 \end{enumerate}
 
 The models trained on Jobs read the pod spec: on first runs where only the volume medium changes, they move
-their memory request the right way about three times in four. On familiar code the best of them come within
-12--14\% of the cheapest request. On held-out families, a hand-written rule that scales earlier runs by
-input size and reads the manifest does as well as any of them.
+their memory request by exactly the label's change on about half of the runs whose label moves, and their regret
+on a memory-backed volume is within about four points of their regret on disk. On familiar programs at new sizes
+the best of them have a mean per-pod regret of 12--15\% against the cheapest request over three trainings, and
+spend 18--41\% more than the cheapest requests in total dollars. On held-out families the comparison with a
+hand-written rule that scales earlier runs by input size and reads the manifest is not settled by the benchmark
+alone: it depends on the read-out, on the cost model's constants, and on whether cost is simulated or measured in
+real pods (\cref{sec:res-lofo,sec:res-robust,sec:sim2real}). On seven new families kept private and scored once under a
+pre-registered protocol, trees that predict a correction to that rule beat it on every family (\cref{sec:res-private}).
+\Cref{fig:regret} summarizes the comparison.

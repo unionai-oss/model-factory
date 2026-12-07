@@ -1,21 +1,18 @@
 \begin{abstract}
-Before a batch pod runs on Kubernetes, someone has to decide how much memory and CPU it gets and whether
-it gets a GPU. Too little makes it fail or run slowly, and too much wastes the cluster. We present
-RightSize Bench, a benchmark that scores this decision in dollars: each request is replayed against a
-measured run, failed attempts and throttling included, and compared with the cheapest request that would
-have run it. The benchmark has 32,082 measured runs of 33 families of generated Python tasks that use real
-libraries, from dataframes and SQL to PyTorch training and sharded language models. Every run appears
-twice, as a raw Kubernetes Job whose inputs are staged in one of four ways, and as a task submitted
-through Flyte, an orchestrator whose runtime we measure at about 70\,MiB per pod. We checked the Job labels
-in about 480 real pods, which found two errors in our first release.
-
-We release the benchmark with a set of baseline models: gradient-boosted quantile trees, and a 1.7B
-decision model whose pointer heads score the request options written in its prompt, trained with
-cross-entropy and then with reinforcement learning against the cost. On new tasks from familiar families,
-the trees pooled with the decision model come within \rTestPoolDec\% of the cheapest request on Job pods,
-against \rTestSized\% for a rule that scales earlier runs by input size and reads the pod spec, and
-\rTestZS\% for a zero-shot 27B model. On seven held-out families every approach does much worse, and the
-rule (\rUnseenSized\%) is as good as anything we trained. Models trained on Jobs move their memory request
-with the volume medium in the manifest about three times in four. \codeSeenShare\% of the test tasks share
-their exact code with a training task, so the held-out families are the benchmark's test of new code.
+Before a batch pod runs on Kubernetes, someone has to choose its memory, CPU and GPU. Too little makes it fail
+or run slowly, and too much wastes the cluster. We present RightSize Bench, which prices this choice: each request
+is replayed against a measured run, failed attempts and throttling included, and its simulated cost is compared
+with that of the cheapest request that would have run it. The benchmark has 32,082 measured runs of 33 families
+of generated Python tasks, from dataframes to sharded language models, each presented both as a raw Kubernetes Job
+and as a Flyte task. Checks in about 1,800 real pods found two label errors in our first release, and showed that
+the simulator fails memory too strictly and under-prices throttling. We compare static requests and rules with
+gradient-boosted quantile trees and a 1.7B decision model trained with cross-entropy and then with reinforcement
+learning (RL) against the cost. On familiar programs at new sizes, the trained models cut mean
+per-pod regret from 44.6\% for a rule that scales earlier runs by input size to 6.7--12.8\% when their distributions
+are decoded by expected cost. Decoded this way, the supervised model beats RL: cost-awareness belongs in the
+read-out, not in the training. On the reused held-out families no trained approach reliably beats the rule:
+holding out each family in turn, the rule beats the trees on 20 of 33, and the decision model's 9.5-point lead over
+it is not significant. On seven new families, scored once under a pre-registered protocol, trees that predict a
+correction to the rule and are read out by expected cost beat it on every family (12.6\% against 24.6\%,
+$p = 0.016$); about half of the gain survives a simulator recalibrated in real pods.
 \end{abstract}

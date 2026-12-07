@@ -1,9 +1,9 @@
 \section{Release}
 \label{sec:release}
 
-The benchmark and the models are on the Hugging Face Hub, in the \code{unionai} organization's ``RightSize Bench''
-collection, and the code that builds and scores them is at
-\url{https://github.com/unionai-oss/model-factory}.
+The benchmark and the models will be released on the Hugging Face Hub, in the \code{unionai} organization's
+``RightSize Bench'' collection; as of this draft they are staged but not yet public. The code that builds and scores
+them is at \url{https://github.com/unionai-oss/model-factory}. The repositories described below are the planned release.
 
 \paragraph{The dataset}
 (\code{unionai/rightsize-bench}, CC-BY-4.0) has one row per pod, 64,164 in all, split into
@@ -34,11 +34,12 @@ labels have the biases of \cref{sec:validation}. The models are baselines for th
 tested on production workloads.
 
 \paragraph{Contamination.}
-The test and unseen labels are public. A model trained on them, or on this paper's
-predictions, is no longer evaluated on new tasks; this release has no private held-out set.
+The test and unseen labels will be public. A model trained on them, or on this paper's
+predictions, is no longer evaluated on new tasks. The seven private families of \cref{sec:res-private} will not be
+released; their scorer returns only aggregates.
 
 \paragraph{Maintenance.}
-Every release is a tagged revision of each repository (this one is \code{k8s-2}), and
+Every release will be a tagged revision of each repository (this one \code{k8s-2}), and
 its factory run is recorded in the project's research log. The earlier releases (RightSizeMem v2, RightSizeCPU big-1,
 RightSizeGPU big-2, and k8s-1) are described in \cref{app:runs}.
 

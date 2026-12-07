@@ -162,7 +162,8 @@ def test_factory_graph():
     assert set(g._nodes[ARTIFACT_ARM].partitions) == {PARTITION_RELEASE, PARTITION_ARM}
 
 
-@pytest.mark.parametrize("pkg", ["resource_tuner.bench_cpu", "resource_tuner.bench_gpu", "resource_tuner.bench_all"])
+@pytest.mark.parametrize("pkg", ["resource_tuner.bench_cpu", "resource_tuner.bench_gpu", "resource_tuner.bench_all",
+                                 "resource_tuner.bench_private"])
 def test_no_lazy_package_imports(pkg):
     import ast
     import importlib

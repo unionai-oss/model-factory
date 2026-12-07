@@ -1,0 +1,67 @@
+seed,setting,tau_test,tau_ood,best_trained_ood,rules_sized_ood,best_ood,diff_ood,diff_ood_lo,diff_ood_hi,diff_ood_fam_lo,diff_ood_fam_hi,sign_vs_base,top3_test,top3_ood
+k2s1,base,1.0,1.0,gate,43.5,43.58,-0.08,-1.53,1.32,-12.58,11.73,same,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; zero-shot 27B
+k2s1,gpu_attempts4,1.0,1.0,gate,42.67,42.75,-0.08,-1.54,1.31,-12.58,11.73,same,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; zero-shot 27B
+k2s1,fail105,0.964,0.927,gate,43.3,41.03,2.27,0.97,3.57,-6.77,11.34,FLIPS,"pool x RL, argmax; pool x decision; gate",gate; zero-shot 27B; rules-sized
+k2s1,thr125,0.855,0.745,"RL, argmax",45.13,57.65,-12.52,-14.66,-10.35,-45.07,11.93,same,"pool x RL, argmax; gate; RL, argmax","rules-sized; zero-shot 27B; zero-shot 27B, JSON"
+k2s1,thr150,0.855,0.6,"RL, argmax",50.29,68.58,-18.29,-20.67,-15.9,-55.47,8.07,same,"pool x RL, argmax; gate; RL, argmax",rules-sized; rules; zero-shot 27B
+k2s1,thr150_excess,0.855,0.964,gate,43.26,49.31,-6.05,-7.61,-4.59,-19.73,5.34,same,"pool x RL, argmax; gate; RL, argmax","rules-sized; gate; zero-shot 27B, JSON"
+k2s1,mem_cpu_free,0.782,0.491,"RL, argmax",101.16,83.47,17.69,10.98,24.58,-33.23,82.85,FLIPS,"pool x RL, argmax; pool x decision; gate","zero-shot 27B, JSON; zero-shot 27B; RL, argmax"
+k2s1,delay03,0.636,0.927,gate,44.68,39.82,4.86,3.44,6.25,-7.32,18.05,FLIPS,"pool x decision; trees; RL, argmax",gate; zero-shot 27B; rules-sized
+k2s1,delay3,0.855,0.636,"RL, argmax",43.59,51.22,-7.63,-9.68,-5.49,-37.24,17.43,same,"pool x RL, argmax; gate; RL, argmax","rules-sized; RL, argmax; zero-shot 27B, JSON"
+k2s1,price_c5,0.891,0.855,gate,49.23,49.05,0.17,-1.45,1.81,-12.42,13.84,FLIPS,"pool x RL, argmax; pool x decision; gate","zero-shot 27B, JSON; gate; rules-sized"
+k2s1,price_fargate,0.964,0.964,gate,43.45,44.16,-0.71,-2.05,0.59,-11.53,8.82,same,"pool x decision; pool x RL, argmax; gate","rules-sized; gate; zero-shot 27B, JSON"
+k2s1,overhead025,1.0,1.0,gate,43.32,43.44,-0.12,-1.57,1.28,-12.6,11.65,same,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; zero-shot 27B
+k2s1,overhead4,1.0,0.964,gate,44.11,44.05,0.07,-1.4,1.49,-12.52,12.04,FLIPS,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; zero-shot 27B
+k2s1,tpf_cpu01,0.964,0.964,gate,43.5,42.69,0.81,-0.57,2.12,-9.93,11.98,FLIPS,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; zero-shot 27B
+k2s1,tpf_cpu05,1.0,1.0,gate,43.5,43.58,-0.08,-1.53,1.32,-12.58,11.73,same,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; zero-shot 27B
+k2s1,tpf_cpu09,1.0,0.927,gate,43.5,44.47,-0.97,-2.51,0.53,-15.47,11.73,same,"pool x decision; pool x RL, argmax; gate","rules-sized; gate; zero-shot 27B, JSON"
+k2s1,tpf_mem_measured,1.0,1.0,gate,43.49,43.58,-0.09,-1.54,1.31,-12.58,11.71,same,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; zero-shot 27B
+k2s1,no_mmap,0.964,0.927,gate,42.9,43.89,-1.0,-2.52,0.48,-13.92,11.46,same,"pool x decision; pool x RL, argmax; RL, argmax","rules-sized; gate; zero-shot 27B, JSON"
+k2s1,no_mmap_families,0.964,0.673,gate,40.87,40.87,0.0,-1.54,1.46,-15.41,13.99,FLIPS,"pool x decision; pool x RL, argmax; RL, argmax","zero-shot 27B; zero-shot 27B, JSON; rules"
+k2s1,no_process_pool,0.964,1.0,gate,43.5,43.58,-0.08,-1.53,1.32,-12.58,11.73,same,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; zero-shot 27B
+k2s1,no_modelled_gpu,0.964,0.891,gate,37.05,36.4,0.65,-0.88,2.1,-12.49,12.66,FLIPS,"pool x decision; pool x RL, argmax; RL, argmax","gate; rules-sized; zero-shot 27B, JSON"
+k2s1,no_all3,0.964,0.782,gate,36.11,36.4,-0.29,-1.84,1.3,-13.96,12.4,same,"pool x decision; pool x RL, argmax; RL, argmax","rules-sized; gate; zero-shot 27B, JSON"
+k2s2,base,1.0,1.0,gate,43.5,42.15,1.35,-0.45,3.24,-15.88,15.53,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,gpu_attempts4,1.0,1.0,gate,42.67,41.73,0.95,-0.83,2.79,-15.96,15.46,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,fail105,0.944,0.944,gate,43.3,39.51,3.79,2.09,5.5,-8.79,15.44,same,"pool x RL, argmax; pool x decision; gate",gate; rules-sized; decision
+k2s2,thr125,0.833,0.611,"RL, argmax",45.13,57.09,-11.97,-14.59,-9.42,-52.35,13.86,FLIPS,"pool x RL, argmax; gate; RL, argmax","rules-sized; rules; RL, argmax"
+k2s2,thr150,0.778,0.5,"RL, argmax",50.29,67.01,-16.72,-19.59,-13.96,-62.91,11.47,FLIPS,"pool x RL, argmax; gate; RL, argmax","rules-sized; rules; RL, argmax"
+k2s2,thr150_excess,0.778,0.944,gate,43.26,47.89,-4.63,-6.51,-2.66,-23.64,10.16,FLIPS,"pool x RL, argmax; gate; RL, argmax",rules-sized; gate; decision
+k2s2,mem_cpu_free,0.833,0.444,decision,101.16,78.77,22.39,15.63,29.76,-40.16,100.18,same,"pool x RL, argmax; pool x decision; gate","decision; pool x decision; RL, argmax"
+k2s2,delay03,0.833,1.0,gate,44.68,38.5,6.19,4.42,8.02,-10.16,21.39,same,"pool x decision; pool x RL, argmax; trees",gate; rules-sized; decision
+k2s2,delay3,0.778,0.722,"RL, argmax",43.59,50.94,-7.35,-9.84,-4.87,-44.44,19.27,FLIPS,"pool x RL, argmax; gate; RL, argmax","rules-sized; RL, argmax; decision"
+k2s2,price_c5,0.944,0.944,gate,49.23,48.83,0.4,-1.7,2.51,-16.69,16.72,same,"pool x RL, argmax; pool x decision; gate",gate; rules-sized; decision
+k2s2,price_fargate,1.0,1.0,gate,43.45,42.67,0.78,-0.85,2.45,-14.25,12.12,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,overhead025,1.0,1.0,gate,43.32,42.04,1.28,-0.51,3.17,-16.0,15.46,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,overhead4,1.0,1.0,gate,44.11,42.5,1.61,-0.21,3.49,-15.46,15.78,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,tpf_cpu01,1.0,0.944,gate,43.5,40.98,2.52,0.81,4.36,-12.21,15.59,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,tpf_cpu05,1.0,1.0,gate,43.5,42.15,1.35,-0.45,3.24,-15.88,15.53,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,tpf_cpu09,1.0,0.944,gate,43.5,43.32,0.18,-1.74,2.15,-19.56,15.51,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,tpf_mem_measured,1.0,1.0,gate,43.49,42.15,1.34,-0.45,3.23,-15.88,15.51,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,no_mmap,1.0,1.0,gate,42.9,42.51,0.39,-1.5,2.29,-17.24,15.46,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,no_mmap_families,0.944,0.833,gate,40.87,39.28,1.59,-0.49,3.63,-18.99,18.47,same,"pool x decision; pool x RL, argmax; RL, argmax",gate; rules; rules-sized
+k2s2,no_process_pool,1.0,1.0,gate,43.5,42.15,1.35,-0.45,3.24,-15.88,15.53,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,no_modelled_gpu,1.0,0.944,gate,37.05,37.02,0.03,-1.77,1.85,-18.46,15.63,same,"pool x decision; pool x RL, argmax; gate",gate; rules-sized; decision
+k2s2,no_all3,1.0,0.889,gate,36.11,37.16,-1.05,-2.91,0.96,-19.73,15.4,FLIPS,"pool x decision; pool x RL, argmax; gate",rules-sized; gate; decision
+k2s3,base,1.0,1.0,gate,43.5,39.4,4.1,2.93,5.36,-2.09,13.03,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,gpu_attempts4,1.0,1.0,gate,42.67,38.69,3.98,2.78,5.22,-2.31,12.98,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,fail105,0.889,0.944,gate,43.3,38.83,4.47,3.33,5.66,-1.22,12.23,same,"pool x decision; RL, argmax; pool x RL, argmax","gate; RL, argmax; rules-sized"
+k2s3,thr125,0.611,0.833,"RL, argmax",45.13,53.05,-7.92,-9.77,-5.98,-36.41,11.45,FLIPS,"pool x RL, argmax; gate; RL, argmax","rules-sized; RL, argmax; rules"
+k2s3,thr150,0.556,0.667,"RL, argmax",50.29,64.51,-14.23,-16.38,-12.01,-48.56,7.53,FLIPS,"pool x RL, argmax; gate; RL, argmax","rules-sized; rules; RL, argmax"
+k2s3,thr150_excess,0.833,0.889,"RL, argmax",43.26,45.47,-2.21,-4.05,-0.42,-26.8,16.79,FLIPS,"RL, argmax; pool x decision; pool x RL, argmax","rules-sized; RL, argmax; gate"
+k2s3,mem_cpu_free,0.778,0.556,"RL, argmax",101.16,81.5,19.65,13.43,27.09,-23.92,78.13,same,"pool x decision; pool x RL, argmax; trees","RL, argmax; gate; pool x decision"
+k2s3,delay03,0.944,0.944,gate,44.68,34.85,9.83,8.68,11.05,1.16,20.04,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,delay3,0.722,0.833,"RL, argmax",43.59,46.32,-2.74,-4.57,-0.97,-27.56,16.51,FLIPS,"RL, argmax; pool x RL, argmax; pool x decision","rules-sized; RL, argmax; rules"
+k2s3,price_c5,0.944,0.944,gate,49.23,45.61,3.62,2.1,5.21,-3.64,14.24,same,"pool x decision; RL, argmax; pool x RL, argmax","gate; RL, argmax; rules-sized"
+k2s3,price_fargate,1.0,1.0,gate,43.45,40.22,3.23,2.18,4.28,-1.5,9.3,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,overhead025,1.0,1.0,gate,43.32,39.29,4.03,2.86,5.27,-2.14,12.9,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,overhead4,1.0,1.0,gate,44.11,39.72,4.39,3.22,5.63,-1.93,13.5,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,tpf_cpu01,1.0,0.944,gate,43.5,39.29,4.21,3.04,5.45,-1.86,13.18,same,"pool x decision; RL, argmax; trees","gate; RL, argmax; rules-sized"
+k2s3,tpf_cpu05,1.0,1.0,gate,43.5,39.4,4.1,2.93,5.36,-2.09,13.03,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,tpf_cpu09,1.0,0.944,gate,43.5,39.51,4.0,2.81,5.24,-2.33,12.98,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,tpf_mem_measured,1.0,1.0,gate,43.49,39.4,4.1,2.92,5.35,-2.09,13.0,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,no_mmap,1.0,1.0,gate,42.9,39.85,3.05,1.69,4.39,-4.19,12.66,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,no_mmap_families,1.0,0.889,gate,40.87,36.27,4.6,3.31,5.84,-3.25,13.94,same,"pool x decision; RL, argmax; trees",gate; rules; rules-sized
+k2s3,no_process_pool,1.0,1.0,gate,43.5,39.4,4.1,2.93,5.36,-2.09,13.03,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,no_modelled_gpu,1.0,0.944,gate,37.05,32.23,4.82,3.57,6.13,-1.37,13.88,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
+k2s3,no_all3,1.0,0.944,gate,36.11,32.38,3.73,2.45,5.03,-3.76,13.52,same,"pool x decision; RL, argmax; trees","gate; rules-sized; RL, argmax"
