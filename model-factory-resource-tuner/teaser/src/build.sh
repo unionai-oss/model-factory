@@ -2,19 +2,19 @@
 # Render cuts end to end: events -> audio -> frames -> mp4 (+ poster).
 #   ./build.sh            # the 30 s and 60 s rightsizer cuts
 #   ./build.sh 30         # one cut
-#   ./build.sh 110        # the RightSize Bench cut -> out/rightsize-bench-teaser.mp4
+#   ./build.sh 150        # the RightSize Bench cut (80 bars, 150 s) -> out/rightsize-bench-teaser.mp4
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=../out
 WORKERS=${WORKERS:-6}
 
 # output name and poster time (s) per cut
-name_for() { case "$1" in 110) echo "rightsize-bench-teaser" ;; *) echo "rightsizer-teaser-${1}s" ;; esac; }
+name_for() { case "$1" in 150) echo "rightsize-bench-teaser" ;; *) echo "rightsizer-teaser-${1}s" ;; esac; }
 poster_for() {
   case "$1" in
     30) echo 12.8 ;;    # the request locking in (drop), settled
     60) echo 20.3 ;;
-    110) echo 62.8 ;;   # the lock-in on the first drop, all three picks landed
+    150) echo 62.8 ;;   # the lock-in on the first drop, all three picks landed
     *) echo 1 ;;
   esac
 }

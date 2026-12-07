@@ -2,18 +2,22 @@
 
 Three generated teaser cuts:
 
-- **`out/rightsize-bench-teaser.mp4`** (cut `110`, 110.6 s): about RightSize Bench and
+- **`out/rightsize-bench-teaser.mp4`** (cut `150`, 150.0 s): about RightSize Bench and
   the models trained on it. The problem, the benchmark (families, Job/Flyte twins,
-  measured runs, how a request is scored), the two kinds of model side by side
-  (quantile trees reading 209 numeric features, the 1.7B decision model reading the
-  code), the calibrated per-axis distributions either one gives, the one expected-cost
-  read-out that turns either (or their pool) into a request, three results, then
-  `rightsizer` as the interface to use them, and an end card. Poster: `out/rightsize-bench-teaser-poster.png`.
+  measured runs, how a request is scored in simulated dollars and then regret), the two
+  kinds of model side by side (quantile trees reading 209 numeric features, the 1.7B
+  decision model reading the code), the calibrated per-axis distributions either one
+  gives, the one expected-cost read-out that turns either (or their pool) into a request,
+  three results (dollars first, regret second), then `rightsizer` as the way to use
+  them: on Kubernetes and Flyte, then as a design preview on the other platforms its
+  spec covers (Slurm, Ray, Metaflow, Airflow, SkyPilot, dstack, SageMaker AI, AWS Batch,
+  Modal; Vertex AI, Azure ML, Databricks planned), read-only audits, and the plugin
+  interface. Ends on an end card. Poster: `out/rightsize-bench-teaser-poster.png`.
 - `out/rightsizer-teaser-30s.mp4`, `out/rightsizer-teaser-60s.mp4` (cuts `30`, `60`):
   the earlier cuts about the model used on its own or through `rightsizer`.
 
 All are 1080p30, H.264 + AAC, about -14 LUFS, with a poster PNG each. `process/` has
-the ideation, storyboards, critiques and checks (09–12 are the bench cut; 12 is the two-models revision).
+the ideation, storyboards, critiques and checks (09–13 are the bench cut; 12 is the two-models revision, 13 the platforms act and dollars-first results).
 
 Everything is generated: the scenes are HTML/CSS rendered frame by frame in
 headless Chromium, and the music and SFX are synthesized in numpy. There are
@@ -30,9 +34,9 @@ face is the system UI font (`-apple-system`) in every cut.
 ```bash
 cd src
 npm install            # playwright-core
-./build.sh 110         # the bench cut (about 6 min) -> out/rightsize-bench-teaser.mp4
+./build.sh 150         # the bench cut (about 8 min) -> out/rightsize-bench-teaser.mp4
 ./build.sh             # the 30 s and 60 s cuts; or ./build.sh 30
-node render.js 110 --stills 12,20.5   # check stills -> out/stills/110/
+node render.js 150 --stills 12,20.5   # check stills -> out/stills/150/
 ```
 
 `build.sh` runs `events.js` (timeline -> SFX events), `audio.py` (music + SFX,
@@ -51,7 +55,16 @@ loudness-normalized), `render.js` (frames), then ffmpeg (encode, mux, poster).
 ## Content notes
 
 - Every result number on screen comes from `paper/paper.md`; the bench cut's numbers
-  and their source lines are tabled in `process/11-bench-cut-final.md`. 41,877 measured
+  and their source lines are tabled in `process/11-bench-cut-final.md`, with the
+  dollar figures and the round-13 changes in `process/13-platforms-and-dollars.md`.
+- Dollars are the paper's simulated cost (on-demand AWS prices, failed attempts, retry
+  delay and throttling included; "not a cloud bill", paper l.748–749), and each shot pairs
+  dollars and regret from the same comparison. The k8s-3 shot has no dollar figure in the
+  paper, so it shows regret only.
+- The models were trained and measured only on Kubernetes Job pods and Flyte-task pods,
+  and the screen says so in the benchmark act and on every platform shot. The other
+  platforms are rightsizer's design (no measured results); Vertex AI, Azure ML and
+  Databricks are marked planned. 41,877 measured
   runs is the sum of the paper's 32,082 (k8s-2) and 9,795 (k8s-3).
 - The k8s-3 families appear by mechanism (as the paper describes them), not by their
   neutral task names. The k8s-2 family names are the paper's.
@@ -60,7 +73,12 @@ loudness-normalized), `render.js` (frames), then ffmpeg (encode, mux, poster).
 - `rightsizer` is a **design spec**, not a released package: the commands and APIs on
   screen (`pip install rightsizer`, `rsz apply --diff`, `rsz audit`, `rsz suggest --pr`,
   `rs.flyte.RightsizedEnvironment`, `with_runcontext(rightsize=...)`, the
-  `[estimator.members]` config) come from its spec, and the end cards say "design
+  `[estimator.members]` config, and in the bench cut `rsz slurm sbatch`,
+  `@rs.ray.remote`, the SkyPilot/dstack policy config, `@rightsize`,
+  `rightsizer.airflow.pod_mutation_hook`, `rs.modal.sized`, `rs.aws.install()`,
+  `rsz audit aws|modal`, the `Adapter`/`PlatformModel`/`OutcomeSource` plugin interface
+  and `POST /v1/estimate`) come from its spec (github.com/unionai-oss/rightsizer,
+  `docs/spec/`; doc and line for each in process/13), and the screens say "design
   preview". The Hugging Face Hub repos (`unionai/rightsize-bench`,
   `unionai/rightsize-trees`, `unionai/rightsize-decision-qwen3-1.7b`) are staged, not yet public; the bench end card
   says so.
@@ -68,8 +86,9 @@ loudness-normalized), `render.js` (frames), then ffmpeg (encode, mux, poster).
   the three per-axis distributions and the 768Mi / 1 CPU / no GPU pick (the pick is
   computed from the shown distribution by expected cost, with an OOM retried at double),
   the scoring shot (one measured trace; 512Mi fails at the peak, 8Gi idles, 768Mi is
-  the cheapest; the cost bars are proportions chosen to be consistent with the paper's
-  pricing, with no numbers on them), and the `rsz` outputs (version, decision id, audit
+  the cheapest; in the bench cut the $124 / $98 / $49 per 1,000 one-hour runs and their
+  regrets 153% / 100% / 0% are computed with the paper's pricing for that made-up trace,
+  and the 30/60 cuts' bars carry no numbers), and the `rsz` outputs (version, decision id, audit
   rows, PR). The model shots' inputs (15.48 MiB / 9.43 MiB, an earlier run at 49.05 MiB
   peaking at 668 MiB) are the paper's example prompt. The trees pane's feature names and
   values are illustrative too: the group counts (27 inputs/history, 173 code tokens,

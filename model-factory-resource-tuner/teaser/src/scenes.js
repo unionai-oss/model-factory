@@ -909,6 +909,28 @@ probs = model.probabilities(messages)`;
     side: ['beat the rule on', '7 of 7 families · p = 0.016'],
     foot: 'about half the gain survives a simulator recalibrated in real pods · the 1.7B decision model was level with the rule here',
   };
+  // round 13: dollars first (total simulated dollars over the cheapest requests), regret second; same comparison per shot
+  const USD_FOOT = 'simulated cost at on-demand AWS prices, retries and throttling included · not a cloud bill';
+  CHARTS.res1usd = {
+    h2: 'Familiar programs, new input sizes', h3: 'total simulated dollars above the cheapest requests · lower is better', max: 70,
+    rowAt: (i) => b(2 + 3 * i), rowTop: 330, rowGap: 215, valW: 300, footStyle: 'font-size:22px;color:#8f8aa8;line-height:1.5',
+    rows: [
+      { nm: 'Rule: scale earlier runs by input size', v: 62.5, sub: 'mean per-pod regret 44.6%', c: 'linear-gradient(90deg,#4b4560,#7a7194)', vc: '#cfc9e6' },
+      { nm: 'Best trained models', v: 40.5, lo: 17.8, label: '18–41%', sub: 'mean per-pod regret 12–15%', c: 'linear-gradient(90deg,#1fae6e,#8ff7c7)', vc: '#3ddc97' },
+    ],
+    foot: USD_FOOT + '<br>k8s-2 test split, Job pods, three-training means · dollars and per-pod regret rank the trained models differently',
+  };
+  CHARTS.res3usd = {
+    h2: 'Seven new families. Pre-registered. Scored once.', h3: 'total simulated dollars above the cheapest requests · Job pods', max: 30,
+    rowAt: (i) => b(2 + 3 * i), sideAt: b(8.5), sideStyle: 'left:90px;right:auto;top:700px;text-align:left',
+    rowTop: 300, rowGap: 205, h2Style: 'font-size:46px', footStyle: 'font-size:22px;color:#a49dbf;line-height:1.5',
+    rows: [
+      { nm: 'Rule: scale earlier runs by input size', v: 21.8, sub: 'regret 24.6% · first attempt fails on 1.3% of pods', c: 'linear-gradient(90deg,#4b4560,#7a7194)', vc: '#cfc9e6' },
+      { nm: 'Residual quantile trees (a correction to the rule), read out by expected cost', v: 13.4, sub: 'regret 12.6% · first attempt fails on 0.03% of pods', c: 'linear-gradient(90deg,#1fae6e,#8ff7c7)', vc: '#3ddc97' },
+    ],
+    side: ['in regret, beat the rule on', '7 of 7 families · p = 0.016'],
+    foot: USD_FOOT + '<br>about half the regret gain survives a simulator recalibrated in real pods · the 1.7B decision model was level with the rule here',
+  };
   for (const [name, C] of Object.entries(CHARTS)) {
     const ry = name === 'chart2' ? -9 : 9;
     S[name] = {
@@ -923,7 +945,7 @@ probs = model.probabilities(messages)`;
       },
       build(ctx) {
         const vw = C.valW ? `;width:${C.valW}px;white-space:nowrap` : '', tr = C.valW ? ` style="right:${C.valW + 20}px"` : '';
-        ctx.screen.innerHTML = `<div class="res"><h2${C.h2Style ? ` style="${C.h2Style}"` : ''}>${C.h2}</h2><h3>${C.h3}</h3>${C.rows.map((r, i) => `<div class="row" style="top:${(C.rowTop || 300) + i * (C.rowGap || 165)}px"><div class="nm">${r.nm}</div><div class="track"${tr}><div class="fill" style="background:${r.c}"></div>${r.lo ? '<div class="lo" style="position:absolute;top:-8px;bottom:-8px;width:4px;background:#fff;border-radius:2px;box-shadow:0 0 12px #fff"></div>' : ''}</div><div class="val" style="color:${r.vc}${vw}"></div></div>`).join('')}
+        ctx.screen.innerHTML = `<div class="res"><h2${C.h2Style ? ` style="${C.h2Style}"` : ''}>${C.h2}</h2><h3>${C.h3}</h3>${C.rows.map((r, i) => `<div class="row" style="top:${(C.rowTop || 300) + i * (C.rowGap || 165)}px"><div class="nm">${r.nm}</div><div class="track"${tr}><div class="fill" style="background:${r.c}"></div>${r.lo ? '<div class="lo" style="position:absolute;top:-8px;bottom:-8px;width:4px;background:#fff;border-radius:2px;box-shadow:0 0 12px #fff"></div>' : ''}</div><div class="val" style="color:${r.vc}${vw}"></div>${r.sub ? `<div class="sub">${r.sub}</div>` : ''}</div>`).join('')}
           ${C.side ? `<div class="side"${C.sideStyle ? ` style="${C.sideStyle}"` : ''}><div style="font:600 26px var(--sans);color:#8f8aa8">${C.side[0]}</div><div style="font:800 64px var(--sans);color:#3ddc97;letter-spacing:-.02em;text-shadow:0 0 24px rgba(61,220,151,.5)">${C.side[1]}</div></div>` : ''}
           <div class="foot"${C.footStyle ? ` style="${C.footStyle}"` : ''}>${C.foot}</div></div>`;
         return { rows: [...ctx.screen.querySelectorAll('.row')], side: ctx.screen.querySelector('.side'), foot: ctx.screen.querySelector('.foot') };
@@ -938,6 +960,8 @@ probs = model.probabilities(messages)`;
           const lo = el.querySelector('.lo');
           if (lo) { lo.style.left = ((r.lo / C.max) * 100).toFixed(2) + '%'; lo.style.opacity = seg(lt, t + 0.5, t + 0.7).toFixed(2); }
           el.querySelector('.val').textContent = r.label && e > 0.98 ? r.label : `${(r.v * e).toFixed(1)}%`;
+          const sub = el.querySelector('.sub');
+          if (sub) sub.style.opacity = seg(lt, t + 0.9, t + 1.2).toFixed(2);
         });
         if (st.side) { const sa = this.sideAt(), e = eOutBack(seg(lt, sa, sa + 0.3)); st.side.style.opacity = clamp(e).toFixed(2); st.side.style.transform = `scale(${(0.8 + 0.2 * e).toFixed(3)})`; }
         st.foot.style.opacity = seg(lt, b(1), b(2)).toFixed(2);
@@ -1228,7 +1252,8 @@ async def join_orders_catalog(
       ctx.kin.innerHTML = `<div class="stat sa" style="left:150px;top:290px"><div class="n grad">0</div><div class="l">measured runs</div>
           <div style="margin-top:22px;font:500 30px/1.55 var(--mono);color:#cfc9e6">32,082 · k8s-2, 33 families<br><span class="pl" style="color:#3ddc97">+ 9,795 · k8s-3, 33 new families</span></div></div>
         <div class="stat sb" style="left:1040px;top:290px"><div class="n grad-mint">~1,800</div><div class="l">real pods checked the labels and the simulator</div></div>
-        <div class="ft" style="position:absolute;left:0;right:0;top:930px;text-align:center;font:500 26px var(--sans);color:#8f8aa8;letter-spacing:.04em">measured on Amazon EKS · peak memory, CPU and GPU memory of every run</div>`;
+        ${ctx.p.trained ? '<div class="ft" style="position:absolute;left:0;right:0;top:900px;text-align:center;font:700 38px var(--sans);color:#f1ecff;letter-spacing:-.005em">Trained and measured on Kubernetes Jobs and Flyte tasks.</div>'
+          : '<div class="ft" style="position:absolute;left:0;right:0;top:930px;text-align:center;font:500 26px var(--sans);color:#8f8aa8;letter-spacing:.04em">measured on Amazon EKS · peak memory, CPU and GPU memory of every run</div>'}`;
       const q = (s) => ctx.kin.querySelector(s);
       return { dots, a: q('.sa'), n: q('.sa .n'), pl: q('.sa .pl'), b2: q('.sb'), ft: q('.ft') };
     },
@@ -1267,7 +1292,7 @@ async def join_orders_catalog(
       const poly = pts.map((q) => q.map((x) => x.toFixed(1)).join(',')).join(' ');
       const grid = [[256, '256Mi'], [512, '512Mi'], [1024, '1Gi'], [2048, '2Gi'], [4096, '4Gi'], [8192, '8Gi'], [16384, '16Gi']].map(([m, l]) => `<line x1="0" x2="${SC_W}" y1="${scY(m)}" y2="${scY(m)}" stroke="rgba(255,255,255,.07)"/><text x="-16" y="${scY(m) + 7}" text-anchor="end" font-size="20" fill="#6d6888" style="font-family:var(--mono)">${l}</text>`).join('');
       const ol = 'paint-order:stroke;stroke:#0b0916;stroke-width:8px;stroke-linejoin:round;font-family:var(--mono)';
-      const xo = SC_OOM_U * SC_W, yo = scY(512);
+      const xo = SC_OOM_U * SC_W, yo = scY(512), usd = !!ctx.p.usd;
       ctx.screen.innerHTML = `<div class="win"><div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">RightSize Bench · scoring one pod</span></div></div>
         <div class="hd2" style="top:76px">How a request is scored</div>
         <div class="hd3" style="top:140px">replayed against the measured run: failed attempts and throttling priced in</div>
@@ -1289,15 +1314,16 @@ async def join_orders_catalog(
             <g id="scC" opacity="0"><line x1="0" x2="${SC_W}" y1="${scY(768)}" y2="${scY(768)}" stroke="#3ddc97" stroke-width="5" style="filter:drop-shadow(0 0 8px #3ddc97)"/>
               <text x="${SC_W - 6}" y="${scY(768) - 16}" text-anchor="end" font-size="24" font-weight="700" fill="#3ddc97" style="${ol}">768Mi</text></g>
           </g></svg>
-        <div style="position:absolute;left:1010px;top:214px;font:700 18px var(--sans);letter-spacing:.24em;color:#8f8aa8">SIMULATED COST</div>
-        <div class="costrow cA" style="top:260px"><div class="nm" style="color:#ff8a95">512Mi</div><div class="ds">OOMKilled at the peak · retried at 1Gi · retry delay</div><div class="bar"></div></div>
-        <div class="costrow cB" style="top:405px"><div class="nm" style="color:#c9adff">8Gi</div><div class="ds">fits, but pays for memory it never uses</div><div class="bar"></div></div>
-        <div class="costrow cC" style="top:550px"><div class="nm" style="color:#3ddc97">768Mi</div><div class="ds">the cheapest request that would have run it</div><div class="bar"></div></div>
-        <div class="formula"><div class="f">regret = cost ÷ <b>cheapest</b> − 1</div><div class="s">averaged over pods · 0% means the cheapest request</div></div>`;
+        <div style="position:absolute;left:1010px;top:214px;font:700 18px var(--sans);letter-spacing:.24em;color:#8f8aa8">SIMULATED COST${usd ? ' · PER 1,000 RUNS' : ''}</div>
+        <div class="costrow cA" style="top:260px"><div class="nm" style="color:#ff8a95">512Mi</div>${usd ? '<div class="usd" style="color:#ff8a95">$124<span class="rg"> · regret 153%</span></div>' : ''}<div class="ds">OOMKilled at the peak · retried at 1Gi · retry delay</div><div class="bar"></div></div>
+        <div class="costrow cB" style="top:405px"><div class="nm" style="color:#c9adff">8Gi</div>${usd ? '<div class="usd" style="color:#c9adff">$98<span class="rg"> · regret 100%</span></div>' : ''}<div class="ds">fits, but pays for memory it never uses</div><div class="bar"></div></div>
+        <div class="costrow cC" style="top:550px"><div class="nm" style="color:#3ddc97">768Mi</div>${usd ? '<div class="usd" style="color:#3ddc97">$49<span class="rg"> · regret 0%</span></div>' : ''}<div class="ds">the cheapest request that would have run it</div><div class="bar"></div></div>
+        <div class="formula"><div class="f">regret = cost ÷ <b>cheapest</b> − 1</div><div class="s">averaged over pods · 0% means the cheapest request</div></div>
+        ${usd ? '<div class="scfoot">illustrative run · one-hour runs priced as a share of an m6i.xlarge at on-demand $0.192/h · failed attempt and retry delay included · not a cloud bill</div>' : ''}`;
       const q = (s) => ctx.screen.querySelector(s);
       const U = 190; // px per unit of cost (illustrative proportions: see README)
       const segs = {
-        cA: [[0.6, 'rgba(255,77,94,.9)'], [1.0, '#8A4FD3'], [1.0, 'repeating-linear-gradient(45deg, rgba(180,140,255,.55) 0 6px, rgba(180,140,255,.12) 6px 12px)']],
+        cA: [[usd ? 0.53 : 0.6, 'rgba(255,77,94,.9)'], [1.0, '#8A4FD3'], [1.0, 'repeating-linear-gradient(45deg, rgba(180,140,255,.55) 0 6px, rgba(180,140,255,.12) 6px 12px)']],
         cB: [[2.0, 'linear-gradient(90deg,#5a2fb0,#a77bff)']],
         cC: [[1.0, 'linear-gradient(90deg,#1fae6e,#8ff7c7)']],
       };
@@ -1306,7 +1332,7 @@ async def join_orders_catalog(
         const bar = q(`.${k} .bar`);
         rows[k] = { el: q(`.${k}`), parts: sg.map(([w, c]) => { const d = document.createElement('div'); d.style.background = c; d.dataset.w = w * U; bar.appendChild(d); return d; }) };
       }
-      return { clip: q('#scclipr'), ml: q('#scml'), A: q('#scA'), X: q('#scX'), B: q('#scB'), C: q('#scC'), rows, f: q('.formula') };
+      return { clip: q('#scclipr'), ml: q('#scml'), A: q('#scA'), X: q('#scX'), B: q('#scB'), C: q('#scC'), rows, f: q('.formula'), rg: [...ctx.screen.querySelectorAll('.rg')], usd: [...ctx.screen.querySelectorAll('.usd')], foot: q('.scfoot') };
     },
     update(st, ctx) {
       const lt = ctx.lt, T = this.T;
@@ -1326,6 +1352,9 @@ async def join_orders_catalog(
       const fe = eOutBack(seg(lt, T.f, T.f + 0.35));
       st.f.style.opacity = clamp(fe * 1.4).toFixed(3);
       st.f.style.transform = `scale(${(0.85 + 0.15 * fe).toFixed(3)})`;
+      [T.x, T.bb, T.c].forEach((t, i) => { if (st.usd[i]) st.usd[i].style.opacity = seg(lt, t + 0.5, t + 0.8).toFixed(2); });
+      st.rg.forEach((el, i) => (el.style.opacity = seg(lt, T.f + 0.4 + i * 0.12, T.f + 0.6 + i * 0.12).toFixed(2)));
+      if (st.foot) st.foot.style.opacity = seg(lt, b(1), b(2)).toFixed(2);
       if (lt >= T.x && lt < T.x + 0.08) ctx.shake = 8;
     },
   };
@@ -1412,7 +1441,7 @@ async def join_orders_catalog(
       const dots = dotsScreen(ctx, 'RightSize Bench');
       const pills = `<div class="epills"><div class="epill"><small>PAPER</small><span>RightSize Bench</span></div><div class="epill"><small>DATASET</small><span>unionai/rightsize-bench</span></div><div class="epill"><small>MODELS</small><span>unionai/rightsize-trees<br>unionai/rightsize-decision-qwen3-1.7b</span></div></div>`;
       const st = brandBuild(ctx, { word: 'RightSize Bench', size: 140, tag: 'Learning Kubernetes resource requests from code', extra: pills,
-        fine: 'Hugging Face Hub release staged · use it through <span style="color:#d9d2f0">rightsizer</span> (design preview)' });
+        fine: 'Hugging Face Hub release staged · use them through <span style="color:#d9d2f0">rightsizer</span> (design preview)' });
       st.dots = dots;
       return st;
     },
@@ -1531,6 +1560,204 @@ async def join_orders_catalog(
       stripUpdate(st, lt, [T.a, T.bb, T.out, T.pool]);
       const grow = lt < T.g0 ? 0 : seg(lt, T.g0, T.g1);
       [st.dm, st.dc, st.dg].forEach((D, i) => { D.d.style.opacity = eOutC(seg(lt, T.out, T.out + 0.3)).toFixed(3); distUpdate(D, lt, grow, -1, i === 0 ? seg(lt, T.s0, T.s1) : 0, i * 7 + 1); D.pick.textContent = ''; });
+    },
+  };
+
+  // ======================= round 13: rightsizer beyond Jobs and Flyte (design preview) =======================
+  // Every command, API and field name below is quoted from the rightsizer spec (docs/spec/*.md);
+  // process/13-platforms-and-dollars.md maps each to its doc and line.
+  const PLAT = [
+    // [wordmark, category, state] state: m = trained and measured, p = design preview, x = planned (M7)
+    ['Kubernetes', 'CLUSTER SCHEDULER', 'm'], ['Slurm', 'CLUSTER SCHEDULER', 'p'], ['Ray', 'AI RUNTIME', 'p'],
+    ['Flyte', 'ORCHESTRATOR', 'm'], ['Metaflow', 'ORCHESTRATOR', 'p'], ['Airflow', 'ORCHESTRATOR', 'p'],
+    ['SkyPilot', 'GPU LAUNCHER', 'p'], ['dstack', 'GPU LAUNCHER', 'p'],
+    ['SageMaker AI', 'MANAGED SERVICE', 'p'], ['AWS Batch', 'MANAGED SERVICE', 'p'], ['Modal', 'MANAGED SERVICE', 'p'],
+    ['Vertex AI', 'PLANNED', 'x'], ['Azure ML', 'PLANNED', 'x'], ['Databricks', 'PLANNED', 'x'],
+  ];
+  const PL_CX = 824, PL_CY = 575, PL_RX = 640, PL_RY = 272;
+  const plPos = (i) => { const a = -Math.PI / 2 + (i / PLAT.length) * Math.PI * 2; return [PL_CX + PL_RX * Math.cos(a), PL_CY + PL_RY * Math.sin(a)]; };
+  S.platforms = {
+    cam: () => ({ from: { fx: 0, fy: 0, z: 120, rx: 4, ry: -6, rz: 0 }, to: { fx: 0, fy: 10, z: 170, rx: 2, ry: -3, rz: 0 } }),
+    litAt(i) {
+      const st = PLAT[i][2];
+      if (st === 'm') return b(1.5);
+      if (st === 'x') return b(11);
+      const k = PLAT.slice(0, i).filter((q) => q[2] === 'p').length;
+      return b(3 + 0.75 * k);
+    },
+    plan() {
+      const sfx = [{ t: 0.05, type: 'hit' }, { t: b(0.5), type: 'blip', v: 0.5 }, { t: b(1.5), type: 'chime' }];
+      PLAT.forEach((q, i) => { if (q[2] === 'p') { sfx.push({ t: this.litAt(i), type: 'blip', v: 0.35 + 0.05 * i }); sfx.push({ t: this.litAt(i), type: 'tick', v: 0.7 }); } });
+      sfx.push({ t: b(11), type: 'line' }, { t: b(13), type: 'whooshUp' });
+      return { sfx };
+    },
+    build(ctx) {
+      const lines = PLAT.map((q, i) => { const [x, y] = plPos(i); return `<line x1="${PL_CX}" y1="${PL_CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke-width="3" ${q[2] === 'x' ? 'stroke-dasharray="10 10"' : ''}/>`; }).join('');
+      const nodes = PLAT.map((q, i) => { const [x, y] = plPos(i); return `<div class="pnode s-${q[2]}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><div class="c">${q[1]}</div><div class="w">${q[0]}</div>${q[2] === 'm' ? '<div class="t">trained · measured</div>' : q[2] === 'x' ? '<div class="t">planned</div>' : ''}</div>`; }).join('');
+      ctx.screen.innerHTML = `<div class="win"><div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">rightsizer · platforms (design preview)</span></div></div>
+        <div class="hd2" style="top:76px">Beyond Kubernetes Jobs and Flyte tasks</div>
+        <div class="hd3" style="top:140px">rightsizer (design preview) brings the same models to …</div>
+        <svg class="plines" width="1648" height="1008" style="position:absolute;left:0;top:0">${lines}</svg>
+        <div class="phub" style="left:${PL_CX}px;top:${PL_CY}px"><div class="a">the same models</div><div class="b2">quantile trees · 1.7B decision model</div></div>
+        ${nodes}
+        <div class="plegend"><span><i class="m"></i>trained and measured</span><span><i class="p"></i>rightsizer design preview · no measured results</span><span><i class="x"></i>planned</span></div>`;
+      const q = (s) => ctx.screen.querySelector(s);
+      return { hub: q('.phub'), nodes: [...ctx.screen.querySelectorAll('.pnode')], lines: [...ctx.screen.querySelectorAll('.plines line')], leg: q('.plegend'), h2: q('.hd2'), h3: q('.hd3') };
+    },
+    update(st, ctx) {
+      const lt = ctx.lt;
+      fadeUp(st.h2, lt, 0.05, 16);
+      fadeUp(st.h3, lt, b(0.75), 16);
+      const he = eOutBack(seg(lt, b(0.5), b(0.5) + 0.35));
+      st.hub.style.opacity = clamp(he * 1.4).toFixed(3);
+      st.hub.style.transform = `translate(-50%,-50%) scale(${(0.8 + 0.2 * he).toFixed(3)})`;
+      const COL = { m: '#3ddc97', p: '#a77bff', x: '#6d6888' };
+      st.nodes.forEach((el, i) => {
+        const t = this.litAt(i), e = eOutBack(seg(lt, t, t + 0.3)), s = PLAT[i][2];
+        el.style.opacity = (s === 'x' ? 0.75 : 1) * clamp(e * 1.3);
+        el.style.transform = `translate(-50%,-50%) scale(${(0.7 + 0.3 * e).toFixed(3)})`;
+        const ln = st.lines[i];
+        ln.setAttribute('stroke', COL[s]);
+        ln.setAttribute('opacity', (seg(lt, t - 0.15, t + 0.1) * (s === 'm' ? 0.8 : 0.45)).toFixed(2));
+      });
+      fadeUp(st.leg, lt, b(13), 16);
+    },
+  };
+
+  // montage: five integrations, each landing on the platform's own resource fields (all quoted from the spec)
+  const CARDS = [
+    { w: 'Slurm', fs: 38, cat: 'cluster scheduler · sbatch wrapper, cli_filter Lua', lang: 'sh',
+      code: ['$ rsz slurm sbatch train.sh', '# prints the diff and explanation, submits unchanged'],
+      f: ['--mem', '--cpus-per-task', '--gres=gpu'], on: 'Slurm' },
+    { w: 'Ray', fs: 32, cat: 'AI runtime · RemoteFunction subclass', lang: 'py',
+      code: ['@rs.ray.remote(num_cpus=4, memory=16 * 2**30)   # replaces @ray.remote', 'def embed(shard_uri: str) -> str: ...'],
+      f: ['memory', 'num_cpus', 'num_gpus'], on: 'Ray' },
+    { w: 'SkyPilot · dstack', fs: 32, cat: 'GPU launchers · server-side policy hooks', lang: 'yaml',
+      code: ['# ~/.sky/config.yaml on the SkyPilot API server', 'admin_policy: rightsizer.skypilot.Policy', '# ~/.dstack/server/config.yml', 'plugins: ["rightsizer"]'],
+      f: ['memory', 'cpus', 'accelerators'], on: 'SkyPilot' },
+    { w: 'Metaflow · Airflow', fs: 28, cat: 'orchestrators · step decorator, pod_mutation_hook', lang: 'py',
+      code: ['@rightsize', '@retry(times=2)', '@kubernetes(memory=65536, cpu=8, gpu=1)', '@step', 'def train(self): ...', '', '# airflow_local_settings.py', 'from rightsizer.airflow import pod_mutation_hook'],
+      f: ['memory', 'cpu', 'gpu'], on: 'Metaflow' },
+    { w: 'Modal · SageMaker AI · AWS Batch', fs: 28, cat: 'managed services · enforced in the client: SDK wrapper, botocore hook', lang: 'py',
+      code: ['sized = rs.modal.sized(embed)   # prints what it would choose, runs as declared', 'list(sized.map(shard_uris))', '', 'rs.aws.install()   # botocore hook for SageMaker and Batch in this process'],
+      f: ['memory', 'cpu', 'gpu'], on: 'Modal' },
+  ];
+  const CARD_AT = [0, 6, 13, 19, 26].map((x) => b(x));
+  S.montage = {
+    cam: () => ({ from: { fx: 0, fy: -10, z: 130, rx: 3, ry: -5, rz: 0 }, to: { fx: 0, fy: 10, z: 160, rx: 2, ry: -3, rz: 0 } }),
+    plan() {
+      const sfx = [];
+      CARD_AT.forEach((t, i) => {
+        if (i) sfx.push({ t, type: 'whoosh' });
+        sfx.push({ t: t + 0.05, type: 'blip', v: 0.45 });
+        CARDS[i].code.forEach((_, k) => sfx.push({ t: t + 0.2 + k * 0.07, type: 'line' }));
+        for (let k = 0; k < 3; k++) sfx.push({ t: t + b(3) + k * 0.09, type: 'tick', v: 0.6 + 0.15 * k });
+        sfx.push({ t: t + b(3) + 0.3, type: 'blip', v: 0.9 });
+      });
+      return { sfx };
+    },
+    build(ctx) {
+      ctx.screen.innerHTML = `<div class="win"><div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">rightsizer · one set of models, every platform (design preview)</span></div></div>
+        ${CARDS.map((c) => `<div class="mcard"><div class="mw">${c.w}</div><div class="mc">${c.cat}</div><div class="mcode" style="font-size:${c.fs}px"></div>
+          <div class="mland"><div class="ml">same models · same read-out → written to ${c.on}'s own fields</div>
+          ${['MEMORY', 'CPU', 'GPU'].map((a, k) => `<div class="mchip"><small>${a}</small><span>${esc(c.f[k])}</span></div>`).join('')}</div></div>`).join('')}
+        <div class="mfine">design preview: no measured results on these platforms · the models were trained and measured on Kubernetes Jobs and Flyte tasks</div>`;
+      const cards = [...ctx.screen.querySelectorAll('.mcard')].map((el, i) => {
+        const c = CARDS[i];
+        const L = c.code.map((t) => ({ text: t, cls: classify(t, c.lang === 'sh' ? 'yaml' : c.lang) }));
+        el.querySelector('.mcode').innerHTML = L.map((ln, k) => `<span class="ln" data-k="${k}">${c.lang === 'sh' && ln.text.startsWith('$ ') ? `<span class="ps">$ </span><span class="cmd">${esc(ln.text.slice(2))}</span>` : renderHL(ln.text, ln.cls) || ' '}</span>`).join('');
+        return { el, lns: [...el.querySelectorAll('.mcode .ln')], chips: [...el.querySelectorAll('.mchip')], ml: el.querySelector('.ml') };
+      });
+      return { cards, fine: ctx.screen.querySelector('.mfine') };
+    },
+    update(st, ctx) {
+      const lt = ctx.lt;
+      st.cards.forEach((c, i) => {
+        const t0 = CARD_AT[i], t1 = i + 1 < CARD_AT.length ? CARD_AT[i + 1] : ctx.dur + 1;
+        const ein = eOutExpo(seg(lt, t0, t0 + 0.35)), eout = eInOutC(seg(lt, t1 - 0.22, t1));
+        c.el.style.opacity = (i === 0 ? 1 : ein) * (1 - eout);
+        c.el.style.transform = `translateX(${((i === 0 ? 0 : 120 * (1 - ein)) - 120 * eout).toFixed(1)}px)`;
+        c.el.style.visibility = lt < t0 - 0.01 || lt > t1 ? 'hidden' : 'visible';
+        c.lns.forEach((ln, k) => { const e = eOutC(seg(lt, t0 + 0.15 + k * 0.07, t0 + 0.3 + k * 0.07)); ln.style.opacity = e.toFixed(3); });
+        const tl = t0 + b(3);
+        c.ml.style.opacity = seg(lt, tl - 0.2, tl).toFixed(2);
+        c.chips.forEach((ch, k) => {
+          const e = eOutBack(seg(lt, tl + k * 0.09, tl + 0.3 + k * 0.09));
+          ch.style.opacity = clamp(e * 1.4).toFixed(3);
+          ch.style.transform = `scale(${(0.8 + 0.2 * e).toFixed(3)})`;
+          ch.classList.toggle('on', lt >= tl + 0.3 + k * 0.09);
+        });
+      });
+      st.fine.style.opacity = seg(lt, 0, 0.3).toFixed(2);
+    },
+  };
+
+  // auditAll: start read-only, on any platform with an importer (rsz audit, SPEC §12.3)
+  S.auditAll = {
+    cam: () => ({ from: { fx: -200, fy: -170, z: 230, rx: 4, ry: 10, rz: 0 }, to: { fx: -140, fy: -130, z: 260, rx: 3, ry: 7, rz: 0 } }),
+    items() {
+      return [
+        { cmd: 'rsz audit aws --since 30d', at: b(0.4), cps: 26 },
+        { out: '# read job history + CloudWatch, print waste and advisories; changes nothing', at: b(2.2), cls: 'o-mute' },
+        { cmd: 'rsz audit modal --since 14d', at: b(3.6), cps: 26 },
+        { out: "# per-function waste and GPU advisories from Modal's stats and billing APIs", at: b(5.4), cls: 'o-mute' },
+        { out: '# any platform with an importer: k8s · slurm · flyte · ray · aws · modal · dstack', at: b(6.6), cls: 'o-mute' },
+      ];
+    },
+    plan() { const sfx = termPlan(this.items()); sfx.push({ t: b(0.5), type: 'hit' }); return { sfx }; },
+    build(ctx) {
+      const st = { term: termWin(ctx.screen, 'zsh — read-only credentials', 27), items: this.items() };
+      termPlan(st.items);
+      const band = document.createElement('div');
+      band.className = 'lower';
+      band.style.height = '380px';
+      band.innerHTML = '<div class="band"></div>';
+      ctx.kin.appendChild(band);
+      st.band = band;
+      st.k = kinBuild(ctx.kin, [
+        { text: 'Start read-only, on any of them.', at: b(0.5), size: 88, top: 806, stagger: 0.07 },
+        { text: "rsz audit: waste and risk from a platform's own history, nothing installed", at: b(1.5), size: 30, top: 922, weight: 600, color: '#cfc6ee', stagger: 0.02, font: 'var(--mono)' },
+      ]);
+      return st;
+    },
+    update(st, ctx) {
+      st.term.innerHTML = termRender(st.items, ctx.lt);
+      st.band.style.opacity = seg(ctx.lt, 0.2, 0.6).toFixed(2);
+      kinUpdate(st.k, ctx.lt);
+    },
+  };
+
+  // plugin: the three-part plugin interface (plugins.md §1-2) and the Estimator Protocol (SPEC §6.3)
+  const PARTS = [
+    ['Adapter', 'native submission ⇄ units and patches', 'extract · render · validate'],
+    ['PlatformModel', 'shapes, prices, quota', 'reference · state'],
+    ['OutcomeSource', 'where run records come from', 'fetch(since, keys)'],
+  ];
+  S.plugin = {
+    cam: () => ({ from: { fx: 0, fy: -70, z: 90, rx: 3, ry: 6, rz: 0 }, to: { fx: 0, fy: -40, z: 125, rx: 2, ry: 3, rz: 0 } }),
+    partAt: (i) => b(1.5 + 1.25 * i),
+    T: { none: b(5.5), est: b(9) },
+    plan() {
+      const sfx = [{ t: 0.05, type: 'line' }];
+      PARTS.forEach((_, i) => sfx.push({ t: this.partAt(i), type: 'blip', v: 0.5 + 0.2 * i }));
+      sfx.push({ t: this.T.none, type: 'chime' }, { t: this.T.est, type: 'whooshUp' }, { t: this.T.est, type: 'blip', v: 0.9 });
+      return { sfx };
+    },
+    build(ctx) {
+      ctx.screen.innerHTML = `<div class="win"><div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ttl">rightsizer-plugin · platform plugin interface</span></div></div>
+        <div class="hd2" style="top:84px">Write a plugin for your scheduler.</div>
+        ${PARTS.map((q, i) => `<div class="ppart" style="left:${70 + i * 512}px"><div class="n">${q[0]}</div><div class="d">${q[1]}</div><div class="m">${q[2]}</div></div>`).join('')}
+        <div class="pnone">none of them touch the estimators or the decision rule</div>
+        <div class="pest"><div class="l">Or host the models anywhere: the Estimator Protocol</div><div class="c"><span class="k">POST</span> /v1/estimate   { context, axes } → { estimate }</div></div>`;
+      const q = (s) => ctx.screen.querySelector(s);
+      return { h2: q('.hd2'), parts: [...ctx.screen.querySelectorAll('.ppart')], none: q('.pnone'), est: q('.pest') };
+    },
+    update(st, ctx) {
+      const lt = ctx.lt;
+      fadeUp(st.h2, lt, 0.05, 16);
+      st.parts.forEach((el, i) => fadeUp(el, lt, this.partAt(i), 40));
+      fadeUp(st.none, lt, this.T.none, 16);
+      fadeUp(st.est, lt, this.T.est, 30);
     },
   };
 

@@ -1,5 +1,10 @@
 # Round 11: the bench cut, final check
 
+> Round 13 replaced cut `110` with cut `150` (150 s): same shots 1–17 except the measure footer, the scoring and the
+> results shots, which now lead with dollars, then the platforms act. See
+> `13-platforms-and-dollars.md` for its shot list, music map and sources; this note is the
+> 110 s record.
+
 - `out/rightsize-bench-teaser.mp4`: 110.625 s (59 bars at 128 BPM), H.264 1920x1080 30 fps,
   AAC 48 kHz, 59 MB. Poster `out/rightsize-bench-teaser-poster.png` at 62.8 s (the lock-in).
 - Loudness (ffmpeg `ebur128` on the mp4): **−13.9 LUFS** integrated, **true peak −1.8 dBFS** (after the round-12 rebuild; −14.0 / −2.0 before),
