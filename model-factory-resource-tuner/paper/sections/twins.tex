@@ -15,13 +15,13 @@ decided. \Cref{fig:twin} shows one task written both ways.
 \centering
 \begin{minipage}[t]{0.48\linewidth}
 \textbf{\small Flyte task}
-\lstinputlisting[language=Python]{figures/ex_flyte.py}
+\lstinputlisting[style=python]{figures/ex_flyte.py}
 \textbf{\small Job manifest (boto3-tmpfs)}
-\lstinputlisting{figures/ex_manifest.yaml}
+\lstinputlisting[style=yaml]{figures/ex_manifest.yaml}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.50\linewidth}
 \textbf{\small \code{job.py} (boto3 staging)}
-\lstinputlisting[language=Python]{figures/ex_job.py}
+\lstinputlisting[style=python]{figures/ex_job.py}
 \end{minipage}
 \caption{One RightSizeMem task, as a Flyte task and as a raw Job. The disk staging
 differs from this manifest in one line, \code{emptyDir: \{\}}. The init-container

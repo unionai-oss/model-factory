@@ -131,7 +131,7 @@ group. It does not arise here: on validation CPU tasks the supervised model puts
 so at most 0.14\% of the 16-sample groups on such prompts contain a GPU sample.
 
 \begin{figure}[tbp]
-\begin{lstlisting}
+\begin{lstlisting}[style=pseudo]
 pi_ref = the supervised model's distributions, computed once before any update
 for each batch of 8 prompts:
     one forward pass -> pi(.|x) on each axis

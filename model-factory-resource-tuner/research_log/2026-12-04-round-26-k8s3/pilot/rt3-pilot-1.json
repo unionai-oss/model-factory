@@ -1,0 +1,725 @@
+{
+ "counts": {
+  "errors": {
+   "guard: tree 10249MiB > 10240MiB": 1
+  },
+  "families": {
+   "agent_context": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "agent_fanout": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "agent_local_infer": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "agent_memory_store": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "agent_sandbox": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "alloc_fragment": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "blas_oversub": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "clip_contrastive": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "des_simulation": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "diffusion_infer": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "dqn_gpu_buffer": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "eval_harness": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "evolution_strategies": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "excel_io": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "fork_cow": {
+    "censored": 1,
+    "ok": 5,
+    "runs": 6
+   },
+   "gnn_sampling": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "grpo_lm": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "hash_pipeline": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "kdtree_pairs": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "kmer_count": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "league_snapshots": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "lightgbm_train": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "malloc_arenas": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "mcts_selfplay": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "minhash_dedup": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "montecarlo_risk": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "onehot_expand": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "partitioned_write": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "perseries_fit": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "record_linkage": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "rl_ppo": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "rl_replay_buffer": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "rl_vector_env": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "seq_align": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "synth_data_pipeline": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "xgboost_cuda": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "xgboost_hist": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   },
+   "xml_parse": {
+    "censored": 0,
+    "ok": 6,
+    "runs": 6
+   }
+  },
+  "label_kind": {
+   "gpu": 48,
+   "ru_maxrss": 60,
+   "tree": 119
+  },
+  "ok": 227,
+  "runs": 228
+ },
+ "gates": {
+  "agent_context": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0199466962833337,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 162.1875,
+   "peak_min_mib": 160.19921875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 5.21,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "agent_fanout": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0583917815666686,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 161.9921875,
+   "peak_min_mib": 160.6015625,
+   "reasons": [],
+   "runs": 6,
+   "spread": 4.3,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "agent_local_infer": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1177238418333337,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 292.94921875,
+   "peak_min_mib": 267.14453125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 1.5,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "agent_memory_store": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0514759890222245,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1428.328125,
+   "peak_min_mib": 161.640625,
+   "reasons": [],
+   "runs": 6,
+   "spread": 8.84,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "agent_sandbox": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0584079777166664,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 871.26171875,
+   "peak_min_mib": 260.125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 3.35,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "alloc_fragment": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.3335242455777776,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 15283.8125,
+   "peak_min_mib": 1839.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 8.31,
+   "stale_procs": 0,
+   "tree_wins": 1
+  },
+  "blas_oversub": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0578375770000006,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 637.11328125,
+   "peak_min_mib": 161.5078125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 3.94,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "clip_contrastive": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0984755748888886,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 4595.8125,
+   "peak_min_mib": 1413.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 3.25,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "des_simulation": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.2258179661666646,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1613.8046875,
+   "peak_min_mib": 214.20703125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 7.53,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "diffusion_infer": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1106499612666665,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 7587.8125,
+   "peak_min_mib": 515.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 14.71,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "dqn_gpu_buffer": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.249467763333333,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 22820.625,
+   "peak_min_mib": 1839.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 12.4,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "eval_harness": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0754336748666669,
+   "ok": 6,
+   "pass": false,
+   "peak_max_mib": 161.55859375,
+   "peak_min_mib": 160.21875,
+   "reasons": [
+    "tree > ru_maxrss on only 0/6 runs"
+   ],
+   "runs": 6,
+   "spread": 1.61,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "evolution_strategies": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0221854566166655,
+   "ok": 6,
+   "pass": false,
+   "peak_max_mib": 1122.7509765625,
+   "peak_min_mib": 160.6015625,
+   "reasons": [
+    "tree > ru_maxrss on only 2/6 runs"
+   ],
+   "runs": 6,
+   "spread": 6.99,
+   "stale_procs": 0,
+   "tree_wins": 2
+  },
+  "excel_io": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.2859164155666651,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 295.19921875,
+   "peak_min_mib": 161.58203125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 1.83,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "fork_cow": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.7306513677333346,
+   "ok": 5,
+   "pass": false,
+   "peak_max_mib": 5453.8525390625,
+   "peak_min_mib": 262.2890625,
+   "reasons": [
+    "1/6 runs not ok: guard: tree 10249MiB > 10240MiB",
+    "1 runs over 1.5x budget"
+   ],
+   "runs": 6,
+   "spread": 20.79,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "gnn_sampling": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.4502865502888886,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 2369.8125,
+   "peak_min_mib": 919.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 2.58,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "grpo_lm": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1104404662166671,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 13697.8125,
+   "peak_min_mib": 2713.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 5.05,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "hash_pipeline": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0750091156333346,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 2035.9765625,
+   "peak_min_mib": 183.5546875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 11.09,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "kdtree_pairs": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0756529836333337,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 2910.609375,
+   "peak_min_mib": 518.609375,
+   "reasons": [],
+   "runs": 6,
+   "spread": 5.61,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "kmer_count": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.223171792366666,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1735.69921875,
+   "peak_min_mib": 297.36328125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 5.84,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "league_snapshots": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.2508177608555557,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 5139.8125,
+   "peak_min_mib": 491.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 10.45,
+   "stale_procs": 0,
+   "tree_wins": 1
+  },
+  "lightgbm_train": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1029862688888898,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 700.2109375,
+   "peak_min_mib": 262.7421875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 2.67,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "malloc_arenas": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0705285570333332,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 2078.62109375,
+   "peak_min_mib": 483.2421875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 4.3,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "mcts_selfplay": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.2330935515666661,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 521.48046875,
+   "peak_min_mib": 161.54296875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 3.23,
+   "stale_procs": 0,
+   "tree_wins": 3
+  },
+  "minhash_dedup": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 4.043011902533332,
+   "ok": 6,
+   "pass": false,
+   "peak_max_mib": 4586.72265625,
+   "peak_min_mib": 827.07421875,
+   "reasons": [
+    "1 runs over 1.5x budget"
+   ],
+   "runs": 6,
+   "spread": 5.55,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "montecarlo_risk": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0526970170000014,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1939.9296875,
+   "peak_min_mib": 195.8203125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 9.91,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "onehot_expand": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1534165960999985,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 2603.30078125,
+   "peak_min_mib": 194.3515625,
+   "reasons": [],
+   "runs": 6,
+   "spread": 13.39,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "partitioned_write": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.045873995716666,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 792.87109375,
+   "peak_min_mib": 289.59375,
+   "reasons": [],
+   "runs": 6,
+   "spread": 2.74,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "perseries_fit": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1308864090333335,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 4393.05078125,
+   "peak_min_mib": 193.1875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 22.74,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "record_linkage": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.024589531022222,
+   "ok": 6,
+   "pass": false,
+   "peak_max_mib": 225.9140625,
+   "peak_min_mib": 161.05859375,
+   "reasons": [
+    "spread 1.43x < 1.5x"
+   ],
+   "runs": 6,
+   "spread": 1.43,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "rl_ppo": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.2637641481999993,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1619.5302734375,
+   "peak_min_mib": 565.26171875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 3.26,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "rl_replay_buffer": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.1728569251666652,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 2175.921875,
+   "peak_min_mib": 161.7578125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 13.45,
+   "stale_procs": 0,
+   "tree_wins": 5
+  },
+  "rl_vector_env": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.198321344644445,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1414.51953125,
+   "peak_min_mib": 161.98828125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 8.73,
+   "stale_procs": 0,
+   "tree_wins": 4
+  },
+  "seq_align": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0392243867833335,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 1449.6796875,
+   "peak_min_mib": 161.54296875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 8.97,
+   "stale_procs": 0,
+   "tree_wins": 3
+  },
+  "synth_data_pipeline": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0441297450333347,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 162.03125,
+   "peak_min_mib": 160.8046875,
+   "reasons": [],
+   "runs": 6,
+   "spread": 2.01,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "xgboost_cuda": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.2596856413111115,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 6643.8125,
+   "peak_min_mib": 495.8125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 13.4,
+   "stale_procs": 0,
+   "tree_wins": 0
+  },
+  "xgboost_hist": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0675294427833326,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 521.9609375,
+   "peak_min_mib": 238.62109375,
+   "reasons": [],
+   "runs": 6,
+   "spread": 2.19,
+   "stale_procs": 0,
+   "tree_wins": 6
+  },
+  "xml_parse": {
+   "leftover_procs": 0,
+   "max_wall_over_budget": 1.0727762039000008,
+   "ok": 6,
+   "pass": true,
+   "peak_max_mib": 640.328125,
+   "peak_min_mib": 204.23828125,
+   "reasons": [],
+   "runs": 6,
+   "spread": 3.14,
+   "stale_procs": 0,
+   "tree_wins": 5
+  }
+ },
+ "measure": {
+  "climbed": 2,
+  "cpu_runs": 180,
+  "gpu_runs": 48,
+  "l40s_lost": 0,
+  "minutes": 162.2,
+  "pair_shards_lost": 0,
+  "t4_lost": 0
+ },
+ "measured_uri": "s3://union-oc-production-demo-raw/rw/demo/resource-tuner-model-factory/development/rt3-pilot-1/a0/rt3-pilot-1-a0-0/e48284089d7f1ccb0218650ca92112cb/measured.parquet",
+ "mode": "pilot",
+ "tag": ""
+}

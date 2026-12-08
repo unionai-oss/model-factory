@@ -26,16 +26,53 @@
 \definecolor{flyte}{HTML}{8A4FD3}
 \definecolor{codebg}{HTML}{F6F8FA}
 
+% GitHub-like syntax colors (light theme); the HTML report uses the same palette (scripts/report.css)
+\definecolor{cdkw}{HTML}{CF222E}    % keywords
+\definecolor{cdstr}{HTML}{0A3069}   % strings
+\definecolor{cdcom}{HTML}{6E7781}   % comments
+\definecolor{cdnum}{HTML}{0550AE}   % numbers, builtins
+\definecolor{cddef}{HTML}{8250DF}   % decorators, function names
+\definecolor{cdkey}{HTML}{116329}   % YAML keys
+\makeatletter
+% colour a digit only where it starts a number, never inside an identifier such as x0
+\newcommand{\lstdigit}[1]{\ifnum\lst@mode=\lst@Pmode\relax\ifx\lst@lastother\relax\ifnum\lst@length=0\relax{\color{cdnum}#1}\else#1\fi\else{\color{cdnum}#1}\fi\else#1\fi}
+\makeatother
+\newcommand{\lstyamlvalue}{\color{ink}:\color{cdstr}}
 \lstdefinestyle{code}{
-  basicstyle=\ttfamily\scriptsize,
+  basicstyle=\ttfamily\scriptsize\color{ink},
   backgroundcolor=\color{codebg},
   frame=single, rulecolor=\color{codebg},
   columns=fullflexible, keepspaces=true,
   breaklines=true, breakatwhitespace=false,
-  showstringspaces=false,
+  showstringspaces=false, upquote=true,
   xleftmargin=2pt, xrightmargin=2pt,
+  keywordstyle=\color{cdkw},
+  stringstyle=\color{cdstr},
+  commentstyle=\color{cdcom}\itshape,
+  emphstyle=\color{cdnum},
+}
+\lstdefinestyle{python}{
+  style=code, language=Python,
+  morekeywords={async,await,with,as,None,True,False,yield,nonlocal},
+  emph={int,float,str,dict,list,tuple,len,open,print,range,sum,min,max,set,bool,bytes,isinstance,enumerate,zip,sorted},
+  moredelim=[l][\color{cddef}]{@},
+  literate=*{0}{{\lstdigit{0}}}1{1}{{\lstdigit{1}}}1{2}{{\lstdigit{2}}}1{3}{{\lstdigit{3}}}1{4}{{\lstdigit{4}}}1
+            {5}{{\lstdigit{5}}}1{6}{{\lstdigit{6}}}1{7}{{\lstdigit{7}}}1{8}{{\lstdigit{8}}}1{9}{{\lstdigit{9}}}1,
+}
+\lstdefinestyle{yaml}{
+  style=code, language=,
+  basicstyle=\ttfamily\scriptsize\color{cdkey},  % a line starts with its key ...
+  sensitive=true,
+  comment=[l]{\#},
+  morestring=[b]",
+  moredelim=**[il][\lstyamlvalue]{:},  % ... and turns to the value at its colon
+  literate=*{-\ }{{{\color{ink}-}\ }}2,
 }
 \lstset{style=code}
+% the RL pseudocode: comments and a few control words only (it has apostrophes in prose)
+\lstdefinestyle{pseudo}{style=code, language=, morekeywords={for,each,in,if,else}, morecomment=[l]{\#}}
+% the language-model prompt: plain text, markdown headings set off
+\lstdefinestyle{prompt}{style=code, language=, moredelim=[l][\color{cddef}\bfseries]{\#\#\#}}
 
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -49,7 +86,7 @@
 \newcommand{\pp}{\,pp}
 \newcommand{\ci}[2]{\,[#1,\,#2]}
 
-\title{RightSize Bench: Learning Kubernetes Resource Requests from Code\\[2pt]
+\title{RightSize Bench:\\ Learning Kubernetes Resource Requests from Code\\[4pt]
 \large Sizing a pod before it runs, submitted as a raw Job or through Flyte}
 \author{Niels Bantilan\\ Union.ai\\ \texttt{niels@union.ai}}
 \date{November 2026}

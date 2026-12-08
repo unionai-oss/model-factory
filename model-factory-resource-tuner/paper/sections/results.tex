@@ -351,6 +351,92 @@ RL, argmax & 82.6 & 78.6 & 59.0 & 27.3 & $+58.0$\,{\scriptsize[$+8.8$, $+131.8$]
 \end{tabular}}
 \end{table}
 
+\subsection{More families: the k8s-3 addendum}
+\label{sec:res-k8s3}
+
+Every held-out result so far rests on models trained on 26 families. To ask whether more families help, we kept
+k8s-2 unchanged and added 33 new families, chosen over four rounds of design review for mechanisms no k8s-2 family
+has: agentic workflows (a growing context, tool fan-out, sandboxed subprocesses, a memory store, an evaluation
+harness, local inference, a synthetic-data pipeline), reinforcement learning (a replay buffer, PPO rollouts, MCTS
+self-play, evolution strategies), and data and systems code (histogram boosting in XGBoost and LightGBM, glibc malloc
+arenas, fork copy-on-write, BLAS thread oversubscription, one-hot expansion, record linkage, MinHash deduplication,
+XML parsing, partitioned writes, sequence alignment, $k$-mer counting, hash pipelines, per-series fits, Monte Carlo
+risk, $k$-d tree pair counts). Six run on one GPU: GRPO on a small language model, league self-play snapshots,
+allocator fragmentation, diffusion inference, GNN neighbour sampling and XGBoost on CUDA. Task, function and file names
+are neutral, never the family's. Many of these programs start workers, so the harness labels memory from the whole
+process tree: the need is the larger of \code{ru\_maxrss} and the tree's anonymous and shared proportional set size plus its
+largest file-backed resident set. Each family has 150 tasks run at two disjoint input sizes; 9,795 of 9,900 runs were
+measured. One faulty L40S node lost 21 shards, so the largest GPU runs are missing. Measured twice, 98.8\% of 326 runs
+land in the same memory cell, and 550 k8s-2 runs re-measured with the new harness keep their stored cell on 98.4\%
+(\code{ru\_maxrss}), with one exception: k8s-2's process-pool labels are too small (a median $0.81$ $\log_2$ units under the
+tree label), so its process-pool training rows are left out of every k8s-3 model.
+
+The protocol was pre-registered after a pilot and before the full measurement. The new families are split into three
+folds; each fold's models train on k8s-2's training rows and the other two folds' new-family training rows, and are
+scored on the families the fold holds out, so every new family is scored by models that never saw it. The decision
+model keeps k8s-2's recipe and its row budget per source and platform, drawn evenly over families, so it sees more
+families, not more rows. The k8s-2 models are scored on the same pods. Three tests on the 27 CPU-node families were
+fixed in order, each counted only if the previous ones held: whether the residual trees still beat rules-sized, and
+whether the k8s-3 trees and the k8s-3 decision model, both read out by expected cost, beat their k8s-2 counterparts.
+
+All three hold (\cref{tab:k8s3}): the residual beats the rule by $61.1$ points [$-83.8$, $-39.6$], and training on the new
+families lowers the trees' regret by $27.9$ points [$-41.4$, $-16.1$] (24 of 27 families) and the decision model's by
+$10.6$ [$-19.6$, $-4.0$] ($p = 0.001$, 22 of 27). Each keeps its sign and its significance under the recalibrated
+scorer and under the \code{ru\_maxrss} label. On the six GPU families all three differences are within two points of zero
+and none is distinguishable from it.
+
+Four results qualify this. First, the residual trees gain nothing from the new families: the k8s-3 and k8s-2 residual
+trees are level ($+0.8$ [$-3.5$, $+6.6$]), and the k8s-2 residual already beats the rule by 63 points on these
+families. What more families improve is the models that predict the need directly. Second, the gain comes from the
+families, not from rows: trees subsampled to k8s-2's row count are level with the full k8s-3 trees ($-0.3$), and on
+random subsets of 0, 6, 12 and 22 new training families the trees' regret on held-out CPU families falls from 29.2\% to
+15.7\%, still falling at 22 ($-0.58$ points per family [$-1.11$, $-0.19$]). Third, the new families cost something on
+the old ones: on k8s-2's test pods every trained k8s-3 model is about one point worse, and on k8s-2's seven unseen families the
+k8s-3 trees read by expected cost double their regret (60.1\% to 122.1\%) while the decision model improves (32.1\% to
+29.7\%). Fourth, the new families are harder for the scaling rule than H-2's (rules-sized 67.8\% here, 24.6\% there), so
+the size of the residual's lead says as much about the rule as about the trees. H-2's sealed families, which the
+pre-registration allows one more look at with these models, have not been scored with them.
+
+\begin{table}[tbp]
+\centering\small
+\caption{The k8s-3 addendum. Top: the pre-registered ordered tests and two secondary contrasts on the 27 CPU-node new
+families, each scored by the fold that held it out (Job pods, six-attempt scorer): paired difference in regret
+(points) with its family-clustered 95\% interval and exact sign-flip $p$, under the default scorer, the recalibrated
+scorer and the \code{ru\_maxrss} label. Bottom: regret (\%) on Job pods for k8s-3 and k8s-2 models on all 33 new held-out
+families (9,757 pods), k8s-2 test (15,285) and k8s-2 unseen (19,248); k8s-3 rows pooled over the three folds. The
+k8s-2 trees are refitted on k8s-2's rows with the k8s-3 features, as pre-registered (the stored trees score 24.8,
+expected cost, and 15.5, residual, on the new families). Language models seed 1.}
+\label{tab:k8s3}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+contrast & default & recalibrated & \code{ru\_maxrss} label \\
+\midrule
+Q-A: residual (k8s-3) $-$ rules-sized & $-61.1$\,{\scriptsize[$-83.8$, $-39.6$]}, $p < 10^{-4}$ & $-50.6$\,{\scriptsize[$-71.9$, $-30.6$]}, $p < 10^{-4}$ & $-49.7$\,{\scriptsize[$-72.9$, $-28.8$]}, $p < 10^{-4}$ \\
+Q-B: trees exp.\ cost, k8s-3 $-$ k8s-2 & $-27.9$\,{\scriptsize[$-41.4$, $-16.1$]}, $p < 10^{-4}$ & $-28.4$\,{\scriptsize[$-41.5$, $-16.6$]}, $p < 10^{-4}$ & $-24.2$\,{\scriptsize[$-38.1$, $-12.1$]}, $p = 0.0001$ \\
+Q-C: decision exp.\ cost, k8s-3 $-$ k8s-2 & $-10.6$\,{\scriptsize[$-19.6$, $-4.0$]}, $p = 0.001$ & $-9.7$\,{\scriptsize[$-18.7$, $-2.9$]}, $p = 0.007$ & $-8.8$\,{\scriptsize[$-17.8$, $-2.6$]}, $p = 0.006$ \\
+residual, k8s-3 $-$ k8s-2 & $+0.8$\,{\scriptsize[$-3.5$, $+6.6$]}, $p = 0.87$ & & \\
+trees exp.\ cost, rows-matched $-$ all rows & $-0.3$\,{\scriptsize[$-1.8$, $+1.0$]}, $p = 0.69$ & & \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.6em}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{new, held out} & \multicolumn{2}{c}{k8s-2 test} & \multicolumn{2}{c}{k8s-2 unseen} \\
+approach & k8s-3 & k8s-2 & k8s-3 & k8s-2 & k8s-3 & k8s-2 \\
+\midrule
+pool $\times$ decision, expected cost & \textbf{12.3} & 13.2 & 7.8 & \textbf{6.6} & 31.2 & \textbf{28.8} \\
+decision, expected cost & 12.4 & 21.5 & 10.5 & 9.2 & 29.7 & 32.1 \\
+trees, expected cost & 14.7 & 37.9 & 8.3 & 7.3 & 122.1 & 60.1 \\
+residual on the rule (trees) & 17.1 & 16.4 & 7.8 & 7.1 & 32.3 & 32.3 \\
+rules & 27.4 & 29.2 & 47.9 & 49.3 & 51.6 & 54.1 \\
+rules-sized & 67.8 & 67.8 & 44.6 & 44.6 & 43.5 & 43.5 \\
+static & 85.0 & 86.6 & 91.7 & 98.0 & 115.9 & 121.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Seen code, new programs and new families}
 \label{sec:res-code}
 

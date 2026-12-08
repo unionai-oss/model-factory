@@ -1,0 +1,138 @@
+{
+ "measure": {
+  "climbed": 0,
+  "cpu_runs": 550,
+  "gpu_runs": 0,
+  "l40s_lost": 0,
+  "minutes": 113.7,
+  "pair_shards_lost": 0,
+  "t4_lost": 0
+ },
+ "mode": "offset",
+ "offset": {
+  "families": {
+   "duckdb_sql": {
+    "mean_log2_raw": 0.0119,
+    "median_cores_ratio": 1.0003,
+    "median_log2_label": 0.0192,
+    "median_log2_raw": 0.0192,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 0.98,
+    "same_cell_raw": 0.98
+   },
+   "io_bound": {
+    "mean_log2_raw": 0.0197,
+    "median_cores_ratio": 0.9884,
+    "median_log2_label": 0.0212,
+    "median_log2_raw": 0.0203,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 0.98,
+    "same_cell_raw": 0.98
+   },
+   "mixed_phases": {
+    "mean_log2_raw": 0.0029,
+    "median_cores_ratio": 1.0001,
+    "median_log2_label": 0.0015,
+    "median_log2_raw": 0.0001,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 1.0,
+    "same_cell_raw": 1.0
+   },
+   "numpy_blas": {
+    "mean_log2_raw": 0.0138,
+    "median_cores_ratio": 1.0,
+    "median_log2_label": 0.0177,
+    "median_log2_raw": 0.0177,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 1.0,
+    "same_cell_raw": 1.0
+   },
+   "pandas_serial": {
+    "mean_log2_raw": 0.0014,
+    "median_cores_ratio": 0.9999,
+    "median_log2_label": 0.0036,
+    "median_log2_raw": 0.0012,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 1.0,
+    "same_cell_raw": 1.0
+   },
+   "polars_groupby": {
+    "mean_log2_raw": -0.0001,
+    "median_cores_ratio": 1.0003,
+    "median_log2_label": 0.0048,
+    "median_log2_raw": 0.0018,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 0.94,
+    "same_cell_raw": 0.94
+   },
+   "process_pool": {
+    "mean_log2_raw": 0.0174,
+    "median_cores_ratio": 0.9944,
+    "median_log2_label": 0.8105,
+    "median_log2_raw": 0.0148,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 0.22,
+    "same_cell_raw": 0.96
+   },
+   "pyarrow_csv": {
+    "mean_log2_raw": 0.0088,
+    "median_cores_ratio": 1.0,
+    "median_log2_label": 0.0024,
+    "median_log2_raw": 0.0007,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 0.98,
+    "same_cell_raw": 0.98
+   },
+   "python_threadpool": {
+    "mean_log2_raw": 0.019,
+    "median_cores_ratio": 0.9998,
+    "median_log2_label": 0.0201,
+    "median_log2_raw": 0.0201,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 1.0,
+    "same_cell_raw": 1.0
+   },
+   "sklearn_ensemble": {
+    "mean_log2_raw": -0.0024,
+    "median_cores_ratio": 0.9972,
+    "median_log2_label": 0.0,
+    "median_log2_raw": -0.0022,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 1.0,
+    "same_cell_raw": 1.0
+   },
+   "torch_cpu": {
+    "mean_log2_raw": -0.0038,
+    "median_cores_ratio": 1.0002,
+    "median_log2_label": 0.0022,
+    "median_log2_raw": 0.0004,
+    "n": 50,
+    "ok": 50,
+    "same_cell_label": 0.98,
+    "same_cell_raw": 0.98
+   }
+  },
+  "overall": {
+   "mean_log2_raw": 0.0081,
+   "median_cores_ratio": 1.0,
+   "median_log2_label": 0.008,
+   "median_log2_raw": 0.0054,
+   "n": 550,
+   "ok": 550,
+   "same_cell_label": 0.916,
+   "same_cell_raw": 0.984
+  }
+ },
+ "pairs_uri": "s3://union-oc-production-demo-raw/7l/demo/resource-tuner-model-factory/development/rt3-offset-1/a0/rt3-offset-1-a0-0/74916f7b9254f80ec475c3c26fdfadd7/offset.parquet",
+ "tag": ""
+}
