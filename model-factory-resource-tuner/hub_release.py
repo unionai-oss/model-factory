@@ -85,6 +85,8 @@ def main():
     ap.add_argument("--public", action="store_true", help="create the repos public (default: private)")
     ap.add_argument("--no-ablations", action="store_true", help="skip the Job-only and Flyte-only decision models")
     ap.add_argument("--seeds", default="1,2,3")
+    ap.add_argument("--queue", default="default",
+                    help="queue the run's actions go to (demo.hosted rejects child actions without one)")
     ap.add_argument("--no-wait", action="store_true",
                     help="return once the run is launched (staging takes hours; CI jobs stop at 6 h)")
     args = ap.parse_args()
@@ -101,7 +103,7 @@ def main():
         print(f"seed {seed}: {run}: {len(ds)} arm outputs", flush=True)
     if corpus is None:
         sys.exit("no corpus found among the release's runs")
-    r = flyte.with_runcontext(name=args.name).run(
+    r = flyte.with_runcontext(name=args.name, queue=args.queue).run(
         release, corpus=corpus, arm_dirs=dirs, arm_seeds=seeds, release=args.release,
         push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations)
     print(r.url, flush=True)
