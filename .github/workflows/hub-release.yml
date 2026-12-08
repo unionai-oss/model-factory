@@ -1,0 +1,121 @@
+name: Hugging Face release
+
+# Publishes RightSize Bench (model-factory-resource-tuner) to huggingface.co/unionai.
+# Runbook: model-factory-resource-tuner/docs/huggingface-release.md.
+#
+# Manual only. A release takes hours of cluster time and is logged as an
+# experiment, so it is never triggered by a push.
+#
+# The runner only launches `hub.release` on demo.hosted; every read and upload
+# happens in the cluster (the runner, like a laptop, cannot read the data
+# plane). So the Hugging Face write token is a *Flyte* secret
+# (HF_UNIONAI_WRITE_TOKEN in resource-tuner-model-factory/development), not a
+# GitHub secret. The only GitHub secret used is DEMO_HOSTED_FLYTE_API_KEY.
+#
+#   stage   dry run: builds every repo folder in the cluster, uploads nothing
+#   push    uploads the staged folders as private repos (needs the
+#           `huggingface` environment's approval)
+#   public  the same, creating new repos public (needs approval; existing
+#           repos keep their visibility -- see the runbook's step 4)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release (a key of RUNS in hub_release.py)"
+        required: true
+        type: choice
+        options: [k8s-2]
+        default: k8s-2
+      mode:
+        description: "stage (dry run), push (private), or public"
+        required: true
+        type: choice
+        options: [stage, push, public]
+        default: stage
+      name:
+        description: "Flyte run name, unique per launch (e.g. rt-hub-k8s-2-stage-4)"
+        required: true
+        type: string
+      ablations:
+        description: "Include the Job-only and Flyte-only decision models"
+        required: false
+        type: boolean
+        default: true
+      wait:
+        description: "Wait for the run and print its summary (staging takes ~4 h; jobs stop at 6 h)"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  # One release at a time: a push must not race a stage of the same release.
+  group: hub-release-${{ inputs.release }}
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    name: Stage ${{ inputs.release }} (dry run)
+    if: inputs.mode == 'stage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: model-factory-resource-tuner
+    env:
+      FLYTE_API_KEY: ${{ secrets.DEMO_HOSTED_FLYTE_API_KEY }}
+      MF_CLUSTER: demo
+      # Inputs reach the shell only through the environment, never inlined.
+      RELEASE: ${{ inputs.release }}
+      MODE: ${{ inputs.mode }}
+      RUN_NAME: ${{ inputs.name }}
+      ABLATIONS: ${{ inputs.ablations }}
+      WAIT: ${{ inputs.wait }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: model-factory-resource-tuner/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen || uv sync
+      - name: Hub tests
+        run: uv run pytest -q tests/test_hub.py
+      - name: Launch
+        run: bash ../.github/scripts/hub-release.sh
+
+  publish:
+    name: Publish ${{ inputs.release }} (${{ inputs.mode }})
+    if: inputs.mode == 'push' || inputs.mode == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    # Required reviewers on this environment gate every upload: approve only
+    # after reviewing the staged repos (runbook step 2).
+    environment: huggingface
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: model-factory-resource-tuner
+    env:
+      FLYTE_API_KEY: ${{ secrets.DEMO_HOSTED_FLYTE_API_KEY }}
+      MF_CLUSTER: demo
+      RELEASE: ${{ inputs.release }}
+      MODE: ${{ inputs.mode }}
+      RUN_NAME: ${{ inputs.name }}
+      ABLATIONS: ${{ inputs.ablations }}
+      WAIT: ${{ inputs.wait }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: model-factory-resource-tuner/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen || uv sync
+      - name: Hub tests
+        run: uv run pytest -q tests/test_hub.py
+      - name: Launch
+        run: bash ../.github/scripts/hub-release.sh

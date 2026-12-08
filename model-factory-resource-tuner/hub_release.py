@@ -9,6 +9,9 @@
     # make the repos public once they look right (or flip them in the Hub UI)
     uv run python hub_release.py --release k8s-2 --push --public --name rt-hub-k8s-2-public-1
 
+    # launch and return (CI: .github/workflows/hub-release.yml); follow the run in the console
+    uv run python hub_release.py --release k8s-2 --name rt-hub-k8s-2-stage-2 --no-wait
+
 The release's trainings are factory runs (``RUNS``): seed 1's outputs go to each
 model repo's ``main``, seeds 2 and 3 to branches. The laptop only resolves those
 runs' outputs and launches ``hub.release``; everything is read and written in
@@ -20,6 +23,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 
 import flyte
@@ -62,7 +66,11 @@ def main():
     ap.add_argument("--public", action="store_true", help="create the repos public (default: private)")
     ap.add_argument("--no-ablations", action="store_true", help="skip the Job-only and Flyte-only decision models")
     ap.add_argument("--seeds", default="1,2,3")
+    ap.add_argument("--no-wait", action="store_true",
+                    help="return once the run is launched (staging takes hours; CI jobs stop at 6 h)")
     args = ap.parse_args()
+    if args.public and not args.push:
+        ap.error("--public needs --push")
 
     corpus, dirs, seeds = None, [], []
     for seed in map(int, args.seeds.split(",")):
@@ -78,9 +86,25 @@ def main():
         release, corpus=corpus, arm_dirs=dirs, arm_seeds=seeds, release=args.release,
         push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations)
     print(r.url, flush=True)
+    mode = "public" if args.public else "push" if args.push else "stage"
+    summary(f"### Hub release `{args.release}` ({mode})\n\n"
+            f"- run: [{args.name}]({r.url})\n- seeds: {args.seeds}; ablations: {not args.no_ablations}\n"
+            "- log this run in `research_log/` (CLAUDE.md)\n")
+    if args.no_wait:
+        return
     r.wait(quiet=True)
     o = sync(r.outputs())
-    print(json.dumps(json.loads(o[0] if isinstance(o, (list, tuple)) else o), indent=2))
+    out = json.dumps(json.loads(o[0] if isinstance(o, (list, tuple)) else o), indent=2)
+    print(out)
+    summary(f"\n```json\n{out}\n```\n")
+
+
+def summary(md: str) -> None:
+    """Append to the GitHub Actions job summary, when running in Actions."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as f:
+            f.write(md)
 
 
 if __name__ == "__main__":
