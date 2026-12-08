@@ -84,6 +84,9 @@ jobs:
       - name: Hub tests
         run: uv run pytest -q tests/test_hub.py
       - name: Launch
+        # Without `wait` this only builds the code bundle and starts the run (minutes), so a short
+        # limit turns a stuck launch (e.g. an auth prompt) into a fast failure.
+        timeout-minutes: ${{ inputs.wait && 350 || 30 }}
         run: bash ../.github/scripts/hub-release.sh
 
   publish:
@@ -118,4 +121,7 @@ jobs:
       - name: Hub tests
         run: uv run pytest -q tests/test_hub.py
       - name: Launch
+        # Without `wait` this only builds the code bundle and starts the run (minutes), so a short
+        # limit turns a stuck launch (e.g. an auth prompt) into a fast failure.
+        timeout-minutes: ${{ inputs.wait && 350 || 30 }}
         run: bash ../.github/scripts/hub-release.sh

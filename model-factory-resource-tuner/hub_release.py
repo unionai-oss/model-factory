@@ -27,9 +27,28 @@ import os
 import sys
 
 import flyte
+import flyte.config
 from flyte.remote import Action
 
-flyte.init_from_config(".flyte/config.yaml")
+CONFIG = ".flyte/config.yaml"
+
+
+def init() -> None:
+    """Initialize from the repo's config, authenticating with ``FLYTE_API_KEY`` when it is set (CI).
+
+    The ``flyte`` CLI reads ``FLYTE_API_KEY`` itself, but ``flyte.init_from_config`` does not: with
+    no auth type in the config it falls back to the browser login, which hangs on a runner.
+    The key carries the endpoint and org; project, domain and image builder come from the config.
+    """
+    if not os.environ.get("FLYTE_API_KEY"):
+        flyte.init_from_config(CONFIG)
+        return
+    cfg = flyte.config.auto(CONFIG)
+    flyte.init_from_api_key(project=cfg.task.project, domain=cfg.task.domain,
+                            image_builder=cfg.image.builder or "remote")
+
+
+init()
 sys.path.insert(0, ".")
 from resource_tuner.bench_all.hub import release  # noqa: E402
 
