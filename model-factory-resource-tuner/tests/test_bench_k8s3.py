@@ -23,6 +23,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import multiprocessing as mp
 import sys
 import time
 from random import Random
@@ -314,7 +315,10 @@ def _gone(pid: int) -> bool:
 
 
 def test_tree_sampler_sees_a_fork_pool_beyond_ru_maxrss(tmp_path):
-    m = measure.run_workload(_FORK, [], tmp_path, timeout_s=60)
+    # Launch from a fresh interpreter: on Linux a child's ru_maxrss starts at its parent's RSS
+    # (the pre-exec address space counts), and pytest is ~1 GiB by the time CI reaches this test.
+    with mp.get_context("spawn").Pool(1) as pool:
+        m = pool.apply(measure.run_workload, (_FORK, [], tmp_path), {"timeout_s": 60})
     assert m["ok"], m["error"]
     assert m["n_procs_peak"] >= 3
     assert m["tree_peak_mib"] > 1.5 * m["ru_maxrss_mib"], (m["tree_peak_mib"], m["ru_maxrss_mib"])
