@@ -40,7 +40,8 @@ def g9_fold(tmp_path_factory):
     rng = np.random.default_rng(2)
     n_tr, n_ev = 150, 40
     F = len(fm.feat3.feature_names(fm.FEATURES))
-    X = rng.normal(size=(n_tr + n_ev, F))
+    # float32 with near-constant columns, as ``train_stations.feature_matrix`` builds v3 features
+    X = (rng.normal(size=(n_tr + n_ev, F)) * rng.choice([1e-4, 1.0, 1e3], size=F) + 50.0).astype(np.float32)
     tr, ev = np.arange(n_tr), np.arange(n_tr, n_tr + n_ev)
     levels = np.array(DIST_QUANTILES)
     st = {k: [LinearRegression().fit(X[tr], rng.normal(size=n_tr) + q) for q in levels] for k in ("mem", "cpu", "gpu")}
@@ -65,7 +66,7 @@ def test_fold_residual_repo_reproduces_rt3_requests(g9_fold):
     joint-emp requests ``rt3-train-2`` would make from its arrays, under every calibration."""
     root, t, tables, X_ev, _keep = g9_fold
     model = hub_residual.RightSizeResidual.from_pretrained(str(root))
-    np.testing.assert_allclose(model.knn_distance(X_ev), t["knn"], rtol=1e-9)
+    np.testing.assert_array_equal(model.knn_distance(X_ev), t["knn"])  # exactly: float32 like the run
     P = h2score.g9_probs(t)
     for cal in h2score.CALIBRATIONS:
         want = hub.joint_picks(P, tables, cal)

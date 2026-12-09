@@ -188,7 +188,11 @@ async def fit_fold_models(corpora: list[flyte.io.File], trees_arms: list[flyte.i
     jobs = [fit_fold_trees(corpus=c, published=a, fold=k) for k, (c, a) in enumerate(zip(corpora, trees_arms))]
     jobs += [fit_fold_g9(corpus=c, rs_dir=r, published=g, fold=k)
              for k, (c, r, g) in enumerate(zip(corpora, rs_arms, g9s))]
-    out = await asyncio.gather(*jobs)
+    # every fit runs to the end (one failure does not abort the others, which publish on success)
+    out = await asyncio.gather(*jobs, return_exceptions=True)
     n = len(corpora)
-    return json.dumps({**{TREES.format(fold=k): d.path for k, d in enumerate(out[:n])},
-                       **{G9.format(fold=k): d.path for k, d in enumerate(out[n:])}})
+    names = [TREES.format(fold=k) for k in range(n)] + [G9.format(fold=k) for k in range(n)]
+    failed = {nm: repr(o) for nm, o in zip(names, out) if isinstance(o, BaseException)}
+    if failed:
+        raise RuntimeError(f"fold model fits failed: {json.dumps(failed)}")
+    return json.dumps({nm: d.path for nm, d in zip(names, out)})

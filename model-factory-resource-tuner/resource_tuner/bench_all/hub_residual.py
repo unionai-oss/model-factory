@@ -72,6 +72,10 @@ class RightSizeResidual:
         from sklearn.neighbors import NearestNeighbors
 
         self.models, self.config, self.tables = models, config, tables
+        # Fortran order, in the index's dtype, as the benchmark had it (``offline_lofo.knn_dist``
+        # column-masks the matrix, which yields a Fortran-ordered copy): float32 mean/std round
+        # differently by memory order, enough to move a novelty distance by ~1e-3 and flip requests
+        index = np.asfortranarray(index)
         self.mu, sd = index.mean(0), index.std(0)
         self.sd = np.where(sd > config["sd_floor"], sd, 1.0)
         self.nn = NearestNeighbors(n_neighbors=config["knn_k"]).fit((index - self.mu) / self.sd)
@@ -95,7 +99,8 @@ class RightSizeResidual:
         return cls(models, config, index, tables)
 
     def knn_distance(self, X) -> np.ndarray:
-        X = np.asarray(X, dtype=float)
+        # in the index's dtype and order, as the benchmark searched (float32 for k8s-3's v3 features)
+        X = np.asfortranarray(np.asarray(X, dtype=self.mu.dtype))
         out = np.empty(len(X))
         for s in range(0, len(X), 8192):
             d, _ = self.nn.kneighbors((X[s:s + 8192] - self.mu) / self.sd)
