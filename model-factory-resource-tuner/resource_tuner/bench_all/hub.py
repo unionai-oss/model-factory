@@ -97,7 +97,8 @@ hub_release_env = flyte.TaskEnvironment(
     name="rt-hub-release",
     image=hub_image,
     resources=flyte.Resources(cpu=2, memory="4Gi", disk="60Gi"),  # it reads every arm's meta.json
-    interruptible=True,
+    # on demand: the driver waits hours on its children; a reclaim restarts it (rt-hub-k8s-2-stage-5)
+    interruptible=False,
     depends_on=[hub_env, hub_model_env, hub_push_env, allbench_env],
 )
 
@@ -316,7 +317,8 @@ def _metrics(rows: list[dict], preds: pd.DataFrame, variants: tuple[str, ...]) -
     return out
 
 
-@hub_env.task(cache="auto", report=False, timeout=flyte.Timeout(max_runtime=3 * 3600))
+#: on demand: the refit runs ~1 h, and spot reclaimed it twice in a row (rt-hub-k8s-2-stage-5)
+@hub_env.task(cache="auto", report=False, timeout=flyte.Timeout(max_runtime=3 * 3600), interruptible=False)
 async def stage_trees(corpus: flyte.io.File, published: flyte.io.Dir, release: str) -> flyte.io.Dir:
     """The trees repo: ``gbt-dist`` refit on the same rows (it is deterministic),
     saved with skops, and checked request-for-request against the published arm."""
