@@ -346,8 +346,10 @@ def pointer_card(cfg: dict, metrics: dict) -> str:
     }
     v = cfg.get("verify") or {}
     readout = cfg.get("readout", "argmax")
+    ties = (f" On {v['ties']} more it picked a different request with the same expected cost (a tie in the "
+            "tables, broken by rounding)." if v.get("ties") else "")
     verify = (f"The inference file in this repo reproduced the training run's {readout} request on "
-              f"{v['agree']} of {v['checked']} validation prompts (fp32 on CPU; the run used bf16 on an L4)."
+              f"{v['agree']} of {v['checked']} validation prompts (fp32 on CPU; the run used bf16 on an L4).{ties}"
               if v.get("checked") else "")
     fold = cfg.get("fold", -1)
     if fold is not None and fold >= 0:

@@ -127,6 +127,13 @@ def decode(probs: list[list[float]], config: dict) -> list[int]:
     return [m, c, 1 + max(range(len(hg)), key=lambda i: hg[i] + 1e-6 * i)]
 
 
+#: two requests whose expected ratios are this close (relative) cost the same. The tables price many
+#: neighbouring requests (almost) identically, so fp32-vs-bf16 noise in the probabilities can flip the
+#: argmin between them; no tie rule reproduces the benchmark's float32 argmin in every case, so
+#: ``decode_joint`` keeps that argmin and the release's verification counts such flips as ties.
+TIE_RTOL = 1e-6
+
+
 def decode_joint(probs: list[list[float]], tc, tg) -> list[int]:
     """The joint-emp read-out (``offline_decode.expected_ratio`` then ``decode_joint``):
     E[ratio of request a] = P(no GPU) sum_{j,k} P(mem=j) P(cpu=k) tc[j*n_cpu+k, a]
@@ -137,7 +144,7 @@ def decode_joint(probs: list[list[float]], tc, tg) -> list[int]:
     pm, pc, pg = (torch.tensor(_normalized(list(p)), dtype=torch.float64) for p in probs)
     joint = (pm[:, None] * pc[None, :]).reshape(-1)
     # float64 sums rounded to float32 before the argmin, as offline_decode stores them: near-ties
-    # (~1e-8 apart) then break the same way as in the benchmark
+    # (~1e-8 apart) then break the same way as in the benchmark, given the same probabilities
     e = (pg[0] * (joint @ tc.double()) + pg[1:] @ tg.double()).float()
     a = int(torch.argmin(e))
     n_cpu, n_gpu = len(pc), len(pg)

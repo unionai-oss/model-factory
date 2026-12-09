@@ -714,16 +714,23 @@ async def stage_pointer(corpus: flyte.io.File, arm_dir: flyte.io.Dir, release: s
 
     chosen = all_picks.get(READOUTS[readout].format(arm=arm), {})
     val_ids = sorted(rid for rid in chosen if by_id.get(rid, {}).get("split") == "val")[:: max(1, len(chosen) // 2000)]
-    agree, checked = 0, 0
+    agree, ties, checked = 0, 0, 0
     if verify_n:
         model = hub_pointer.RightSizePointer.from_pretrained(root, device="cpu")
+        if readout == "joint-emp":  # a disagreement may be an equally priced request (a tie)
+            P_of = dict(zip(ids, zip(*P)))
+            tc, tg = (tab[f"{k}|{scoring.DEFAULT_CALIBRATION}"] for k in ("tc", "tg"))
         for rid in val_ids[:verify_n]:
             req = model.request(prompting.messages(by_id[rid]))
             want = chosen[rid]
             got = tuple(prompting.OPTIONS[a].index(req[k]) for a, k in enumerate(prompting.KEYS))
             agree += got == want
+            if got != want and readout == "joint-emp":
+                E = od.expected_ratio(*(np.asarray(p, dtype=float)[None] for p in P_of[rid]), tc, tg)[0].reshape(
+                    tuple(len(o) for o in prompting.OPTIONS))
+                ties += bool(abs(float(E[got]) / float(E[want]) - 1) <= hub_pointer.TIE_RTOL)
             checked += 1
-    cfg_card = {**cfg, "verify": {"checked": checked, "agree": agree}}
+    cfg_card = {**cfg, "verify": {"checked": checked, "agree": agree, "ties": ties}}
     metrics = _metrics(rows, preds, (f"{arm}|joint-emp", arm, f"{arm}-argmax"))
     with open(os.path.join(root, "README.md"), "w") as f:
         f.write(hub_cards.pointer_card(cfg_card, metrics))
