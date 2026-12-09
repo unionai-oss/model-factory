@@ -12,6 +12,9 @@
     # launch and return (CI: .github/workflows/hub-release.yml); follow the run in the console
     uv run python hub_release.py --release k8s-2 --name rt-hub-k8s-2-stage-2 --no-wait
 
+    # everything: the k8s-2 core, round 25's additions, the k8s-3 addendum and the H-2 holdout (private)
+    uv run python hub_release.py --release k8s-3 --name rt-hub-k8s-3-stage-1
+
 The release's trainings are factory runs (``RUNS``): seed 1's outputs go to each
 model repo's ``main``, seeds 2 and 3 to branches. The laptop only resolves those
 runs' outputs and launches ``hub.release``; everything is read and written in
@@ -28,7 +31,8 @@ import sys
 
 import flyte
 import flyte.config
-from flyte.remote import Action
+import flyte.io
+from flyte.remote import Action, Artifact
 
 CONFIG = ".flyte/config.yaml"
 
@@ -53,7 +57,18 @@ sys.path.insert(0, ".")
 from resource_tuner.bench_all.hub import release  # noqa: E402
 
 #: release -> {seed: factory run}
-RUNS = {"k8s-2": {1: "rsk-k8s-2", 2: "rsk-k8s-2-s2", 3: "rsk-k8s-2-s3"}}
+RUNS = {"k8s-2": {1: "rsk-k8s-2", 2: "rsk-k8s-2-s2", 3: "rsk-k8s-2-s3"},
+        "k8s-3": {1: "rsk-k8s-2", 2: "rsk-k8s-2-s2", 3: "rsk-k8s-2-s3"}}
+#: What release k8s-3 adds to the k8s-2 core (docs/huggingface-release.md, sections B to D).
+EXTRAS = {"k8s-3": {
+    "g9_run": "rt-g9-trees-2",
+    "probs": {1: "rt-paper-probs-k2s1", 2: "rt-paper-probs-k2s2", 3: "rt-paper-probs-k2s3"},
+    "sim2real": "research_log/2026-12-02-round-25-c1-probe",
+    "k8s3": ("rt3-runs", "rt3-measured", "rt3-corpus"),
+    # rt3-train-2's output (the driver's JSON): every fold's corpus, arm and k8s3_g9 paths, and the report
+    "k8s3_train": "research_log/2026-12-04-round-26-k8s3/results/rt3-train-2.json",
+    "private": ("rt-private-runs", "rt-private-measured", "rt-private-corpus", "rt-private-score"),
+}}
 ARM_TASKS = ("fit_all_arm", "rl_all_policy", "pool_all_arms", "gate_all_arms")
 
 
@@ -77,6 +92,48 @@ def outputs_of(run: str):
     return corpus, dirs
 
 
+def artifact_file(name: str) -> flyte.io.File:
+    return flyte.io.File.from_existing_remote(sync(Artifact.get(name)).pb2.spec.value.scalar.blob.uri)
+
+
+def task_output(run: str, task: str):
+    for a in Action.listall(for_run_name=run):
+        if str(a.task_name).endswith(task) and "SUCCEEDED" in str(a.phase):
+            o = sync(sync(a.details()).outputs())
+            return o[0] if isinstance(o, (list, tuple)) else o
+    sys.exit(f"no succeeded {task} in {run}")
+
+
+def extras(release: str, seeds: list[int], k8s3: bool, private: bool, additions: bool) -> dict:
+    """``hub.release``'s inputs beyond the k8s-2 core, for releases that have them."""
+    x = EXTRAS.get(release)
+    if not x:
+        return {}
+    out: dict = {}
+    if additions:
+        out["g9"] = task_output(x["g9_run"], "g9_trees")
+        out["probs"] = [artifact_file(x["probs"][s]) for s in seeds]
+        out["probs_seeds"] = seeds
+        out["sim2real"] = flyte.io.Dir.from_local_sync(x["sim2real"])
+    if k8s3:
+        with open(x["k8s3_train"]) as f:
+            train = json.load(f)
+        folds = sorted(train["folds"], key=lambda f: f["fold"])
+        out["k8s3_files"] = [artifact_file(n) for n in x["k8s3"]] + [flyte.io.File.from_local_sync(x["k8s3_train"])]
+        dirs, nums = [], []
+        for f in folds:
+            for arm, path in sorted(f["arms"].items()):
+                dirs.append(flyte.io.Dir.from_existing_remote(path))
+                nums.append(int(f["fold"]))
+        out.update(k8s3_arm_dirs=dirs, k8s3_arm_folds=nums,
+                   k8s3_fold_corpora=[flyte.io.File.from_existing_remote(f["corpus"]) for f in folds],
+                   k8s3_fold_tables=[flyte.io.File.from_existing_remote(f["g9"]) for f in folds],
+                   k8s3_heldout=json.dumps(train["report"]["heldout_families"]))
+    if private:
+        out["private_files"] = [artifact_file(n) for n in x["private"]]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--release", default="k8s-2", choices=sorted(RUNS))
@@ -84,6 +141,10 @@ def main():
     ap.add_argument("--push", action="store_true", help="upload to the Hub (default: stage only)")
     ap.add_argument("--public", action="store_true", help="create the repos public (default: private)")
     ap.add_argument("--no-ablations", action="store_true", help="skip the Job-only and Flyte-only decision models")
+    ap.add_argument("--no-additions", action="store_true",
+                    help="k8s-3: skip round 25's additions (joint-emp, G-9, probs, sim2real, residual trees)")
+    ap.add_argument("--no-k8s3", action="store_true", help="k8s-3: skip the k8s-3 configs and fold models")
+    ap.add_argument("--no-private", action="store_true", help="k8s-3: skip the H-2 holdout repo (always private)")
     ap.add_argument("--seeds", default="1,2,3")
     ap.add_argument("--queue", default="default",
                     help="queue the run's actions go to (demo.hosted rejects child actions without one)")
@@ -103,9 +164,10 @@ def main():
         print(f"seed {seed}: {run}: {len(ds)} arm outputs", flush=True)
     if corpus is None:
         sys.exit("no corpus found among the release's runs")
+    more = extras(args.release, sorted(set(seeds)), not args.no_k8s3, not args.no_private, not args.no_additions)
     r = flyte.with_runcontext(name=args.name, queue=args.queue).run(
         release, corpus=corpus, arm_dirs=dirs, arm_seeds=seeds, release=args.release,
-        push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations)
+        push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations, **more)
     print(r.url, flush=True)
     mode = "public" if args.public else "push" if args.push else "stage"
     summary(f"### Hub release `{args.release}` ({mode})\n\n"

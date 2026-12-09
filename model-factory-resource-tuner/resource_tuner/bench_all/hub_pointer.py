@@ -23,7 +23,10 @@ benchmark) or ``"decoded"`` (the benchmark's cost-aware read-out,
 https://github.com/unionai-oss/model-factory: no GPU when P(none) >= the tuned
 ``gpu_threshold``, memory by the lowest expected cost under ``decoder.mem_cost``,
 CPU and the GPU cell by the highest chance of landing within margin of the need,
-``decoder.cpu_hit`` / ``decoder.gpu_hit``). A config without ``readout`` (releases
+``decoder.cpu_hit`` / ``decoder.gpu_hit``) or ``"joint-emp"`` (the paper's recommended
+read-out: the request with the lowest expected cost ratio over all 4,896 joint requests, from
+tables of what each request costs pods whose label is each cell, measured on the validation pods;
+``joint_tables.safetensors``, one pair per calibration). A config without ``readout`` (releases
 through k8s-2) reads out argmax.
 
 Imports are inside functions so that the module can be imported (and copied)
@@ -37,6 +40,9 @@ import os
 
 CONFIG_FILE = "rightsize_config.json"
 HEAD_FILE = "decision_head.safetensors"
+TABLES_FILE = "joint_tables.safetensors"
+#: The cost models the joint-emp tables are built under (``bench_all.scoring.CALIBRATIONS``).
+CALIBRATIONS = ("k8s-2", "rt-k8sval-3")
 
 
 def option_offsets(tok, chat_text: str, keys, options) -> list[list[int]]:
@@ -121,6 +127,31 @@ def decode(probs: list[list[float]], config: dict) -> list[int]:
     return [m, c, 1 + max(range(len(hg)), key=lambda i: hg[i] + 1e-6 * i)]
 
 
+def decode_joint(probs: list[list[float]], tc, tg) -> list[int]:
+    """The joint-emp read-out (``offline_decode.expected_ratio`` then ``decode_joint``):
+    E[ratio of request a] = P(no GPU) sum_{j,k} P(mem=j) P(cpu=k) tc[j*n_cpu+k, a]
+    + sum_g P(GPU cell g) tg[g, a], minimized over every joint request a. ``tc`` [n_mem*n_cpu, n_act]
+    and ``tg`` [n_gpu-1, n_act] are torch tensors; returns (memory, cpu, gpu) option indices."""
+    import torch
+
+    pm, pc, pg = (torch.tensor(_normalized(list(p)), dtype=torch.float64) for p in probs)
+    joint = (pm[:, None] * pc[None, :]).reshape(-1)
+    # float64 sums rounded to float32 before the argmin, as offline_decode stores them: near-ties
+    # (~1e-8 apart) then break the same way as in the benchmark
+    e = (pg[0] * (joint @ tc.double()) + pg[1:] @ tg.double()).float()
+    a = int(torch.argmin(e))
+    n_cpu, n_gpu = len(pc), len(pg)
+    return [a // (n_cpu * n_gpu), (a // n_gpu) % n_cpu, a % n_gpu]
+
+
+def load_tables(path: str, calibration: str = "k8s-2"):
+    """(tc, tg) of one calibration from a repo's ``joint_tables.safetensors``."""
+    from safetensors.torch import load_file
+
+    t = load_file(os.path.join(path, TABLES_FILE))
+    return t[f"tc.{calibration}"], t[f"tg.{calibration}"]
+
+
 class RightSizePointer:
     def __init__(self, tok, model, head, config: dict, device):
         self.tok, self.model, self.head, self.config, self.device = tok, model, head, config, device
@@ -151,7 +182,9 @@ class RightSizePointer:
         head = head_module(model.config.hidden_size, len(config["keys"]), config["head_dim"]).to(device)
         head.load_state_dict({k: v.to(device) for k, v in load_file(os.path.join(path, HEAD_FILE)).items()})
         head.eval()
-        return cls(tok, model, head, config, device)
+        out = cls(tok, model, head, config, device)
+        out.path = path
+        return out
 
     def _chat_text(self, messages: list[dict]) -> str:
         return self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
@@ -177,13 +210,20 @@ class RightSizePointer:
             out[key] = torch.softmax(torch.tensor(z) / t, dim=0).tolist()
         return out
 
-    def request(self, messages: list[dict], readout: str | None = None) -> dict[str, str]:
+    def request(self, messages: list[dict], readout: str | None = None, calibration: str = "k8s-2") -> dict[str, str]:
         """The request, read out as the release chose on validation (``config["readout"]``),
-        or as ``readout`` says: ``"decoded"`` or ``"argmax"`` (the most likely option per axis)."""
+        or as ``readout`` says: ``"joint-emp"``, ``"decoded"`` or ``"argmax"`` (the most likely
+        option per axis). ``calibration`` picks the joint-emp tables' cost model."""
         readout = readout or self.config.get("readout", "argmax")
         probs = self.probabilities(messages)
         keys, options = self.config["keys"], self.config["options"]
-        if readout == "decoded":
+        if readout == "joint-emp":
+            if not hasattr(self, "_tables"):
+                self._tables = {}
+            if calibration not in self._tables:
+                self._tables[calibration] = load_tables(self.path, calibration)
+            idx = decode_joint([probs[k] for k in keys], *self._tables[calibration])
+        elif readout == "decoded":
             idx = decode([probs[k] for k in keys], self.config)
         elif readout == "argmax":
             idx = [max(range(len(opts)), key=probs[k].__getitem__) for k, opts in zip(keys, options)]

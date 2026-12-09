@@ -31,7 +31,9 @@ NOTES = {
     "unionai/rightsize-trees": "Gradient-boosted quantile trees over 209 scheduler-visible features",
     "unionai/rightsize-decision-qwen3-1.7b-job-only": "Ablation: trained on Job pods only",
     "unionai/rightsize-decision-qwen3-1.7b-flyte-only": "Ablation: trained on Flyte pods only",
+    "unionai/rightsize-residual-trees": "Quantile trees of the need relative to a rule, shrunk to the rule on new code",
 }
+PRIVATE_DATASET = "unionai/rightsize-bench-private-holdout"
 #: Display names for the approaches (the paper's).
 NAMES = {
     "static": "static", "rules": "rules", "rules-sized": "rules-sized", "zeroshot-27b": "zero-shot 27B",
@@ -39,6 +41,8 @@ NAMES = {
     "jev-pointer-argmax": "decision, argmax", "rl-pointer": "RL", "rl-pointer-argmax": "RL, argmax",
     "pool-jev-pointer": "pool × decision", "pool-rl-pointer": "pool × RL", "pool-rl-pointer-argmax": "pool × RL, argmax",
     "gate-rl-pointer": "gate (kNN, q 0.95)",
+    "gbt-dist|joint-emp": "trees, joint-emp", "jev-pointer|joint-emp": "decision, joint-emp",
+    "pool-jev-pointer|joint-emp": "pool × decision, joint-emp", "g9-trees": "residual trees (G-9)",
 }
 
 
@@ -58,15 +62,23 @@ def _yaml(meta: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _configs(files: dict[str, list[str]]) -> list[dict]:
-    split_order = ["train", "validation", "test", "unseen", "results"]
+SPLIT_ORDER = ["train", "validation", "test", "unseen", "heldout", "probe", "private", "results"]
 
+
+def split_files(paths: list[str], sub: str, platform: str = "*") -> list[dict]:
+    """``data_files`` for a config: one entry per split found in ``paths``
+    (``data/<sub>/[<platform>/]<split>-*.parquet``)."""
+    names = {p.rsplit("/", 1)[-1].split("-")[0] for p in paths}
+    names = sorted(names, key=lambda n: (SPLIT_ORDER.index(n) if n in SPLIT_ORDER else len(SPLIT_ORDER), n))
+    mid = f"{platform}/" if platform else ""
+    return [{"split": n, "path": f"data/{sub}/{mid}{n}-*.parquet"} for n in names]
+
+
+def _configs(files: dict[str, list[str]], extra: list[dict] | None = None) -> list[dict]:
     def splits(sub: str, platform: str = "*") -> list[dict]:
-        names = sorted({p.rsplit("/", 1)[-1].split("-")[0] for p in files.get(sub, [])}, key=split_order.index)
-        mid = f"{platform}/" if platform else ""
-        return [{"split": s, "path": f"data/{sub}/{mid}{s}-*.parquet"} for s in names]
+        return split_files(files.get(sub, []), sub, platform)
 
-    return [
+    out = [
         {"config_name": "pods", "default": True, "data_files": splits("pods")},
         {"config_name": "jobs", "data_files": splits("pods", "job")},
         {"config_name": "flyte_tasks", "data_files": splits("pods", "flyte")},
@@ -75,10 +87,15 @@ def _configs(files: dict[str, list[str]]) -> list[dict]:
         {"config_name": "predictions", "data_files": splits("predictions", "")},
         {"config_name": "leaderboard", "data_files": [{"split": "results", "path": "data/leaderboard/results-*.parquet"}]},
     ]
+    if files.get("probs"):
+        out.append({"config_name": "probs", "data_files": splits("probs", "")})
+    return out + list(extra or [])
 
 
-def _board_md(board: pd.DataFrame, seed: int = 1) -> str:
+def _board_md(board: pd.DataFrame, seed: int = 1, calibration: str = "k8s-2") -> str:
     b = board[(board["seed"] == seed) & (board["approach"].isin(NAMES))]
+    if "calibration" in b.columns:
+        b = b[b["calibration"] == calibration]
     piv = b.pivot_table(index="approach", columns=["platform", "split"], values="regret")
     order = [a for a in NAMES if a in piv.index]
     lines = ["| approach | Job, test | Job, unseen | Flyte, test | Flyte, unseen |", "|---|---:|---:|---:|---:|"]
@@ -97,7 +114,7 @@ def dataset_card(stats: dict, board: pd.DataFrame) -> str:
         "task_categories": ["tabular-classification", "text-classification"],
         "tags": ["kubernetes", "resource-allocation", "scheduling", "cost-aware", "code", "flyte", "benchmark"],
         "size_categories": ["10K<n<100K"],
-        "configs": _configs(stats["files"]),
+        "configs": _configs(stats["files"], stats.get("extra_configs")),
     }
     s = stats["by_split"]
     rows = "\n".join(f"| {p} | {s.get(f'{p}/train', 0):,} | {s.get(f'{p}/validation', 0):,} | "
@@ -126,7 +143,7 @@ so there are {stats['pods']:,} pods. Code, paper and the factory that builds the
 | `counterfactual` | {stats['counterfactual_pods']:,} | first runs rendered as Jobs under all four stagings, to test whether an approach reads the manifest |
 | `predictions` | {stats['prediction_rows']:,} | every reported approach's request per evaluated pod, for seeds {', '.join(map(str, stats['seeds']))}, with its cost |
 | `leaderboard` | | regret by seed, approach, split and pod type, computed from `predictions` |
-
+{_extra_rows(stats)}
 ```python
 from datasets import load_dataset
 
@@ -182,11 +199,12 @@ print(scoring.score(rows, preds, oracle="cheapest")["regret"])
 
 ## Leaderboard
 
-Mean regret (%) against the cheapest request, seed 1. Lower is better. Every seed and the dollar-weighted
-regret are in the `leaderboard` config; intervals and the full analysis are in the paper.
+Mean regret (%) against the cheapest request, seed 1, under the k8s-2 cost model. Lower is better. Every seed,
+the dollar-weighted regret{" and the recalibrated cost model (`calibration`)" if len(stats.get("calibrations") or []) > 1 else ""}
+are in the `leaderboard` config; intervals and the full analysis are in the paper.
 
 {_board_md(board)}
-
+{_additions_md(stats, board)}
 ## How it was made
 
 Each family is a Python generator that writes a task and draws hidden settings (thread counts, dtypes,
@@ -215,6 +233,66 @@ Union factory: re-running it rebuilds only what changed.
 """
 
 
+def _extra_rows(stats: dict) -> str:
+    rows = []
+    if stats.get("probs_rows"):
+        rows.append(f"| `probs` | {stats['probs_rows']:,} | every approach with a distribution: P(cell) per axis "
+                    "(`p_memory`, `p_cpu`, `p_gpu`, after temperature) per evaluated pod and seed, with the stored request and its cost |")
+    if stats.get("sim2real"):
+        rows += ["| `sim2real_pods` | 298 | the sim-to-real probe (C-1a): 298 Job pods replayed at six approaches' requests in "
+                 "real pods; simulated and realized cost per approach (`<metric>__<approach>` columns) |",
+                 "| `sim2real_memory` | 618 | C-1b: runs at the memory label and one or two cells below it; survival and cgroup peak |",
+                 "| `sim2real_cpu` | 1,047 | C-1c: runs at four CPU limits; measured against predicted slowdown |",
+                 "| `sim2real_noise` | 300 | C-1g: each row's two reference runs scored as each other's request (the noise floor) |"]
+    k = stats.get("k8s3")
+    if k:
+        rows += [f"| `k8s3_pods` | {k['pods']:,} | k8s-3 addendum: 33 new families, in the `pods` layout plus `fold`, "
+                 "`label_kind` (process tree), `peak_rss_mib_raw` (the `ru_maxrss` sensitivity) and the family's "
+                 "category, process-tree and novelty tags |",
+                 "| `k8s3_features` | | the v3 features (`resource_tuner.bench_k8s3.features`) of every k8s-3 pod |",
+                 "| `k8s3_runs`, `k8s3_measured` | | the generated k8s-3 runs and their measurements, as the corpus built them |",
+                 f"| `k8s3_predictions` | {k['prediction_rows']:,} | every k8s-3 fold's requests (`fold`, `arm`, "
+                 "`approach`); `heldout` is the fold's held-out new families, `unseen` k8s-2's |",
+                 "| `k8s3_leaderboard`, `k8s3_tests` | | the k8s-3 report: regret by calibration, label, population, "
+                 "fold and approach; the pre-registered tests Q-A, Q-B, Q-C |"]
+    return "\n".join(rows) + ("\n" if rows else "")
+
+
+def _additions_md(stats: dict, board: pd.DataFrame) -> str:
+    parts = []
+    if len(stats.get("calibrations") or []) > 1:
+        parts.append("""### Two cost models
+
+Every request in `predictions` is costed twice (`calibration`). `k8s-2` is the paper's cost model. `rt-k8sval-3`
+recalibrates it on the sim-to-real probe (`sim2real_*`): a pod fails at 1/1.06 of its memory need, and CPU throttling
+stretches a run 1.56 (CPU families) or 1.10 (memory families) times as much as the fluid model says. The joint-emp
+and residual-trees requests depend on the cost model, so they are decoded separately under each.
+
+`|joint-emp` rows are an approach's distribution read out by the lowest expected cost ratio over all 4,896 joint
+requests, from tables of what each request costs validation pods with each label (`decode/tables.npz`).
+`g9-trees` is the residual trees model, [`unionai/rightsize-residual-trees`](https://huggingface.co/unionai/rightsize-residual-trees),
+which does not depend on the seed.""")
+    k = stats.get("k8s3")
+    if k:
+        folds = "; ".join(f"fold {f}: {', '.join(v)}" for f, v in sorted(k.get("folds", {}).items()))
+        tests = "\n".join(f"| {t.get('test')} | `{t.get('a')}` | `{t.get('b')}` | {100 * t.get('diff', 0):+.1f} | "
+                          f"{'yes' if t.get('confirmed') else 'no'} |" for t in k.get("primary", []))
+        parts.append(f"""## k8s-3 addendum
+
+k8s-3 adds {k['runs']:,} measured runs ({k['pods']:,} pods) of {k['families']} families (agentic, RL and data-systems
+workloads, 27 on CPU nodes and 6 on GPU nodes) with a **process-tree memory label** (`ru_maxrss` is kept as
+`peak_rss_mib_raw`). It was evaluated in three folds over the new families, each trained on k8s-2 plus two thirds of
+them ({folds}). The fold models are branches `k8s3-fold-0` to `k8s3-fold-2` of the decision and RL model repos.
+
+| test | approach | against | regret difference (points) | confirmed |
+|---|---|---|---:|---|
+{tests}
+
+The k8s-3 trees double their regret on k8s-2's unseen families, and the residual trees did not improve with more
+families: training on more kinds of code does not by itself make an approach better on new code.""")
+    return "\n\n".join(parts) + ("\n" if parts else "")
+
+
 def _model_index(name: str, metrics: dict) -> list[dict]:
     results = []
     for variant, by in metrics.items():
@@ -223,16 +301,22 @@ def _model_index(name: str, metrics: dict) -> list[dict]:
             results.append({
                 "task": {"type": "tabular-classification", "name": "Kubernetes resource request sizing"},
                 "dataset": {"name": "RightSize Bench", "type": DATASET,
-                            "config": "jobs" if platform == "job" else "flyte_tasks", "split": split},
+                            "config": "k8s3_pods" if split == "heldout" else "jobs" if platform == "job" else "flyte_tasks",
+                            "split": split},
                 "metrics": [{"type": "regret", "name": f"mean regret, {variant}", "value": round(100 * m["regret"], 2)}],
             })
     return [{"name": name, "results": results}]
 
 
 def _metrics_md(metrics: dict) -> str:
-    lines = ["| read-out | Job, test | Job, unseen | Flyte, test | Flyte, unseen |", "|---|---:|---:|---:|---:|"]
+    keys = ["test/job", "unseen/job", "test/flyte", "unseen/flyte"]
+    if any(k.startswith("heldout/") for by in metrics.values() for k in by):
+        keys += ["heldout/job", "heldout/flyte"]
+    head = {"test": "test", "unseen": "unseen", "heldout": "held-out new"}
+    lines = ["| read-out | " + " | ".join(f"{'Job' if k.endswith('job') else 'Flyte'}, {head[k.split('/')[0]]}" for k in keys) + " |",
+             "|---|" + "---:|" * len(keys)]
     for v, by in metrics.items():
-        cells = [by.get(k, {}).get("regret") for k in ("test/job", "unseen/job", "test/flyte", "unseen/flyte")]
+        cells = [by.get(k, {}).get("regret") for k in keys]
         lines.append(f"| `{v}` | " + " | ".join("" if c is None else f"{100 * c:.1f}" for c in cells) + " |")
     return "\n".join(lines)
 
@@ -265,15 +349,25 @@ def pointer_card(cfg: dict, metrics: dict) -> str:
     verify = (f"The inference file in this repo reproduced the training run's {readout} request on "
               f"{v['agree']} of {v['checked']} validation prompts (fp32 on CPU; the run used bf16 on an L4)."
               if v.get("checked") else "")
-    seeds = "This branch is seed {}.".format(cfg["seed"]) if cfg["seed"] != 1 else (
-        "`main` is seed 1; branches `seed-2` and `seed-3` hold the other two trainings.")
+    fold = cfg.get("fold", -1)
+    if fold is not None and fold >= 0:
+        seeds = (f"This branch, `k8s3-fold-{fold}`, is a k8s-3 fold model: trained on k8s-2 plus the k8s-3 families "
+                 f"outside fold {fold}, and evaluated on fold {fold}'s held-out families "
+                 f"({', '.join(cfg.get('heldout_families') or [])}). `main` is the k8s-2 model.")
+    else:
+        seeds = "This branch is seed {}.".format(cfg["seed"]) if cfg["seed"] != 1 else (
+            "`main` is seed 1; branches `seed-2` and `seed-3` hold the other two trainings, and "
+            "`k8s3-fold-0` to `k8s3-fold-2` the k8s-3 fold models.")
+    rl_note = ("\n> **Not recommended over the decision model.** Sampled RL is not part of the paper's method: read by "
+               "expected cost (joint-emp), the supervised decision model does as well or better. This repo is published "
+               "so that the paper's RL numbers can be reproduced.\n" if arm.startswith("rl") else "")
     return _yaml(meta) + f"""
 # RightSize decision model: `{arm}`
 
 This is {_POINTER_ABOUT.get(arm, arm)}, from [RightSize Bench](https://huggingface.co/datasets/{DATASET}),
 release {cfg['release']}. Given a batch task's code, its pod spec, its inputs and what earlier runs used, it
 picks a memory request, a CPU request and a GPU (or none) for the pod, in one forward pass. {seeds}
-
+{rl_note}
 ## How it works
 
 A Qwen3-1.7B torso ({cfg['base_model']}, language-model head removed) with a LoRA adapter (rank
@@ -301,9 +395,10 @@ messages = [{{"role": "system", "content": row["prompt_system"]}}, {{"role": "us
 print(model.request(messages))   # e.g. {{"memory": "1.5Gi", "cpu": "1", "gpu": "none"}}
 ```
 
-`request` uses the {readout} read-out, the one with the lower regret on the validation split
-(`rightsize_config.json`: `readout`; pass `readout="argmax"` or `"decoded"` to choose). The decoded read-out
-is the paper's cost-aware one, `scoring.decode` in [the repo]({CODE}): no GPU when P(none) is at least the
+`request` uses the {readout} read-out, the one with the lowest regret on the validation split
+(`rightsize_config.json`: `readout`; pass `readout="joint-emp"`, `"decoded"` or `"argmax"` to choose).
+{"The joint-emp read-out is the one the paper recommends: the request with the lowest expected cost ratio over all 4,896 joint requests, from tables of what each request costs validation pods with each label (`joint_tables.safetensors`; pass `calibration=" + chr(34) + "rt-k8sval-3" + chr(34) + "` for the recalibrated cost model). " if cfg.get("joint_tables") else ""}The decoded read-out
+is `scoring.decode` in [the repo]({CODE}): no GPU when P(none) is at least the
 tuned threshold, and the memory cell with the lowest expected cost under the calibrated distribution. Write your own
 prompts with the same layout (`resource_tuner/bench_all/prompting.py`); the options block and the final answer
 line must stay the same, because the heads find the options by their offset from the end.
@@ -312,8 +407,8 @@ line must stay the same, because the heads find the options by their offset from
 ## Results
 
 Mean regret (%) against the cheapest request that runs each pod, on the benchmark's test split (new tasks
-from familiar families) and unseen split (seven held-out families). `{arm}` is the cost-aware read-out and
-`{arm}-argmax` the argmax read-out.
+from familiar families) and unseen split (seven held-out families){" and, for this fold model, its held-out new families" if (fold is not None and fold >= 0) else ""}. `{arm}|joint-emp` is the
+joint expected-cost read-out, `{arm}` the decoded one and `{arm}-argmax` the argmax read-out.
 
 {_metrics_md(metrics)}
 
@@ -402,4 +497,89 @@ have nothing to go on for code tokens they never saw in training.
 ```bibtex
 {CITATION}
 ```
+"""
+
+
+def residual_card(cfg: dict, metrics: dict) -> str:
+    meta = {
+        "license": "apache-2.0",
+        "library_name": "sklearn",
+        "datasets": [DATASET],
+        "pipeline_tag": "tabular-classification",
+        "tags": ["kubernetes", "resource-allocation", "quantile-regression", "skops", "tabular", "rightsize-bench"],
+        "model-index": _model_index("rightsize-residual-trees", metrics),
+    }
+    check = cfg.get("check") or {}
+    match = ", ".join(f"{100 * v:.2f}% under `{k.split('|')[1]}`" for k, v in check.items() if k.startswith("picks_match"))
+    return _yaml(meta) + f"""
+# RightSize residual trees (G-9)
+
+The approach that beat the rule on new code in [RightSize Bench](https://huggingface.co/datasets/{DATASET}) (round 25,
+G-9; confirmed on the private holdout H-2 and on k8s-3's held-out families). It starts from a rule, rules-sized (the
+nearest earlier run, scaled by input size), and learns how far the need sits from it: for memory, CPU and GPU memory,
+19 `HistGradientBoostingRegressor` models predict the quantiles {cfg['levels'][0]:.2f} to {cfg['levels'][-1]:.2f} of
+log2 need minus log2 rule, from the {len(cfg['features'])} scheduler-visible features of the dataset's `features`
+config. On code unlike the training code it falls back to the rule: the residual is multiplied by
+s = 1 / (1 + {cfg['kappa']} x novelty), where novelty is the mean distance to the {cfg['knn_k']} nearest training rows
+relative to the {cfg['ref_quantile']} quantile of the validation rows' distance ({cfg['ref']:.3f}), minus 1, floored at 0.
+The request is the lowest expected cost ratio over all joint requests (joint-emp).
+
+This is a refit on the same {cfg['n_train']:,} training rows as the benchmark run (the fit is deterministic). Loaded from
+this repo, `rightsize_residual.py` reproduces the benchmark run's requests on every evaluated pod: {match}.
+
+## Use
+
+```python
+# pip install numpy scikit-learn skops huggingface_hub
+from huggingface_hub import hf_hub_download
+import importlib.util
+
+spec = importlib.util.spec_from_file_location("rightsize_residual",
+                                              hf_hub_download("{{repo_id}}", "rightsize_residual.py"))
+rr = importlib.util.module_from_spec(spec); spec.loader.exec_module(rr)
+model = rr.RightSizeResidual.from_pretrained("{{repo_id}}")
+picks = model.request(X, rule_l2, rule_gpu)   # [n, 3] indices into rightsize_config.json["options"]
+```
+
+`X` is the features in `rightsize_config.json["features"]` order. `rule_l2` and `rule_gpu` are the rule's request:
+`resource_tuner.bench_all.g8_g9.rule_log2` and `rule_values` in [the repo]({CODE}), with the knobs in
+`rightsize_config.json["rule_knobs"]` (the rule reads the task's history and input sizes). Review the types
+`skops.io.get_untrusted_types` lists before loading `model.skops`: they should all be scikit-learn and NumPy.
+
+## Results
+
+Mean regret (%) against the cheapest request that runs each pod (k8s-2 cost model).
+
+{_metrics_md(metrics)}
+
+## Citation
+
+```bibtex
+{CITATION}
+```
+""".replace("{repo_id}", "unionai/rightsize-residual-trees")
+
+
+def private_card(stats: dict) -> str:
+    meta = {"license": "other", "pretty_name": "RightSize Bench private holdout (H-2)", "tags": ["rightsize-bench"],
+            "configs": [{"config_name": n, "data_files": [{"split": "private", "path": f"data/{n}/private-*.parquet"}]}
+                        for n in ("pods", "runs", "measured")]}
+    c = stats.get("counts", {})
+    return _yaml(meta) + f"""
+# RightSize Bench private holdout (H-2)
+
+**Keep this repository private.** These are the seven sealed CPU families of RightSize Bench's private holdout
+({', '.join(stats.get('families') or [])}). The paper says they will not be released and that their scorer returns
+only aggregates; a pre-registered second look, with the k8s-3 fold models, has not run yet. Making this repository
+public, or training any model on it, ends the holdout. It is not part of the
+[RightSize Bench](https://huggingface.co/datasets/{DATASET}) collection.
+
+| config | rows | what |
+|---|---:|---|
+| `runs` | {c.get('runs', 0):,} | the generated runs (`rt-private-runs`) |
+| `measured` | {c.get('measured', 0):,} | the runs with their measurements (`rt-private-measured`) |
+| `pods` | {c.get('pods', 0):,} | every run as a Flyte pod and a Job pod, in the k8s-2 corpus format (`rt-private-corpus`) |
+
+`score.json` is the aggregate score of the frozen k8s-2 approaches on these pods (`rt-private-score`, run
+`rt-private-look-1`). Every row is in one split, `private`: no row trains, tunes or selects anything.
 """
