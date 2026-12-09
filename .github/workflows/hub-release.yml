@@ -25,7 +25,7 @@ on:
         description: "Release (a key of RUNS in hub_release.py)"
         required: true
         type: choice
-        options: [k8s-2]
+        options: [k8s-2, k8s-3]
         default: k8s-2
       mode:
         description: "stage (dry run), push (private), or public"
