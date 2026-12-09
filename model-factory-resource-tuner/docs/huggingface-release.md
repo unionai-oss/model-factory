@@ -9,13 +9,14 @@ store and the laptop cannot read it. The code is in
 README cards), `hub_pointer.py` (the inference file each model repo ships)
 and `hub_release.py` (the driver). Tests: `tests/test_hub.py`.
 
-## Status (2026-12-07)
+## Status (2026-12-09)
 
-- **Nothing is on the Hub yet.** The repos return 401. The only staging run,
-  `rt-hub-k8s-2-stage-3` (round 24), predates round 25's `stage_pointer`
-  change: the pointer configs now ship the validation-chosen read-out and the
-  decoder. Stage again before pushing. The dataset and trees stages may still
-  be reused from the cache.
+- **The k8s-2 core is public on the Hub**: the dataset
+  [`unionai/rightsize-bench`](https://huggingface.co/datasets/unionai/rightsize-bench)
+  and five model repos (trees, decision, RL, and the two ablations; seeds 2
+  and 3 on branches `seed-2`/`seed-3`). Staged by `rt-hub-k8s-2-stage-6`,
+  pushed by `rt-hub-k8s-2-push-3`, made public on the Hub. See
+  `research_log/2026-12-08-hub-release-k8s-2.md`.
 - **The k8s-2 core is implemented** end to end (section A below).
 - **Rounds 25 and 26 produced more data and models** (sections B and C).
   None of them has staging code yet. Each item below says where its source
@@ -146,9 +147,12 @@ From the Hub's dataset and model card guides:
 
 1. Be a member of the `unionai` org on huggingface.co with write access.
 2. Create a fine-grained access token at
-   <https://huggingface.co/settings/tokens>: repository permissions "write"
-   for the `unionai` org (and "manage collections" if offered). A read token,
-   such as the cluster's existing `HUGGINGFACE_TOKEN`, cannot push.
+   <https://huggingface.co/settings/tokens>. Under **Org permissions**, for
+   the `unionai` entry, tick repository write **and "Write access to all
+   collections"**. The collection boxes under *User permissions* only cover
+   your personal namespace: with those alone every push succeeds and
+   `make_collection` fails with 403 on `/api/collections`. A read token, such
+   as the cluster's existing `HUGGINGFACE_TOKEN`, cannot push.
 3. Store it as a Flyte secret in the project:
 
    ```bash
@@ -160,8 +164,13 @@ From the Hub's dataset and model card guides:
 
    Only the `rt-hub-push` tasks mount it. Staging never sees it.
 4. To run releases from GitHub Actions (below), set up the repo once:
-   - The repo secret `DEMO_HOSTED_FLYTE_API_KEY` must exist. CI's deploy jobs
-     already use it.
+   - The repo secret `DEMO_HOSTED_FLYTE_API_KEY` must hold a live demo.hosted
+     API key (CI's deploy jobs use it too). `invalid_client` / "client not
+     found" means the key's client no longer exists: create one with
+     `uv run flyte create api-key --name model-factory-gh-actions`, check it
+     appears in `uv run flyte get api-key`, and set the secret. The CLI wraps
+     the printed key across several lines inside a box; join them and copy
+     only the value inside the quotes.
    - Create an environment named `huggingface` (Settings → Environments),
      with **required reviewers** and deployments restricted to `main`. Every
      upload waits for that approval.
