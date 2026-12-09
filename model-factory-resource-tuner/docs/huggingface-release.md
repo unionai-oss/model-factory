@@ -18,9 +18,11 @@ and `hub_release.py` (the driver). Tests: `tests/test_hub.py`.
   pushed by `rt-hub-k8s-2-push-3`, made public on the Hub. See
   `research_log/2026-12-08-hub-release-k8s-2.md`.
 - **The k8s-2 core is implemented** end to end (section A below).
-- **Rounds 25 and 26 produced more data and models** (sections B and C).
-  None of them has staging code yet. Each item below says where its source
-  lives and what staging it needs.
+- **Release `k8s-3` stages everything else** (2026-12-09): round 25's additions
+  (section B), the k8s-3 addendum (section C) and the H-2 holdout as a
+  **private** repo (section D). `hub_release.py --release k8s-3`; first staging
+  run `rt-hub-k8s-3-stage-1`. Not yet pushed. Log:
+  `research_log/2026-12-09-hub-release-k8s-3.md`.
 - **Two decisions changed what the release should say.** Round 25 found that
   sampled RL is not a lever: its gain was a decoder artifact (O-12, G-1/G-2).
   It also found that the decision model is best read out by expected cost
@@ -44,10 +46,27 @@ families). Each push to `main` is tagged with its release (`k8s-2`), and each
 branch push is tagged `k8s-2-seed-2` and so on. A later release can then move
 `main` while this one stays loadable with `revision="k8s-2"`.
 
-### B. k8s-2 additions from round 25: need staging code
+### B. k8s-2 additions from round 25: implemented in release `k8s-3`
 
-Nothing is pushed yet, so these can ship in the first `k8s-2` push. They add
-to the same release; they are not a new one.
+The k8s-2 core was pushed (tag `k8s-2`) before these were written, so they
+ship in release `k8s-3` (tag `k8s-3` on `main`). How each is staged:
+
+- `stage_decode` builds the joint-emp tables of the validation pods under both
+  calibrations and decodes every arm with a distribution (`gbt-dist`, the four
+  decision models, `pool-jev-pointer`) by joint-emp, per seed, from the arms'
+  own `probs`; G-9's requests come from `rt-g9-trees-2`'s arrays at the frozen
+  selection (q 0.9, kappa 0.3). `stage_dataset` adds them to `predictions` and
+  costs every request under both calibrations (a `calibration` column).
+- `probs` copies `rt-paper-probs-k2s{1,2,3}` (one list column per axis).
+- `sim2real_pods`, `_memory`, `_cpu`, `_noise` are the committed probe CSVs
+  (`:` in column names becomes `__`); the summary and raw files go under `sim2real/`.
+- `stage_residual` refits G-9's final model (deterministic) into
+  `unionai/rightsize-residual-trees` with a standalone `rightsize_residual.py`,
+  and checks that file against `rt-g9-trees-2` on every evaluated pod.
+- `stage_pointer` ships `joint_tables.safetensors` and the read-out validation
+  picks among joint-emp, decoded and argmax (ties go to joint-emp).
+
+The original plan, for reference:
 
 | what | where it goes | source | staging needed |
 |---|---|---|---|
@@ -69,7 +88,18 @@ Considered and **not planned** (say so in the cards' "related work" line if aske
   `rightsize-decision-qwen3-1.7b-lofo`, with branches `lofo-1`..`lofo-5`; they
   are trained on different data, so they are not revisions of the main model.
 
-### C. k8s-3 addendum (round 26): needs staging code and a decision
+### C. k8s-3 addendum (round 26): implemented in release `k8s-3`
+
+Decision (2026-12-09): **fold models as branches** (option 1 below), no new
+training. `stage_k8s3` writes the `k8s3_*` dataset configs from `rt3-runs`,
+`rt3-measured`, `rt3-corpus`, every fold arm of `rt3-train-2` and its report;
+`stage_pointer` stages each fold's decision and RL model (adapter from
+`meta.model_dir`, joint-emp tables from the fold's `k8s3_g9` output) to branch
+`k8s3-fold-<k>`. **Not published:** k8s-3 tree and G-9 fold models. Neither
+`k8s3_cpu_arm` nor `k8s3_g9` kept fitted state, so they would need refits
+(about an hour each, six in all); their requests are in `k8s3_predictions`.
+
+The original plan, for reference:
 
 k8s-3 adds 33 new families (27 CPU + 6 GPU, agentic/RL/data-systems), 9,795 of
 9,900 runs, with a **process-tree memory label** (`ru_maxrss` kept as a
@@ -98,13 +128,19 @@ trees **double their regret on k8s-2's unseen families** (60.1 → 122.1). It
 also must not claim the residual trees improved with more families (+0.8,
 level).
 
-### D. Never published
+### D. Private only
 
 - **The H-2 private holdout** (`rt-private-runs`, `rt-private-measured`,
   `rt-private-corpus`, `rt-private-score`): seven sealed CPU families. The paper
   says they "will not be released; their scorer returns only aggregates". Their
   pre-registered second look, with the k8s-3 fold models, has not run yet.
-  Publishing them, or any model trained on them, ends the holdout.
+  Making them public, or training any model on them, ends the holdout.
+  Decision (2026-12-09): stored on the Hub as the **private** dataset
+  `unionai/rightsize-bench-private-holdout` (`stage_private`). `hub.repo_private`
+  forces it private even in `mode: public`, and `hub.collection_items` keeps it
+  out of the collection (`tests/test_hub.py`). Every `unionai` member can read a
+  private org repo; restrict it with a resource group if that is too wide.
+  **Never flip it public in the Hub UI**, and leave it out of step 4 below.
 - Pilots (`rt-private-pilot-*`, `rt3-pilot-*`): not part of any release.
 
 ## Conventions
@@ -201,7 +237,7 @@ experiment, so it never runs on a push.
 A new release (k8s-3) also needs its key added to the workflow's `release`
 choices.
 
-## 0. Implement the staging code for sections B and C
+## 0. Implement the staging code for sections B and C (done: release `k8s-3`)
 
 Write the staging code for whichever items you confirmed. Each one gets a test
 in `tests/test_hub.py`. For the residual and k8s-3 pointer stages, pin the
@@ -317,7 +353,12 @@ for repo, kind in [("unionai/rightsize-bench", "dataset"), ("unionai/rightsize-d
 ```
 
 Then make the collection public from its page. Drop any repo you chose not to
-publish from that list.
+publish from that list. **Never add `unionai/rightsize-bench-private-holdout`
+to it**: `--public` leaves that repo private on its own.
+
+For release `k8s-3`, the same command with `--release k8s-3` (CI: `release:
+k8s-3`, `mode: public`). `--no-additions`, `--no-k8s3` and `--no-private` drop
+sections B, C and D from a run.
 
 Once the repos are public, update the paper's release section ("staged but
 not yet public") and its runs table entry for `rt-hub-k8s-2-*`. Also check
