@@ -819,6 +819,60 @@ async def stage_residual(corpus: flyte.io.File, rs_dir: flyte.io.Dir, g9: flyte.
     return await flyte.io.Dir.from_local(root)
 
 
+def _copy_model_files(src: str, root: str, skip: tuple[str, ...] = ("fit.json", "picks.npz")) -> None:
+    import shutil
+
+    for name in os.listdir(src):
+        if name not in skip and os.path.isfile(os.path.join(src, name)):
+            shutil.copy(os.path.join(src, name), root)
+
+
+@hub_env.task(cache="auto", report=False)
+async def stage_fold_trees(model: flyte.io.Dir, corpus: flyte.io.File, published: flyte.io.Dir,
+                           release: str) -> flyte.io.Dir:
+    """A k8s-3 fold's trees repo (branch ``k8s3-fold-<k>`` of the trees repo) from its
+    ``rt3-trees-fold<k>`` artifact (``bench_k8s3.fold_models.fit_fold_trees``: the refit, already
+    checked against ``rt3-train-2``); its results are that fold's published ``gbt-dist`` requests."""
+    src = await model.download()
+    with open(os.path.join(src, "fit.json")) as f:
+        cfg = {"release": release, **json.load(f)}
+    root = tempfile.mkdtemp(prefix="rt-hub-trees-fold-")
+    _copy_model_files(src, root)
+    with open(os.path.join(root, "rightsize_config.json"), "w") as f:
+        json.dump(cfg, f, indent=2)
+    _l, preds, _m = await _arm(published)
+    metrics = _metrics(await read_rows(corpus), preds, ("gbt-dist",))
+    with open(os.path.join(root, "README.md"), "w") as f:
+        f.write(hub_cards.trees_card(cfg, metrics))
+    return await flyte.io.Dir.from_local(root)
+
+
+@hub_env.task(cache="auto", report=False)
+async def stage_fold_residual(model: flyte.io.Dir, corpus: flyte.io.File, release: str) -> flyte.io.Dir:
+    """A k8s-3 fold's residual-trees repo (branch ``k8s3-fold-<k>``) from its ``rt3-g9-fold<k>``
+    artifact (``bench_k8s3.fold_models.fit_fold_g9``: model, kNN index, joint-emp tables, config,
+    and the shipped file's requests, already checked against ``rt3-train-2``)."""
+    import shutil
+
+    src = await model.download()
+    with open(os.path.join(src, "fit.json")) as f:
+        fit = json.load(f)
+    root = tempfile.mkdtemp(prefix="rt-hub-residual-fold-")
+    _copy_model_files(src, root, skip=("fit.json", "picks.npz", hub_residual.CONFIG_FILE))
+    shutil.copy(hub_residual.__file__, os.path.join(root, "rightsize_residual.py"))
+    cfg = {"release": release, **fit}
+    with open(os.path.join(root, hub_residual.CONFIG_FILE), "w") as f:
+        json.dump(cfg, f, indent=2, default=float)
+    with np.load(os.path.join(src, "picks.npz"), allow_pickle=False) as z:
+        ids, w = list(z["run_id"]), z[f"picks|{scoring.DEFAULT_CALIBRATION}"]
+    preds = pd.DataFrame({"variant": "g9-trees", "run_id": ids, "mem_idx": w[:, 0], "cpu_idx": w[:, 1],
+                          "gpu_idx": w[:, 2]})
+    metrics = _metrics(await read_rows(corpus), preds, ("g9-trees",))
+    with open(os.path.join(root, "README.md"), "w") as f:
+        f.write(hub_cards.residual_card(cfg, metrics))
+    return await flyte.io.Dir.from_local(root)
+
+
 @hub_env.task(cache="auto", report=False, timeout=flyte.Timeout(max_runtime=4 * 3600), interruptible=False)
 async def stage_k8s3(runs: flyte.io.File, measured: flyte.io.File, corpus: flyte.io.File, report: flyte.io.File,
                      arm_dirs: list[flyte.io.Dir], arm_folds: list[int]) -> flyte.io.Dir:
@@ -954,7 +1008,9 @@ async def release(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], arm_seeds
                   k8s3_files: list[flyte.io.File] | None = None, k8s3_arm_dirs: list[flyte.io.Dir] | None = None,
                   k8s3_arm_folds: list[int] | None = None, k8s3_fold_corpora: list[flyte.io.File] | None = None,
                   k8s3_fold_tables: list[flyte.io.File] | None = None, k8s3_heldout: str = "{}",
-                  private_files: list[flyte.io.File] | None = None) -> str:
+                  private_files: list[flyte.io.File] | None = None,
+                  k8s3_tree_models: list[flyte.io.Dir] | None = None,
+                  k8s3_g9_models: list[flyte.io.Dir] | None = None) -> str:
     """Stage every repo of a release, and push them when ``push_to_hub``.
 
     ``arm_dirs`` are every ``fit_all_arm``, ``rl_all_policy``, ``pool_all_arms``
@@ -973,7 +1029,10 @@ async def release(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], arm_seeds
       ``k8s3_fold_tables`` (each fold's ``k8s3_g9`` npz) by fold; ``k8s3_heldout``: JSON fold -> families.
       Adds the k8s-3 dataset configs and the fold models (branch ``k8s3-fold-<k>``).
     - ``private_files``: ``rt-private-runs``, ``-measured``, ``-corpus``, ``-score``. Adds the
-      holdout repo, which is pushed private whatever ``private`` says and kept out of the collection."""
+      holdout repo, which is pushed private whatever ``private`` says and kept out of the collection.
+    - ``k8s3_tree_models`` / ``k8s3_g9_models``: the ``rt3-trees-fold<k>`` / ``rt3-g9-fold<k>`` artifacts
+      (``bench_k8s3.fold_models``), by fold. Adds branch ``k8s3-fold-<k>`` of the trees and
+      residual-trees repos (needs ``k8s3_arm_dirs`` and ``k8s3_fold_corpora``)."""
     metas = await asyncio.gather(*(_arm(d) for d in arm_dirs))
     by_arm = {(meta.get("arm"), seed): d for d, seed, (_l, _p, meta) in zip(arm_dirs, arm_seeds, metas)}
     # stage_decode runs alongside everything that does not need it (trees, k8s-3, the holdout)
@@ -1024,6 +1083,14 @@ async def release(corpus: flyte.io.File, arm_dirs: list[flyte.io.Dir], arm_seeds
             jobs[f"{arm}@{rev}"] = ("model", MODEL_REPOS[arm], rev, stage_pointer(
                 k8s3_fold_corpora[fold], d, release, 1, tables=(k8s3_fold_tables or [None] * 3)[fold], fold=fold,
                 heldout=heldout.get(str(fold), [])))
+    gbt3 = {fold: d for (d, fold), (_l, _p, meta) in zip(k8s3_arms, k3metas) if meta.get("arm") == "gbt-dist"}
+    for fold, m in enumerate(k8s3_tree_models or []):
+        rev = f"k8s3-fold-{fold}"
+        jobs[f"trees@{rev}"] = ("model", MODEL_REPOS["gbt-dist"], rev,
+                                stage_fold_trees(m, k8s3_fold_corpora[fold], gbt3[fold], release))
+    for fold, m in enumerate(k8s3_g9_models or []):
+        rev = f"k8s3-fold-{fold}"
+        jobs[f"residual@{rev}"] = ("model", RESIDUAL_REPO, rev, stage_fold_residual(m, k8s3_fold_corpora[fold], release))
     if private_files:
         jobs["private"] = ("dataset", PRIVATE_REPO, "main", stage_private(*private_files))
     staged = dict(zip(jobs, await asyncio.gather(*(j[3] for j in jobs.values()))))

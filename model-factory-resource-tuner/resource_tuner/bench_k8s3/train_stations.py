@@ -209,10 +209,12 @@ def fit_predict_gbt(train_rows: list[dict], val: list[dict], ev: list[dict], ver
 
 
 def g9_arrays(train_rows: list[dict], val: list[dict], ev: list[dict], rs_knobs: dict, version: str,
-              workers: int, log=_log) -> dict:
+              workers: int, log=_log, keep: dict | None = None) -> dict:
     """``score_stations.g9_arrays`` on features `version` (no gate signal): G-9 trees' final model
     on `train_rows`, the residual quantiles, P(GPU), kNN distance and rule of every `ev` row, and the
-    novelty scale ``ref`` = the q-0.9 kNN distance of `val` (re-derived per training set)."""
+    novelty scale ``ref`` = the q-0.9 kNN distance of `val` (re-derived per training set).
+    ``keep`` (a dict) receives the fitted state (``state``), the training rows' features
+    (``X_train``, the novelty index) and the `ev` rows' (``X_eval``): ``fold_models.fit_fold_g9``."""
     t0 = time.time()
     rows = [*train_rows, *val, *ev]
     tr = np.arange(len(train_rows))
@@ -228,6 +230,8 @@ def g9_arrays(train_rows: list[dict], val: list[dict], ev: list[dict], rs_knobs:
         st = g8_g9.fit_residual(X, res_all, is_gpu, tr, pool)
     finally:
         pool.shutdown()
+    if keep is not None:
+        keep.update(state=st, X_train=X[tr], X_eval=X[evi])
     Q, pg = g8_g9.predict_residual(st, X[evi])
     d = g8_g9.knn(X, tr, np.concatenate([evi, va]))
     d_ev, d_va = d[: len(evi)], d[len(evi):]

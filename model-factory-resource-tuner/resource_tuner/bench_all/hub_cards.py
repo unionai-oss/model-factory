@@ -441,6 +441,21 @@ def _suffix(arm: str) -> str:
             "jev-pointer-flyte": "decision-qwen3-1.7b-flyte-only"}.get(arm, arm)
 
 
+def _fold_text(cfg: dict, what: str) -> tuple[str, str, str, str]:
+    """(fold paragraph, revision kwarg, dataset features config, features function) of a trees or
+    residual-trees card: k8s-2's on ``main``, a k8s-3 fold's on branch ``k8s3-fold-<k>``."""
+    fold = cfg.get("fold")
+    if fold is None or fold < 0:
+        return "", "", "features", "`resource_tuner.bench_all.features.row_features`"
+    para = (f"\nThis branch, `k8s3-fold-{fold}`, holds the k8s-3 fold {fold} {what}: trained on k8s-2 plus the k8s-3 "
+            f"families outside fold {fold} ({cfg['n_train']:,} training rows, features v3), and evaluated on fold "
+            f"{fold}'s held-out families ({', '.join(cfg.get('heldout_families') or [])}). `main` is the k8s-2 "
+            "model. The fitted state is the round-26 run's (`rt3-train-2`), refit with the same code and rows and "
+            "checked against that run's stored output before publishing.\n")
+    return (para, f', revision="k8s3-fold-{fold}"', "k8s3_features",
+            '`resource_tuner.bench_k8s3.features.row_features(row, "v3")`')
+
+
 def trees_card(cfg: dict, metrics: dict) -> str:
     meta = {
         "license": "apache-2.0",
@@ -451,18 +466,19 @@ def trees_card(cfg: dict, metrics: dict) -> str:
         "model-index": _model_index("rightsize-trees", metrics),
     }
     match = cfg.get("refit_matches_published", 0)
+    fold_md, rev, feat_cfg, feat_fn = _fold_text(cfg, "trees")
     return _yaml(meta) + f"""
 # RightSize trees: gradient-boosted quantile regression
 
 The strongest classical approach in [RightSize Bench](https://huggingface.co/datasets/{DATASET}), release
 {cfg['release']}. For each axis (memory, CPU, GPU memory), 19 `HistGradientBoostingRegressor` models predict the
-quantiles {cfg['levels'][0]:.2f} to {cfg['levels'][-1]:.2f} of the log2 need from 209 features a scheduler can
+quantiles {cfg['levels'][0]:.2f} to {cfg['levels'][-1]:.2f} of the log2 need from {len(cfg['features'])} features a scheduler can
 compute before the pod starts, and a classifier predicts whether the task needs a GPU. The quantiles define a
 piecewise-linear CDF, and each request cell's probability is the CDF mass between its edges.
 
 This is a refit on the same rows as the benchmark run (the fit is deterministic): it reproduces
 {100 * match:.2f}% of the published requests exactly.
-
+{fold_md}
 ## Use
 
 ```python
@@ -470,18 +486,18 @@ This is a refit on the same rows as the benchmark run (the fit is deterministic)
 import skops.io, datasets, numpy as np
 from huggingface_hub import hf_hub_download
 
-path = hf_hub_download("unionai/rightsize-trees", "model.skops")
+path = hf_hub_download("unionai/rightsize-trees", "model.skops"{rev})
 models = skops.io.load(path, trusted=skops.io.get_untrusted_types(file=path))
-feats = datasets.load_dataset("{DATASET}", "features", split="test").to_pandas()
+feats = datasets.load_dataset("{DATASET}", "{feat_cfg}", split="test").to_pandas()
 X = feats[models_features := __import__("json").load(open(hf_hub_download("unionai/rightsize-trees",
-                                                                           "rightsize_config.json")))["features"]]
+                                                                           "rightsize_config.json"{rev})))["features"]]
 X = X.to_numpy(np.float32)
 p_gpu = models["clf"].predict_proba(X)[:, 1]                              # P(task needs a GPU)
 mem_q = np.stack([m.predict(X) for m in models["mem"]], axis=1)          # log2 MiB at 19 quantiles
 ```
 
 Review the types `get_untrusted_types` lists before trusting them: they should all be scikit-learn and NumPy.
-The features are `resource_tuner.bench_all.features.row_features` in [the repo]({CODE}); the `features`
+The features are {feat_fn} in [the repo]({CODE}); the `{feat_cfg}`
 config of the dataset has them precomputed for every pod. The read-out that turns quantiles into a request
 (cost-aware memory, GPU threshold {cfg['gpu_threshold']}) is `resource_tuner.bench_all.arms.decode_all`.
 
@@ -513,6 +529,7 @@ def residual_card(cfg: dict, metrics: dict) -> str:
     }
     check = cfg.get("check") or {}
     match = ", ".join(f"{100 * v:.2f}% under `{k.split('|')[1]}`" for k, v in check.items() if k.startswith("picks_match"))
+    fold_md, rev, feat_cfg, feat_fn = _fold_text(cfg, "residual trees")
     return _yaml(meta) + f"""
 # RightSize residual trees (G-9)
 
@@ -520,15 +537,15 @@ The approach that beat the rule on new code in [RightSize Bench](https://hugging
 G-9; confirmed on the private holdout H-2 and on k8s-3's held-out families). It starts from a rule, rules-sized (the
 nearest earlier run, scaled by input size), and learns how far the need sits from it: for memory, CPU and GPU memory,
 19 `HistGradientBoostingRegressor` models predict the quantiles {cfg['levels'][0]:.2f} to {cfg['levels'][-1]:.2f} of
-log2 need minus log2 rule, from the {len(cfg['features'])} scheduler-visible features of the dataset's `features`
-config. On code unlike the training code it falls back to the rule: the residual is multiplied by
+log2 need minus log2 rule, from the {len(cfg['features'])} scheduler-visible features of the dataset's `{feat_cfg}`
+config ({feat_fn}). On code unlike the training code it falls back to the rule: the residual is multiplied by
 s = 1 / (1 + {cfg['kappa']} x novelty), where novelty is the mean distance to the {cfg['knn_k']} nearest training rows
 relative to the {cfg['ref_quantile']} quantile of the validation rows' distance ({cfg['ref']:.3f}), minus 1, floored at 0.
 The request is the lowest expected cost ratio over all joint requests (joint-emp).
 
 This is a refit on the same {cfg['n_train']:,} training rows as the benchmark run (the fit is deterministic). Loaded from
 this repo, `rightsize_residual.py` reproduces the benchmark run's requests on every evaluated pod: {match}.
-
+{fold_md}
 ## Use
 
 ```python
@@ -537,9 +554,9 @@ from huggingface_hub import hf_hub_download
 import importlib.util
 
 spec = importlib.util.spec_from_file_location("rightsize_residual",
-                                              hf_hub_download("{{repo_id}}", "rightsize_residual.py"))
+                                              hf_hub_download("{{repo_id}}", "rightsize_residual.py"{rev}))
 rr = importlib.util.module_from_spec(spec); spec.loader.exec_module(rr)
-model = rr.RightSizeResidual.from_pretrained("{{repo_id}}")
+model = rr.RightSizeResidual.from_pretrained("{{repo_id}}"{rev})
 picks = model.request(X, rule_l2, rule_gpu)   # [n, 3] indices into rightsize_config.json["options"]
 ```
 

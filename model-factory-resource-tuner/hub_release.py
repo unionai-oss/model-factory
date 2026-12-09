@@ -68,6 +68,8 @@ EXTRAS = {"k8s-3": {
     # rt3-train-2's output (the driver's JSON): every fold's corpus, arm and k8s3_g9 paths, and the report
     "k8s3_train": "research_log/2026-12-04-round-26-k8s3/results/rt3-train-2.json",
     "private": ("rt-private-runs", "rt-private-measured", "rt-private-corpus", "rt-private-score"),
+    # the fold trees and G-9 models' fitted state (k8s3_fold_models.py: bench_k8s3.fold_models)
+    "k8s3_models": ("rt3-trees-fold{fold}", "rt3-g9-fold{fold}"),
 }}
 ARM_TASKS = ("fit_all_arm", "rl_all_policy", "pool_all_arms", "gate_all_arms")
 
@@ -96,6 +98,10 @@ def artifact_file(name: str) -> flyte.io.File:
     return flyte.io.File.from_existing_remote(sync(Artifact.get(name)).pb2.spec.value.scalar.blob.uri)
 
 
+def artifact_dir(name: str) -> flyte.io.Dir:
+    return flyte.io.Dir.from_existing_remote(sync(Artifact.get(name)).pb2.spec.value.scalar.blob.uri)
+
+
 def task_output(run: str, task: str):
     for a in Action.listall(for_run_name=run):
         if str(a.task_name).endswith(task) and "SUCCEEDED" in str(a.phase):
@@ -104,7 +110,8 @@ def task_output(run: str, task: str):
     sys.exit(f"no succeeded {task} in {run}")
 
 
-def extras(release: str, seeds: list[int], k8s3: bool, private: bool, additions: bool) -> dict:
+def extras(release: str, seeds: list[int], k8s3: bool, private: bool, additions: bool,
+           fold_models: bool = True) -> dict:
     """``hub.release``'s inputs beyond the k8s-2 core, for releases that have them."""
     x = EXTRAS.get(release)
     if not x:
@@ -129,6 +136,10 @@ def extras(release: str, seeds: list[int], k8s3: bool, private: bool, additions:
                    k8s3_fold_corpora=[flyte.io.File.from_existing_remote(f["corpus"]) for f in folds],
                    k8s3_fold_tables=[flyte.io.File.from_existing_remote(f["g9"]) for f in folds],
                    k8s3_heldout=json.dumps(train["report"]["heldout_families"]))
+        if fold_models:
+            trees, g9 = x["k8s3_models"]
+            out.update(k8s3_tree_models=[artifact_dir(trees.format(fold=f["fold"])) for f in folds],
+                       k8s3_g9_models=[artifact_dir(g9.format(fold=f["fold"])) for f in folds])
     if private:
         out["private_files"] = [artifact_file(n) for n in x["private"]]
     return out
@@ -145,6 +156,8 @@ def main():
                     help="k8s-3: skip round 25's additions (joint-emp, G-9, probs, sim2real, residual trees)")
     ap.add_argument("--no-k8s3", action="store_true", help="k8s-3: skip the k8s-3 configs and fold models")
     ap.add_argument("--no-private", action="store_true", help="k8s-3: skip the H-2 holdout repo (always private)")
+    ap.add_argument("--no-fold-trees", action="store_true",
+                    help="k8s-3: skip the fold trees / G-9 models (artifacts rt3-trees-fold<k>, rt3-g9-fold<k>)")
     ap.add_argument("--seeds", default="1,2,3")
     ap.add_argument("--queue", default="default",
                     help="queue the run's actions go to (demo.hosted rejects child actions without one)")
@@ -164,7 +177,8 @@ def main():
         print(f"seed {seed}: {run}: {len(ds)} arm outputs", flush=True)
     if corpus is None:
         sys.exit("no corpus found among the release's runs")
-    more = extras(args.release, sorted(set(seeds)), not args.no_k8s3, not args.no_private, not args.no_additions)
+    more = extras(args.release, sorted(set(seeds)), not args.no_k8s3, not args.no_private, not args.no_additions,
+                  not args.no_fold_trees)
     r = flyte.with_runcontext(name=args.name, queue=args.queue).run(
         release, corpus=corpus, arm_dirs=dirs, arm_seeds=seeds, release=args.release,
         push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations, **more)

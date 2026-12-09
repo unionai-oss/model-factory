@@ -15,9 +15,11 @@ No new training: every model is an existing run's output.
   - `hub.collection_items` keeps it out of the collection.
   - `test_holdout_is_private_and_not_in_the_collection` pins both.
   - Any `unionai` org member can read it.
-- Not published, since there is no fitted state to ship (refits would be needed):
-  - the k8s-3 tree and G-9 fold models;
-  - the G-1/G-2/G-8/G-12/G-15 models.
+- Not published: the G-1/G-2/G-8/G-12/G-15 models.
+- The k8s-3 tree and G-9 fold models had no saved state, since `rt3-train-2` kept only their read-outs.
+  Decision (2026-12-09): refit them deterministically, check each refit against `rt3-train-2`, and
+  publish the fitted state as Flyte model artifacts (`rt3-trees-fold<k>`, `rt3-g9-fold<k>`). The Hub
+  release reads those artifacts, so every published model has a stored, checked source.
 
 ## Code changes (commit 52ab7b8)
 
@@ -45,6 +47,8 @@ No new training: every model is an existing run's output.
 | [rt-hub-k8s-3-stage-1](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-stage-1) | stage only, from the laptop | every stage except `stage_trees` **succeeded**: dataset, decode, k8s3, residual, private, and 18 pointer repos (12 main/seed, 6 fold). Superseded for the pointer repos by stage-2 (Finding 1) |
 | [rt-hub-k8s-3-stage-2](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-stage-2) | stage again with the tie-aware verify (Finding 1): the 18 pointer repos re-run, everything else cache hits | **succeeded**: every stage. Ready to push |
 | [rt-hub-k8s-3-pk3-0..17](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-pk3-0) | `hub.peek` on stage-2's 18 pointer folders | every verify prompt is an exact match or a tie: 59 exact + 49 ties of 108. `rl-pointer` seed 3 reads out argmax (6/6); the other 17 read out joint-emp |
+| [rt-hub-k8s-3-push-1](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-push-1) | push stage-2's repos, `--public`, from the laptop (branch code; `main` lacks k8s-3) | running |
+| [rt3-foldfit-1](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt3-foldfit-1) | `k8s3_fold_models.py`: refit, check and publish the 3 fold trees + 3 fold G-9 models as artifacts | running |
 | [peek1-ds](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-ds), [-res](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-res), [-priv](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-priv), [-f0a](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-f0a), [-f0b](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-f0b); [peek2-m1..m4, -f1, -f2, -f1b, -f2b](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek2-m4) | `hub.peek` on stage-1's folders | review below |
 | [rt-hub-k8s-3-diag1-jev](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-diag1-jev), [-flyte](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-diag1-flyte) | one-off task: the shipped file's probabilities and joint-emp request vs the arm's, on 12 validation prompts | every disagreement is a tie (Finding 1) |
 
