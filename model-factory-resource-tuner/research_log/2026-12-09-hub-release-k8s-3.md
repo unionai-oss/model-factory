@@ -42,8 +42,48 @@ No new training: every model is an existing run's output.
 | run | what | outcome |
 |---|---|---|
 | [rt-hub-uploadtest-1](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-uploadtest-1) | checks that a local `File`/`Dir` passed to a remote run uploads (the sim2real CSVs and `rt3-train-2.json` are committed files) | succeeded |
-| [rt-hub-k8s-3-stage-1](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-stage-1) | stage only, from the laptop | running. `stage_k8s3` succeeded. `stage_decode` is running. The 6 fold `stage_pointer`, `stage_private` and `stage_trees` are waiting for resources |
+| [rt-hub-k8s-3-stage-1](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-stage-1) | stage only, from the laptop | every stage except `stage_trees` **succeeded**: dataset, decode, k8s3, residual, private, and 18 pointer repos (12 main/seed, 6 fold). Superseded for the pointer repos by stage-2 (Finding 1) |
+| [rt-hub-k8s-3-stage-2](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-stage-2) | stage again from tie-aware verify (Finding 1): the 18 pointer repos re-run, everything else cache hits | running |
+| [peek1-ds](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-ds), [-res](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-res), [-priv](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-priv), [-f0a](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-f0a), [-f0b](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-f0b); [peek2-m1..m4, -f1, -f2, -f1b, -f2b](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek2-m4) | `hub.peek` on stage-1's folders | review below |
+| [rt-hub-k8s-3-diag1-jev](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-diag1-jev), [-flyte](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-diag1-flyte) | one-off task: the shipped file's probabilities and joint-emp request vs the arm's, on 12 validation prompts | every disagreement is a tie (Finding 1) |
+
+## Review of stage-1
+
+- Residual repo: `check` has `max_abs_q` 0, `max_abs_p_gpu` 0, `max_abs_knn` 1.6e-10 and
+  `picks_match` 1.0 under both calibrations. The refit is exactly `rt-g9-trees-2`.
+- Private repo: the runs, measured and pods configs, plus `score.json`. The card opens with "Keep this
+  repository private".
+- Public folders: none of the seven H-2 family names appears in any public folder. They appear only in
+  the private repo. Checked: the dataset card and `release.json`, the residual repo, and all ten
+  pointer cards and configs that were peeked.
+- Pointer repos: every model's validation picks the `joint-emp` read-out.
+  - Fold 0 `jev-pointer`: 9.4% val regret, against 19.7% decoded and 47.7% argmax.
+  - Fold 0 `rl-pointer`: 11.5% val regret.
+  - The RL card carries the "Not recommended" note.
+- Verification of the shipped inference file under joint-emp was low:
+
+  | repo | matching prompts |
+  |---|---|
+  | main `jev-pointer` | 1/6 |
+  | `-flyte` | 0/6 |
+  | `-k8s` | 4/6 |
+  | fold 0 | 4/6 |
+  | fold 1 | 6/6 |
+  | fold 2 | 2/6 |
+
+  At k8s-2, the decoded read-out matched 6/6.
 
 ## Findings
 
-(pending the stage review)
+1. **Joint-emp verify disagreements are ties, not a bug.** diag1 compared 24 prompts on the two worst
+   repos (19 disagreements).
+   - Each disagreement has exactly the same float32 expected ratio, under the run's probabilities, as
+     the run's request (relative gap 0).
+   - Per-axis probabilities differ by at most 0.016 (fp32 on CPU vs bf16 on an L4).
+   - The other request is nearly always one memory level up. The tables price neighbouring memory levels
+     alike, so precision noise flips the argmin.
+
+   A tie rule ("first request within 1e-6") cannot fix this: in the unit test's synthetic tables, the
+   benchmark's float32 argmin picks the later of two such requests. So `decode_joint` keeps the
+   benchmark's argmin. `stage_pointer` now counts disagreements within `TIE_RTOL` (1e-6) as ties, and
+   the card reports them.
