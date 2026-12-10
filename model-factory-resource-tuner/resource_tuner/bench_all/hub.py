@@ -14,7 +14,7 @@ What gets published, under https://huggingface.co/unionai:
     model    unionai/rightsize-trees                 gradient-boosted quantile trees (skops)
     model    unionai/rightsize-decision-qwen3-1.7b-{job,flyte}-only   the training-data ablations
     model    unionai/rightsize-residual-trees        G-9: quantile trees of the need relative to a rule (round 25)
-    collection  "RightSize Bench" grouping all of the above
+    collection  "RightSize Bench v1" grouping all of the above
 
     dataset  unionai/rightsize-bench-private-holdout the H-2 private holdout: always private, never in the collection
 
@@ -70,7 +70,8 @@ RESIDUAL_REPO = f"{ORG}/rightsize-residual-trees"
 #: The H-2 private holdout. Pushed private whatever the release's ``private`` says, and never added
 #: to the (public) collection: the paper promises these families are not released.
 PRIVATE_REPO = f"{ORG}/rightsize-bench-private-holdout"
-COLLECTION_TITLE = "RightSize Bench"
+#: renamed by hand from "RightSize Bench" after the k8s-2 push; ``make_collection`` finds it by this title
+COLLECTION_TITLE = "RightSize Bench v1"
 #: The write token's secret: a fine-grained token with write access to the org's repos.
 WRITE_TOKEN_SECRET = "HF_UNIONAI_WRITE_TOKEN"
 
@@ -982,14 +983,28 @@ async def push(staged: flyte.io.Dir, repo_id: str, repo_type: str, revision: str
     return str(info.commit_url)
 
 
+def find_collection(collections, title: str):
+    """The collection called ``title`` (case-insensitive), or None."""
+    return next((c for c in collections if c.title.strip().lower() == title.strip().lower()), None)
+
+
 @hub_push_env.task(report=False, retries=2)
 async def make_collection(items: list[str], private: bool = True) -> str:
-    """The "RightSize Bench" collection: the dataset first, then the models. ``items`` are ``<type>:<repo_id>``."""
+    """The collection titled ``COLLECTION_TITLE``: the dataset first, then the models. ``items`` are
+    ``<type>:<repo_id>``.
+
+    An existing collection is found by title (``create_collection(exists_ok=True)`` matches the slug made from
+    the *original* title, so a renamed collection would be duplicated). A public release makes it public; a
+    private push never makes a public collection private."""
     from huggingface_hub import HfApi
 
     api = HfApi()
-    col = api.create_collection(title=COLLECTION_TITLE, namespace=ORG, private=private, exists_ok=True,
-                                description=hub_cards.COLLECTION_DESCRIPTION)
+    col = find_collection(api.list_collections(owner=ORG, limit=100), COLLECTION_TITLE)
+    if col is None:
+        col = api.create_collection(title=COLLECTION_TITLE, namespace=ORG, private=private,
+                                    description=hub_cards.COLLECTION_DESCRIPTION)
+    elif col.private and not private:
+        api.update_collection_metadata(col.slug, private=False)
     for it in items:
         kind, repo = it.split(":", 1)
         api.add_collection_item(col.slug, item_id=repo, item_type=kind, note=hub_cards.collection_note(repo),

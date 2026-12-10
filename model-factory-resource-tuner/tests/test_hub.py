@@ -318,3 +318,15 @@ def test_fold_tree_cards_point_at_their_branch():
 
     params = inspect.signature(hub.release.func).parameters
     assert {"k8s3_tree_models", "k8s3_g9_models"} <= set(params)
+
+
+def test_collection_is_found_by_its_current_title():
+    from types import SimpleNamespace as NS
+
+    from resource_tuner.bench_all.hub import COLLECTION_TITLE, find_collection
+
+    cols = [NS(title="Other", slug="unionai/other-1"), NS(title="RightSize Bench", slug="unionai/rightsize-bench-2"),
+            NS(title="RightSize Bench v1", slug="unionai/rightsize-bench-1")]
+    assert COLLECTION_TITLE == "RightSize Bench v1"
+    assert find_collection(cols, COLLECTION_TITLE).slug == "unionai/rightsize-bench-1"
+    assert find_collection(cols[:2], COLLECTION_TITLE) is None
