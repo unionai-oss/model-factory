@@ -37,6 +37,11 @@ on:
         description: "Flyte run name, unique per launch (e.g. rt-hub-k8s-2-stage-4)"
         required: true
         type: string
+      inputs_from:
+        description: "Reuse a previous release run's inputs (e.g. rt-hub-k8s-3-push-2); empty: collect them"
+        required: false
+        type: string
+        default: ""
       ablations:
         description: "Include the Job-only and Flyte-only decision models"
         required: false
@@ -72,6 +77,7 @@ jobs:
       MODE: ${{ inputs.mode }}
       RUN_NAME: ${{ inputs.name }}
       ABLATIONS: ${{ inputs.ablations }}
+      INPUTS_FROM: ${{ inputs.inputs_from }}
       WAIT: ${{ inputs.wait }}
     steps:
       - uses: actions/checkout@v4
@@ -109,6 +115,7 @@ jobs:
       MODE: ${{ inputs.mode }}
       RUN_NAME: ${{ inputs.name }}
       ABLATIONS: ${{ inputs.ablations }}
+      INPUTS_FROM: ${{ inputs.inputs_from }}
       WAIT: ${{ inputs.wait }}
     steps:
       - uses: actions/checkout@v4

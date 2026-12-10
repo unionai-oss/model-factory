@@ -39,7 +39,7 @@ and `hub_release.py` (the driver). Tests: `tests/test_hub.py`.
 | `unionai/rightsize-rl-qwen3-1.7b` | model | the same layout, for the GRPO-trained model |
 | `unionai/rightsize-trees` | model | `model.skops` (the quantile trees and the GPU classifier), `rightsize_config.json` (feature names, quantile levels, threshold) |
 | `unionai/rightsize-decision-qwen3-1.7b-job-only`, `-flyte-only` | model | the training-data ablations (skip with `--no-ablations`) |
-| collection "RightSize Bench" | collection | the dataset first, then the models |
+| collection "RightSize Bench v1" (renamed from "RightSize Bench"; found by title) | collection | the dataset first, then the models |
 
 The splits are `train`, `validation`, `test` and `unseen` (the seven held-out
 families). Each push to `main` is tagged with its release (`k8s-2`), and each
@@ -247,6 +247,12 @@ experiment, so it never runs on a push.
 
 A new release (k8s-3) also needs its key added to the workflow's `release`
 choices.
+
+The run outputs `hub_release.py` collects can expire: on 2026-12-10
+`rsk-k8s-2`'s `join_corpora` `outputs.pb` was gone, so collecting failed
+before launch. Set `inputs_from` (`--inputs-from <run>`) to a previous release
+run of the same release, e.g. `rt-hub-k8s-3-push-2`: the new run reuses its
+inputs, and the staging tasks cache-hit as before.
 
 ## 0. Implement the staging code for sections B and C (done: release `k8s-3`)
 

@@ -52,6 +52,7 @@ No new training: every model is an existing run's output.
 | [rt3-foldfit-2](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt3-foldfit-2) | the same, after the float32/memory-order fix; the driver lets every fit finish | **succeeded**: all 6 fits passed and published artifacts `rt3-trees-fold{0,1,2}` and `rt3-g9-fold{0,1,2}` (kind model). Trees refits match 100% of `rt3-train-2`'s requests. G-9 refits: every array max abs 0, the shipped file's kNN max abs 0, joint-emp picks 100% under both calibrations. n_train 43,978 / 43,930 / 43,938; 325 v3 features |
 | [rt-hub-k8s-3-stage-3](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-stage-3), [pk4-0..5](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-pk4-0) | stage with the fold models; peek the 6 fold folders | all 6 fold folders correct (files, checks, `revision=` snippets, no H-2 names) |
 | [rt-hub-k8s-3-push-2](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-push-2) | push, `--public`: adds the `k8s3-fold-<k>` branches of the trees and residual-trees repos | **succeeded** after `stage_dataset` (a cache hit) waited ~3 h for an on-demand node ("Insufficient cpu/memory" on all 50 nodes). 28 pushes plus the collection. Anonymous check: `k8s3-fold-0..2` on both repos, `rightsize_config.json` 200 on each; holdout still 401 |
+| [GitHub Actions 48552292094](https://github.com/unionai-oss/model-factory/actions/runs/48552292094) (2026-12-10) | release `k8s-3`, `mode: public`, run name `rt-hub-k8s-3-public-1`, from `main` after #36 merged | **failed before launch** (no Flyte run was created): collecting `rsk-k8s-2`'s outputs got 404 on `join_corpora`'s `outputs.pb` in the metadata bucket, though the action is SUCCEEDED and yesterday's push-2 read it. The raw files still resolve via push-2's recorded inputs (Finding 3) |
 | [peek1-ds](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-ds), [-res](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-res), [-priv](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-priv), [-f0a](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-f0a), [-f0b](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek1-f0b); [peek2-m1..m4, -f1, -f2, -f1b, -f2b](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-peek2-m4) | `hub.peek` on stage-1's folders | review below |
 | [rt-hub-k8s-3-diag1-jev](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-diag1-jev), [-flyte](https://demo.hosted.unionai.cloud/v2/domain/development/project/resource-tuner-model-factory/runs/rt-hub-k8s-3-diag1-flyte) | one-off task: the shipped file's probabilities and joint-emp request vs the arm's, on 12 validation prompts | every disagreement is a tie (Finding 1) |
 
@@ -107,3 +108,16 @@ No new training: every model is an existing run's output.
      `tests/test_fold_models.py` pins exact equality on float32 features.
    - The fit tasks refuse to publish a model whose shipped file does not reproduce the run, which is
      what caught this.
+
+### Finding 3: source runs' output records expire; the collection was duplicated (2026-12-10)
+
+- `hub_release.py` collects its inputs from the outputs of `rsk-k8s-2` and the other source runs. On 2026-12-10
+  `rsk-k8s-2/bdrf62hze3eov64062i7c0uwy/0/outputs.pb` (`join_corpora`) was gone from the metadata bucket, so the
+  CI release stopped before launching. The previous release run's inputs (`Run.get("rt-hub-k8s-3-push-2").inputs()`)
+  still decode to the same `File`/`Dir` paths. Fix: `--inputs-from <run>` (CI input `inputs_from`) reuses them.
+- The collection was renamed by hand to "RightSize Bench v1" after the k8s-2 push. `create_collection(exists_ok=True)`
+  matches the slug made from the original title, so push-1 created a second, public collection "RightSize Bench"
+  (`unionai/rightsize-bench-6b19b8a710cd9a4c7d146f9c`, the 7 public repos). Fix: `COLLECTION_TITLE = "RightSize
+  Bench v1"`, and `make_collection` finds the collection by title (creating it only if none exists) and makes it
+  public on a public release. The duplicate is left for the user to delete.
+

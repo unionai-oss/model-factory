@@ -32,7 +32,7 @@ import sys
 import flyte
 import flyte.config
 import flyte.io
-from flyte.remote import Action, Artifact
+from flyte.remote import Action, Artifact, Run
 
 CONFIG = ".flyte/config.yaml"
 
@@ -158,6 +158,10 @@ def main():
     ap.add_argument("--no-private", action="store_true", help="k8s-3: skip the H-2 holdout repo (always private)")
     ap.add_argument("--no-fold-trees", action="store_true",
                     help="k8s-3: skip the fold trees / G-9 models (artifacts rt3-trees-fold<k>, rt3-g9-fold<k>)")
+    ap.add_argument("--inputs-from", metavar="RUN",
+                    help="reuse a previous hub release run's inputs instead of collecting them from RUNS/EXTRAS "
+                         "(the source runs' output records can expire: rsk-k8s-2's join_corpora outputs.pb did); "
+                         "--push/--public/--no-ablations still apply, the other selection flags do not")
     ap.add_argument("--seeds", default="1,2,3")
     ap.add_argument("--queue", default="default",
                     help="queue the run's actions go to (demo.hosted rejects child actions without one)")
@@ -167,6 +171,14 @@ def main():
     if args.public and not args.push:
         ap.error("--public needs --push")
 
+    if args.inputs_from:
+        prev = dict(sync(sync(Run.get(args.inputs_from)).inputs()))
+        if prev.get("release") != args.release:
+            sys.exit(f"{args.inputs_from} is release {prev.get('release')!r}, not {args.release!r}")
+        prev.update(push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations)
+        print(f"inputs from {args.inputs_from}: {len(prev['arm_dirs'])} arm outputs", flush=True)
+        launch(args, release, prev)
+        return
     corpus, dirs, seeds = None, [], []
     for seed in map(int, args.seeds.split(",")):
         run = RUNS[args.release][seed]
@@ -179,13 +191,19 @@ def main():
         sys.exit("no corpus found among the release's runs")
     more = extras(args.release, sorted(set(seeds)), not args.no_k8s3, not args.no_private, not args.no_additions,
                   not args.no_fold_trees)
-    r = flyte.with_runcontext(name=args.name, queue=args.queue).run(
-        release, corpus=corpus, arm_dirs=dirs, arm_seeds=seeds, release=args.release,
-        push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations, **more)
+    launch(args, release, dict(corpus=corpus, arm_dirs=dirs, arm_seeds=seeds, release=args.release,
+                               push_to_hub=args.push, private=not args.public, ablations=not args.no_ablations,
+                               **more))
+
+
+def launch(args, task, inputs: dict) -> None:
+    r = flyte.with_runcontext(name=args.name, queue=args.queue).run(task, **inputs)
     print(r.url, flush=True)
     mode = "public" if args.public else "push" if args.push else "stage"
     summary(f"### Hub release `{args.release}` ({mode})\n\n"
             f"- run: [{args.name}]({r.url})\n- seeds: {args.seeds}; ablations: {not args.no_ablations}\n"
+            + (f"- inputs from `{args.inputs_from}`\n" if args.inputs_from else "")
+            + 
             "- log this run in `research_log/` (CLAUDE.md)\n")
     if args.no_wait:
         return

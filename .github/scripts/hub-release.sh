@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launches hub_release.py for .github/workflows/hub-release.yml.
-# Reads RELEASE, MODE, RUN_NAME, ABLATIONS, WAIT and FLYTE_API_KEY from the
+# Reads RELEASE, MODE, RUN_NAME, ABLATIONS, WAIT, INPUTS_FROM (optional) and FLYTE_API_KEY from the
 # environment; run from model-factory-resource-tuner/.
 set -euo pipefail
 
@@ -23,6 +23,13 @@ case "${MODE}" in
 esac
 [[ "${ABLATIONS}" == "true" ]] || args+=(--no-ablations)
 [[ "${WAIT}" == "true" ]] || args+=(--no-wait)
+if [[ -n "${INPUTS_FROM:-}" ]]; then
+  if [[ ! "${INPUTS_FROM}" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+    echo "::error::inputs_from '${INPUTS_FROM}' must be a Flyte run name." >&2
+    exit 1
+  fi
+  args+=(--inputs-from "${INPUTS_FROM}")
+fi
 
 echo "hub_release.py ${args[*]}"
 uv run python -u hub_release.py "${args[@]}"
