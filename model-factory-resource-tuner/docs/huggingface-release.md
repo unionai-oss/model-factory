@@ -95,9 +95,20 @@ training. `stage_k8s3` writes the `k8s3_*` dataset configs from `rt3-runs`,
 `rt3-measured`, `rt3-corpus`, every fold arm of `rt3-train-2` and its report;
 `stage_pointer` stages each fold's decision and RL model (adapter from
 `meta.model_dir`, joint-emp tables from the fold's `k8s3_g9` output) to branch
-`k8s3-fold-<k>`. **Not published:** k8s-3 tree and G-9 fold models. Neither
-`k8s3_cpu_arm` nor `k8s3_g9` kept fitted state, so they would need refits
-(about an hour each, six in all); their requests are in `k8s3_predictions`.
+`k8s3-fold-<k>`. **Fold trees and G-9 models** (2026-12-09): `k8s3_cpu_arm` and `k8s3_g9`
+kept no fitted state, so `bench_k8s3/fold_models.py` refits them (same code,
+rows and v3 features; the fits are deterministic), checks each refit against
+`rt3-train-2`'s stored requests and arrays, and publishes the fitted state as
+`kind="model"` artifacts `rt3-trees-fold<k>` and `rt3-g9-fold<k>`, but only
+when the check passes:
+
+```bash
+uv run python k8s3_fold_models.py rt3-foldfit-<n>   # six on-demand CPU fits, ~1 h each
+```
+
+`hub_release.py --release k8s-3` reads those artifacts and stages them to
+branch `k8s3-fold-<k>` of `rightsize-trees` and `rightsize-residual-trees`
+(`--no-fold-trees` skips them).
 
 The original plan, for reference:
 

@@ -102,7 +102,7 @@ def test_cards_carry_hub_metadata(twinned):
     card = hub_cards.pointer_card(cfg, metrics)
     assert "unionai/rightsize-rl-qwen3-1.7b" in card and "{repo_id}" not in card
 
-    tcfg = {"release": "k8s-2", "levels": [0.05, 0.95], "gpu_threshold": 0.3, "refit_matches_published": 1.0}
+    tcfg = {"release": "k8s-2", "features": ["f"] * 209, "levels": [0.05, 0.95], "gpu_threshold": 0.3, "refit_matches_published": 1.0}
     assert _front_matter(hub_cards.trees_card(tcfg, {"gbt-dist": {"test/job": {"regret": 0.2, "n": 3}}}))["library_name"] == "sklearn"
 
 
@@ -299,3 +299,22 @@ def test_dataset_card_lists_the_k8s3_release_configs(twinned):
     assert [d["split"] for d in configs["probs"]["data_files"]] == ["test", "unseen"]
     assert configs["k8s3_pods"]["data_files"][0]["split"] == "heldout"
     assert "Two cost models" in card and "k8s-3 addendum" in card and "| Q-A |" in card
+
+
+def test_fold_tree_cards_point_at_their_branch():
+    """The k8s-3 fold trees / residual-trees cards load from branch ``k8s3-fold-<k>`` with v3 features;
+    ``main``'s cards do not change."""
+    from resource_tuner.bench_k8s3 import features as feat3
+
+    cfg = {"release": "k8s-3", "levels": [0.05, 0.95], "features": feat3.feature_names("v3"), "gpu_threshold": 0.3,
+           "refit_matches_published": 1.0, "fold": 2, "n_train": 30000, "heldout_families": ["cpu:a"],
+           "kappa": 0.3, "knn_k": 10, "ref_quantile": 0.9, "ref": 2.0, "check": {"picks_match|k8s-2": 1.0}}
+    for card in (hub_cards.trees_card(cfg, {}), hub_cards.residual_card(cfg, {})):
+        assert 'revision="k8s3-fold-2"' in card and "`k8s3-fold-2`" in card and "cpu:a" in card
+    assert '"k8s3_features"' in hub_cards.trees_card(cfg, {})
+    main = hub_cards.trees_card({**cfg, "fold": None}, {})
+    assert "revision=" not in main and '"features"' in main and "k8s3-fold" not in main
+    import inspect
+
+    params = inspect.signature(hub.release.func).parameters
+    assert {"k8s3_tree_models", "k8s3_g9_models"} <= set(params)
