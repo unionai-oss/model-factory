@@ -1,5 +1,11 @@
 # model-factory-resource-tuner
 
+> [!WARNING]
+> **This directory is no longer maintained.** RightSize Bench has moved to
+> **[unionai-oss/rightsize-bench](https://github.com/unionai-oss/rightsize-bench)**.
+> Please open issues, pull requests, and new work there. The code and research
+> log here are kept only as a historical record and may be out of date.
+
 Right-sizing `flyte.Resources` for Flyte tasks -- the prototype for the
 **AI Resource Tuning** PRD -- and the **RightSize benches**, the experiments
 that decide which kind of model should do it:
